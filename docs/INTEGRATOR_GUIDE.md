@@ -168,7 +168,7 @@ Render paths: `eggsec-output` over `eggsec-report-model` (never the reverse).
 
 ## Examples
 
-See [`examples/integrator/`](../examples/integrator/) for minimal MCP and Python session sketches (no live attack targets).
+See [`examples/integrator/README.md`](../examples/integrator/README.md) for minimal MCP and Python session sketches (no live attack targets).
 
 ## Verification
 
