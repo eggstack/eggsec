@@ -1160,6 +1160,22 @@ mod tests {
     }
 
     #[test]
+    fn toggle_help_via_space_and_ctrl_slash() {
+        let mut app = create_test_app();
+        let mut handler = KeyHandler::new();
+        assert!(!app.is_help_visible());
+
+        press(&mut handler, &mut app, KeyCode::Char(' '));
+        assert!(app.is_help_visible());
+
+        handler.handle_key_event(&mut app, &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(!app.is_help_visible());
+
+        press_ctrl(&mut handler, &mut app, '/');
+        assert!(app.is_help_visible());
+    }
+
+    #[test]
     fn ctrl_c_still_quits_when_help_overlay_is_open() {
         let mut app = create_test_app();
         let mut handler = KeyHandler::new();

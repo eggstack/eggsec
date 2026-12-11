@@ -1,4 +1,5 @@
 use super::action::{CommandPaletteInput, QuickSwitchInput, UiAction};
+use super::notifications::{Notification, NotificationSeverity};
 use super::App;
 use crate::app::confirmation::PendingAction;
 use crate::app::input::InputMode;
@@ -30,6 +31,7 @@ impl App {
             UiAction::Quit
             | UiAction::StopActiveTask { .. }
             | UiAction::ToggleHelp
+            | UiAction::TogglePlatformDoctor
             | UiAction::ToggleCommandPalette
             | UiAction::ToggleQuickSwitch
             | UiAction::CloseQuickSwitch
@@ -130,6 +132,10 @@ impl App {
                 self.toggle_help();
                 self.needs_redraw = true;
             }
+            UiAction::TogglePlatformDoctor => {
+                self.toggle_platform_doctor();
+                self.needs_redraw = true;
+            }
             UiAction::ToggleCommandPalette => {
                 self.toggle_command_palette();
                 self.needs_redraw = true;
@@ -163,16 +169,10 @@ impl App {
                 let mode = self.enforcement_state.mode_label();
                 let message = match new_profile {
                     eggsec::config::ExecutionProfile::ManualPermissive => {
-                        format!(
-                            "TUI enforcement posture: {}. Warnings and explicit confirmations are available.",
-                            mode
-                        )
+                        format!("Posture: {mode} (warnings + confirms allowed)")
                     }
                     eggsec::config::ExecutionProfile::ManualGuarded => {
-                        format!(
-                            "TUI enforcement posture: {}. Scope ambiguity and confirmation cases will deny.",
-                            mode
-                        )
+                        format!("Posture: {mode} (ambiguous scope denies)")
                     }
                     other => format!("TUI enforcement posture: {:?}", other),
                 };
@@ -423,10 +423,20 @@ impl App {
                 self.request_confirmation(PendingAction::SaveSettings);
                 self.needs_redraw = true;
             }
-            UiAction::DeleteHistoryEntry
-                if !self.has_active_task() && self.current_tab == Tab::History =>
-            {
-                self.request_confirmation(PendingAction::DeleteHistoryEntry);
+            UiAction::DeleteHistoryEntry => {
+                if self.has_active_task() {
+                    self.overlay.notification = Some(Notification::new(
+                        "Cannot modify history while a task is running".to_string(),
+                        NotificationSeverity::Warning,
+                    ));
+                } else if self.current_tab == Tab::History {
+                    self.request_confirmation(PendingAction::DeleteHistoryEntry);
+                } else {
+                    self.overlay.notification = Some(Notification::new(
+                        "History commands are only available on the History tab".to_string(),
+                        NotificationSeverity::Info,
+                    ));
+                }
                 self.needs_redraw = true;
             }
             UiAction::ConfirmPendingAction => {
@@ -650,7 +660,18 @@ impl App {
 
     /// Scroll the help overlay by `delta` lines (negative = up).
     fn scroll_help_overlay(&mut self, delta: isize) {
-        if self.is_help_visible() {
+        if self.is_platform_doctor_visible() {
+            self.overlay.platform_doctor_scroll_offset = if delta < 0 {
+                self.overlay
+                    .platform_doctor_scroll_offset
+                    .saturating_sub(delta.unsigned_abs())
+            } else {
+                self.overlay
+                    .platform_doctor_scroll_offset
+                    .saturating_add(delta as usize)
+            };
+            self.needs_redraw = true;
+        } else if self.is_help_visible() {
             self.overlay.help_scroll_offset = if delta < 0 {
                 self.overlay
                     .help_scroll_offset
@@ -686,12 +707,20 @@ impl App {
             UiAction::HelpScrollDown => self.scroll_help_overlay(1),
             UiAction::HelpScrollPageUp => self.scroll_help_overlay(-10),
             UiAction::HelpScrollPageDown => self.scroll_help_overlay(10),
-            UiAction::HelpScrollTop if self.is_help_visible() => {
-                self.overlay.help_scroll_offset = 0;
+            UiAction::HelpScrollTop if self.is_help_visible() || self.is_platform_doctor_visible() => {
+                if self.is_platform_doctor_visible() {
+                    self.overlay.platform_doctor_scroll_offset = 0;
+                } else {
+                    self.overlay.help_scroll_offset = 0;
+                }
                 self.needs_redraw = true;
             }
-            UiAction::HelpScrollBottom if self.is_help_visible() => {
-                self.overlay.help_scroll_offset = u16::MAX as usize;
+            UiAction::HelpScrollBottom if self.is_help_visible() || self.is_platform_doctor_visible() => {
+                if self.is_platform_doctor_visible() {
+                    self.overlay.platform_doctor_scroll_offset = usize::MAX;
+                } else {
+                    self.overlay.help_scroll_offset = u16::MAX as usize;
+                }
                 self.needs_redraw = true;
             }
             UiAction::HttpOptionsClose if self.is_http_options_visible() => {

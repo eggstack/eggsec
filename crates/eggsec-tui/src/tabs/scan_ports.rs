@@ -455,21 +455,25 @@ impl TabInput for ScanPortsTab {
     }
 
     fn handle_enter(&mut self) {
-        let running = self.is_running();
-        let inputs_focused = self.core.inputs.is_focused();
-        crate::tabs::core::handle_enter_3area(
-            &mut self.core,
-            self.focus_area,
-            StandardFocusArea::Inputs,
-            StandardFocusArea::Options,
-            StandardFocusArea::Results,
-            running,
-            inputs_focused,
-            |_core| false,
-        );
-        if self.focus_area == StandardFocusArea::Options && !self.is_running() {
-            self.udp_checkbox.checked = !self.udp_checkbox.checked;
+        if self.is_running() {
+            self.core.stop();
+            return;
         }
+        match self.focus_area {
+            StandardFocusArea::Inputs => {
+                if self.core.inputs.is_focused() {
+                    self.core.inputs.blur();
+                    return;
+                }
+            }
+            StandardFocusArea::Options => {
+                self.udp_checkbox.checked = !self.udp_checkbox.checked;
+                return;
+            }
+            StandardFocusArea::Results => return,
+        }
+        self.update_field_validation();
+        self.start();
     }
 
     tab_escape!(ScanPortsTab, core: core, focus: focus_area, strategy: three_area, Inputs: StandardFocusArea::Inputs, Options: StandardFocusArea::Options, Results: StandardFocusArea::Results);
@@ -598,6 +602,23 @@ mod tests {
         tab.focus_area = StandardFocusArea::Results;
         tab.handle_enter();
         assert!(!tab.is_running());
+    }
+
+    #[test]
+    fn start_without_target_reports_an_error() {
+        let mut tab = create_test_tab();
+        tab.focus_area = StandardFocusArea::Inputs;
+        tab.handle_enter();
+        assert!(tab.core.error.is_some(), "empty target must explain itself");
+        assert!(matches!(
+            tab.core.state,
+            AppState::Error(ref msg) if msg.contains("empty")
+        ));
+        let text = rendered(&tab);
+        assert!(
+            text.to_lowercase().contains("empty") || tab.core.error.is_some(),
+            "results area should surface validation, got:\n{text}"
+        );
     }
 
     #[test]

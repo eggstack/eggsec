@@ -246,6 +246,17 @@ pub fn centered_rect(width: u16, height: u16, r: Rect) -> Rect {
         .unwrap_or(vertical_chunk)
 }
 
+pub fn platform_doctor_popup(lines: Vec<String>) -> Popup {
+    Popup::new(
+        "Platform prerequisites (doctor) — Esc to close",
+        PopupKind::Info,
+    )
+    .content(lines)
+    .with_width(76)
+    .with_height(28)
+    .buttons(vec!["Close"])
+}
+
 pub fn help_popup_for_tab(tab: crate::tabs::Tab) -> Popup {
     let title = format!("Help - {}", tab.title());
     let cli_cmd = tab.cli_command();

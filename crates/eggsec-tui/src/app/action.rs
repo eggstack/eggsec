@@ -61,6 +61,8 @@ pub enum UiAction {
 
     // Overlay / mode toggles (global)
     ToggleHelp,
+    /// Read-only platform prerequisite report (`eggsec doctor` in the TUI).
+    TogglePlatformDoctor,
     ToggleCommandPalette,
     ToggleQuickSwitch,
     CloseQuickSwitch,

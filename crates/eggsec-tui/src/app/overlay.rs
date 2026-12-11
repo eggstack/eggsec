@@ -104,7 +104,9 @@ impl OverlayController {
             OverlayType::QuickSwitch => self.decode_quick_switch(key),
             OverlayType::Search => self.decode_overlay_input(app, key),
             OverlayType::HttpOptions => self.decode_overlay_input(app, key),
-            OverlayType::Help => self.decode_overlay_input(app, key),
+            OverlayType::PlatformDoctor | OverlayType::Help => {
+                self.decode_overlay_input(app, key)
+            }
         };
 
         if actions.is_empty() {
@@ -211,22 +213,34 @@ impl OverlayController {
                 vec![UiAction::HttpOptionsClose]
             }
             // Help overlay scrolling
-            (KeyModifiers::NONE, KeyCode::Up | KeyCode::Char('k')) if app.is_help_visible() => {
+            (KeyModifiers::NONE, KeyCode::Up | KeyCode::Char('k'))
+                if app.is_help_visible() || app.is_platform_doctor_visible() =>
+            {
                 vec![UiAction::HelpScrollUp]
             }
-            (KeyModifiers::NONE, KeyCode::Down | KeyCode::Char('j')) if app.is_help_visible() => {
+            (KeyModifiers::NONE, KeyCode::Down | KeyCode::Char('j'))
+                if app.is_help_visible() || app.is_platform_doctor_visible() =>
+            {
                 vec![UiAction::HelpScrollDown]
             }
-            (KeyModifiers::NONE, KeyCode::Char('g')) if app.is_help_visible() => {
+            (KeyModifiers::NONE, KeyCode::Char('g'))
+                if app.is_help_visible() || app.is_platform_doctor_visible() =>
+            {
                 vec![UiAction::HelpScrollTop]
             }
-            (KeyModifiers::NONE, KeyCode::Char('G')) if app.is_help_visible() => {
+            (KeyModifiers::NONE, KeyCode::Char('G'))
+                if app.is_help_visible() || app.is_platform_doctor_visible() =>
+            {
                 vec![UiAction::HelpScrollBottom]
             }
-            (KeyModifiers::NONE, KeyCode::PageUp) if app.is_help_visible() => {
+            (KeyModifiers::NONE, KeyCode::PageUp)
+                if app.is_help_visible() || app.is_platform_doctor_visible() =>
+            {
                 vec![UiAction::HelpScrollPageUp]
             }
-            (KeyModifiers::NONE, KeyCode::PageDown) if app.is_help_visible() => {
+            (KeyModifiers::NONE, KeyCode::PageDown)
+                if app.is_help_visible() || app.is_platform_doctor_visible() =>
+            {
                 vec![UiAction::HelpScrollPageDown]
             }
             _ => vec![],

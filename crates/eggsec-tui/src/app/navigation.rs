@@ -1,14 +1,20 @@
 impl super::App {
     pub(super) fn next_tab(&mut self) {
         self.clear_search_on_tab_switch();
+        self.clear_tab_scoped_notification();
         self.current_tab = self.current_tab.next();
         self.adjust_tab_scroll();
     }
 
     pub(super) fn prev_tab(&mut self) {
         self.clear_search_on_tab_switch();
+        self.clear_tab_scoped_notification();
         self.current_tab = self.current_tab.prev();
         self.adjust_tab_scroll();
+    }
+
+    fn clear_tab_scoped_notification(&mut self) {
+        self.overlay.notification = None;
     }
 
     pub(super) fn adjust_tab_scroll(&mut self) {
@@ -37,10 +43,28 @@ impl super::App {
     pub(super) fn toggle_help(&mut self) {
         self.overlay.show_help = !self.overlay.show_help;
         if self.overlay.show_help {
+            self.overlay.show_platform_doctor = false;
             self.overlay.help_tab = Some(self.current_tab);
             self.overlay.help_scroll_offset = 0;
         } else {
             self.overlay.help_tab = None;
+        }
+    }
+
+    pub(super) fn toggle_platform_doctor(&mut self) {
+        self.overlay.show_platform_doctor = !self.overlay.show_platform_doctor;
+        if self.overlay.show_platform_doctor {
+            self.overlay.show_help = false;
+            self.overlay.help_tab = None;
+            let report = eggsec::platform::PlatformReport::collect();
+            let human = report.format_human();
+            self.overlay.platform_doctor_lines = human
+                .lines()
+                .map(|line| line.to_string())
+                .collect();
+            self.overlay.platform_doctor_scroll_offset = 0;
+        } else {
+            self.overlay.platform_doctor_lines.clear();
         }
     }
 

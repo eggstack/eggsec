@@ -28,7 +28,7 @@ pub fn get_action_hints(app: &App) -> Vec<ActionHint> {
         Some(OverlayType::CommandPalette) => return command_palette_hints(),
         Some(OverlayType::QuickSwitch) => return quick_switch_hints(),
         Some(OverlayType::Search) => return search_hints(),
-        Some(OverlayType::Help) => return help_hints(),
+        Some(OverlayType::PlatformDoctor) | Some(OverlayType::Help) => return help_hints(),
         Some(OverlayType::HttpOptions) => return http_options_hints(),
         None => {}
     }

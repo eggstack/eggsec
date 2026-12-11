@@ -134,7 +134,7 @@ impl DashboardTab {
         self.results_view
             .add_line(Line::from("  Endpoints  - Endpoint discovery"));
         self.results_view
-            .add_line(Line::from("  Fingerprint- Service fingerprinting"));
+            .add_line(Line::from("  Fingerprint — Service fingerprinting"));
         self.results_view
             .add_line(Line::from("  Fuzz       - Security fuzzing"));
         self.results_view

@@ -14,7 +14,7 @@ use ratatui::{
     Frame,
 };
 
-use crate::components::{centered_rect, confirm_popup, help_popup_for_tab};
+use crate::components::{centered_rect, confirm_popup, help_popup_for_tab, platform_doctor_popup};
 use crate::App;
 
 pub const LAYOUT_MARGIN: u16 = 1;
@@ -66,6 +66,12 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     draw_breadcrumb(f, app, &theme, breadcrumb_area);
     draw_content(f, app, content_area);
     draw_status_bar(f, app, &theme, status_area);
+
+    if app.overlay.show_platform_doctor {
+        let mut popup = platform_doctor_popup(app.overlay.platform_doctor_lines.clone());
+        popup.scroll_offset = app.overlay.platform_doctor_scroll_offset;
+        popup.render_with_theme(f, f.area(), &theme);
+    }
 
     if app.overlay.show_help {
         let mut help = help_popup_for_tab(app.current_tab);

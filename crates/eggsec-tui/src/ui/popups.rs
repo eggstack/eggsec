@@ -224,7 +224,7 @@ pub fn draw_command_palette(f: &mut Frame, app: &mut App, theme: &Theme) {
         .collect();
 
     SelectableListPopup {
-        title: "Command Palette (Ctrl+P to close, Up/Down to navigate, Enter to select)",
+        title: "Command palette (Ctrl+P close)",
         border_color: theme.colors.highlight,
         query_text: format!("Query: {}", palette.query),
         status_text,
@@ -243,11 +243,16 @@ pub fn draw_search_popup(f: &mut Frame, app: &App, theme: &Theme) {
 
     f.render_widget(Clear, popup_area);
 
+    let search_title = if app.search.is_global {
+        "Global search (Esc close, Enter search)"
+    } else {
+        "Search mode (Esc close, Enter search)"
+    };
     let block = Block::default()
-        .title("Search (press Esc to close, Enter to search)")
+        .title(search_title)
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
-        .border_style(Style::default().fg(theme.colors.accent));
+        .border_style(Style::default().fg(theme.colors.highlight));
 
     let inner = block.inner(popup_area);
     f.render_widget(block, popup_area);

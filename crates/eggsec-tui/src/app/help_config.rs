@@ -693,7 +693,7 @@ pub fn get_static_help_data() -> StaticHelpData {
             category: "Navigation".to_string(),
         },
         HelpCommand {
-            key: "Ctrl+/".to_string(),
+            key: "Space, Ctrl+/".to_string(),
             description: "Toggle help".to_string(),
             category: "Navigation".to_string(),
         },
@@ -743,7 +743,7 @@ pub fn get_static_help_data() -> StaticHelpData {
         },
         CommandPaletteResult {
             command: "stop".to_string(),
-            description: "Stop current operation".to_string(),
+            description: "Stop active task (alias: stop-task)".to_string(),
             category: "System".to_string(),
             shortcut: Some("Ctrl+C".to_string()),
         },
@@ -772,14 +772,14 @@ pub fn get_static_help_data() -> StaticHelpData {
             shortcut: Some("Ctrl+Z".to_string()),
         },
         CommandPaletteResult {
-            command: "stop-task".to_string(),
-            description: "Stop active task".to_string(),
-            category: "System".to_string(),
-            shortcut: Some("Ctrl+C".to_string()),
-        },
-        CommandPaletteResult {
             command: "jump-active".to_string(),
             description: "Jump to active task tab (if any)".to_string(),
+            category: "System".to_string(),
+            shortcut: None,
+        },
+        CommandPaletteResult {
+            command: "doctor".to_string(),
+            description: "Show platform prerequisites (doctor)".to_string(),
             category: "System".to_string(),
             shortcut: None,
         },
@@ -799,13 +799,13 @@ pub fn get_static_help_data() -> StaticHelpData {
             command: "help".to_string(),
             description: "Toggle help overlay".to_string(),
             category: "Navigation".to_string(),
-            shortcut: Some("Ctrl+/".to_string()),
+            shortcut: Some("Space, Ctrl+/".to_string()),
         },
         CommandPaletteResult {
             command: "help-current".to_string(),
             description: "Open help for current tab".to_string(),
             category: "Navigation".to_string(),
-            shortcut: Some("Ctrl+/".to_string()),
+            shortcut: Some("Space, Ctrl+/".to_string()),
         },
         CommandPaletteResult {
             command: "search".to_string(),
