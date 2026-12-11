@@ -33,12 +33,17 @@
 //! evaluation, network access, and domain execution.
 
 pub mod envelope;
+pub mod execution_ledger;
 pub mod report;
 pub mod summary;
 
 pub use envelope::{
     BaselineSummary, EvidenceItem, EvidenceKind, EvidenceManifest, EvidenceSource, FindingRecord,
     RedactionPolicy, RedactionState, ReportEnvelope, ToolMetadata,
+};
+pub use execution_ledger::{
+    ExecutionLedgerRecord, LedgerActor, LedgerNetworkAudit, LedgerPhase, LedgerPolicySnapshot,
+    LedgerRuntimeOutcome, LedgerScopeSummary,
 };
 pub use report::{FindingData, PortData, ScanReportData, ServiceData, WirelessNetworkReportData};
 pub use summary::{DiffSummary, PolicySummary};

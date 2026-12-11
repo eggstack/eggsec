@@ -9,7 +9,7 @@
 **Non-responsibilities:**
 - Audit emission never changes control flow or return values — it is purely observational.
 - Audit events capture decisions, not request payloads (no full payload serialization).
-- Audit persistence is handled by consumers (e.g., `AuditSummary` in `eggsec-output`, agent denial recording in `eggsec::agent`), not by `audit.rs` itself.
+- Durable JSONL persistence is via `crates/eggsec/src/execution_ledger/` (`EggsecConfig.ledger`); `emit_audit_event` appends a decision-phase row in addition to tracing.
 - Audit events do not perform authorization or policy evaluation — they record the result of `EnforcementContext::evaluate()`.
 
 ## Location & Feature Gating
@@ -192,6 +192,19 @@ All tests are in `audit.rs:222-765`. Test count: 21 tests total.
 | `preflight_event_never_marks_confirmed` | `:688` | Preflight → ConfirmationRequired, not Confirmed |
 | `emit_audit_event_does_not_panic` | `:715` | emit on Allow event |
 | `emit_deny_event_does_not_panic` | `:740` | emit on Deny event |
+
+## Execution ledger (JSONL)
+
+`execution_ledger` mirrors enforcement into append-only **`ExecutionLedgerRecord`** rows (`crates/eggsec-report-model/src/execution_ledger.rs`):
+
+| Phase | When | `execution_id` |
+|-------|------|----------------|
+| `decision` | `emit_audit_event` (every evaluation surfaced as audit) | `PolicyDecision.decision_id` |
+| `completion` | After `execute_approved` / `execute_approved_execution` | Same id as approval (`audit_event_id` or `decision_id`) |
+
+Sinks: `LedgerSink` with default JSONL file (`ledger.path`), memory sink for tests, optional tracing bridge. Export: `eggsec audit export` (`--ledger`, `--correlation-id`, `--output`). `eggsec-output::AuditSummary::from_ledger_jsonl` accepts ledger JSONL as input.
+
+Architecture guard **151** requires audit emit + canonical dispatch completion hooks.
 
 ## Invariants & Gotchas
 

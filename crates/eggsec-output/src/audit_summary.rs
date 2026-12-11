@@ -13,6 +13,16 @@ pub struct AuditSummary {
 }
 
 impl AuditSummary {
+    /// Aggregate enforcement-audit or execution-ledger JSONL exports.
+    pub fn from_ledger_jsonl(jsonl: &str) -> Self {
+        let events: Vec<serde_json::Value> = jsonl
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        Self::from_values(&events)
+    }
+
     pub fn from_serde_value(events_json: &str) -> Result<Self, serde_json::Error> {
         let events: Vec<serde_json::Value> = serde_json::from_str(events_json)?;
         Ok(Self::from_values(&events))

@@ -1,3 +1,4 @@
+pub mod audit;
 pub mod auth_test;
 #[cfg(feature = "headless-browser")]
 pub mod browser;
@@ -481,6 +482,11 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::Preflight(args)) => handle_preflight(ctx, args).await,
         Some(Commands::Ci(args)) => handle_ci(ctx, args).await,
         Some(Commands::Config(args)) => handle_config(ctx, args).await,
+        Some(Commands::Audit(args)) => match args.command {
+            crate::cli::audit::AuditCommand::Export(export_args) => {
+                audit::handle_audit_export(ctx, export_args).await
+            }
+        },
         Some(Commands::Doctor) => handle_doctor(ctx).await,
         Some(Commands::PolicyExplain(args)) => handle_policy_explain(ctx, args).await,
         Some(Commands::ScopeExplain(args)) => handle_scope_explain(ctx, args).await,
