@@ -1019,7 +1019,7 @@ mod tests {
             assigned_at_secs: None,
         };
         let enforcement = Arc::new(EnforcementContext::agent_strict(
-            crate::config::ExecutionPolicy::default(),
+            crate::config::ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::default_empty(),
         ));
         let dispatcher = EnforcedDispatcher::new(ToolDispatcher::new(create_default_registry()));

@@ -845,7 +845,7 @@ mod tests {
             Some("test-api-key".to_string()),
             McpProfile::OpsAgent,
             EnforcementContext::mcp_strict(
-                ExecutionPolicy::default(),
+                ExecutionPolicy::legacy_scope_gate(),
                 LoadedScope::default_empty(),
             ),
         );

@@ -929,6 +929,10 @@ async fn preflight_tool(
 mod tests {
     use super::*;
 
+    fn legacy_policy() -> crate::config::ExecutionPolicy {
+        crate::config::ExecutionPolicy::legacy_scope_gate()
+    }
+
     #[test]
     fn test_validate_target_valid() {
         assert!(validate_target("https://example.com").is_ok());
@@ -1043,9 +1047,9 @@ mod tests {
 
     #[test]
     fn test_enforcement_deny_without_explicit_scope() {
-        use crate::config::{EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope};
+        use crate::config::{EnforcementContext, ExecutionSurface, LoadedScope};
 
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let loaded_scope = LoadedScope::default_empty();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
@@ -1062,13 +1066,13 @@ mod tests {
     #[test]
     fn test_enforcement_out_of_scope_denial() {
         use crate::config::{
-            EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope, Scope, ScopeSource,
+            EnforcementContext, ExecutionSurface, LoadedScope, Scope, ScopeSource,
         };
 
         let mut scope = Scope::default();
         scope.allowed_targets = vec![crate::config::ScopeRule::new("10.0.0.0/8".to_string())];
         let loaded_scope = LoadedScope::explicit(scope, ScopeSource::ConfigFile, None);
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
 
@@ -1085,12 +1089,12 @@ mod tests {
     #[test]
     fn test_enforcement_require_confirmation_treated_as_deny() {
         use crate::config::{
-            EnforcementContext, EnforcementOutcome, ExecutionPolicy, ExecutionSurface, LoadedScope,
+            EnforcementContext, EnforcementOutcome, ExecutionSurface, LoadedScope,
         };
 
-        let policy = ExecutionPolicy {
+        let policy = crate::config::ExecutionPolicy {
             require_explicit_scope: false,
-            ..ExecutionPolicy::default()
+            ..legacy_policy()
         };
         let loaded_scope = LoadedScope::default_empty();
         let enforcement =
@@ -1171,7 +1175,7 @@ mod tests {
         let mut scope = Scope::default();
         scope.allowed_targets = vec![crate::config::ScopeRule::new("*.lab.internal".to_string())];
         let loaded_scope = LoadedScope::explicit(scope, ScopeSource::ConfigFile, None);
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
 
@@ -1199,10 +1203,10 @@ mod tests {
     #[test]
     fn test_rest_require_confirmation_treated_as_deny() {
         use crate::config::{
-            EnforcementContext, EnforcementOutcome, ExecutionPolicy, ExecutionSurface, LoadedScope,
+            EnforcementContext, EnforcementOutcome, ExecutionSurface, LoadedScope,
         };
 
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let loaded_scope = LoadedScope::default_empty();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
@@ -1236,7 +1240,7 @@ mod tests {
         let mut scope = Scope::default();
         scope.allowed_targets = vec![crate::config::ScopeRule::new("10.0.0.0/8".to_string())];
         let loaded_scope = LoadedScope::explicit(scope, ScopeSource::ConfigFile, None);
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
 
@@ -1252,9 +1256,9 @@ mod tests {
 
     #[test]
     fn test_rest_missing_explicit_scope_denies() {
-        use crate::config::{EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope};
+        use crate::config::{EnforcementContext, ExecutionSurface, LoadedScope};
 
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let loaded_scope = LoadedScope::default_empty();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
@@ -1301,7 +1305,7 @@ mod tests {
         let mut scope = Scope::default();
         scope.allowed_targets = vec![crate::config::ScopeRule::new("*.lab.internal".to_string())];
         let loaded_scope = LoadedScope::explicit(scope, ScopeSource::ConfigFile, None);
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
 
@@ -1317,14 +1321,14 @@ mod tests {
     #[test]
     fn test_rest_ignores_manual_overrides() {
         use crate::config::{
-            EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope, Scope, ScopeSource,
+            EnforcementContext, ExecutionSurface, LoadedScope, Scope, ScopeSource,
         };
 
         let mut scope = Scope::default();
         scope.allowed_targets = vec![crate::config::ScopeRule::new("*.lab.internal".to_string())];
         let loaded_scope = LoadedScope::explicit(scope, ScopeSource::ConfigFile, None);
 
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
 
@@ -1390,11 +1394,10 @@ mod tests {
     #[test]
     fn test_preflight_does_not_dispatch() {
         use crate::config::{
-            EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope,
-            PreflightOutcomeKind,
+            EnforcementContext, ExecutionSurface, LoadedScope, PreflightOutcomeKind,
         };
 
-        let policy = ExecutionPolicy::default();
+        let policy = legacy_policy();
         let loaded_scope = LoadedScope::default_empty();
         let enforcement =
             EnforcementContext::for_surface(ExecutionSurface::RestApi, policy, loaded_scope);
