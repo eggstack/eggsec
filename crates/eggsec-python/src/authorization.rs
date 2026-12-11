@@ -22,6 +22,29 @@ impl ExecutionPolicyPy {
         }
     }
 
+    /// Restore legacy scope/transport/capability/risk/feature dispatch denies.
+    #[staticmethod]
+    fn legacy_scope_gate() -> Self {
+        Self {
+            inner: eggsec::config::ExecutionPolicy::legacy_scope_gate(),
+        }
+    }
+
+    #[getter]
+    fn audit_first_enforcement(&self) -> bool {
+        self.inner.audit_first_enforcement
+    }
+
+    #[getter]
+    fn compat_scope_gate(&self) -> bool {
+        self.inner.compat_scope_gate
+    }
+
+    #[getter]
+    fn enforces_scope_gates(&self) -> bool {
+        self.inner.enforces_scope_gates()
+    }
+
     /// Create an execution policy from an EggsecConfig.
     ///
     /// Uses the execution_policy section of the config, or defaults if absent.

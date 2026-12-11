@@ -610,7 +610,16 @@ mod tests {
                 ..Default::default()
             },
         };
-        let state = Arc::new(EngineState::from_params(scope, "manual", 100, 5000).unwrap());
+        let state = Arc::new(
+            EngineState::from_params(
+                scope,
+                "manual",
+                100,
+                5000,
+                eggsec::config::ExecutionPolicy::default(),
+            )
+            .unwrap(),
+        );
         let result = check_cancel(&None, "scan_ports", "example.com", &state);
         assert!(result.is_none());
     }

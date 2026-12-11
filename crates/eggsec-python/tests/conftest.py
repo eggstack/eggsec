@@ -74,9 +74,15 @@ def loaded_sentinel_scope():
 
 @pytest.fixture
 def default_policy():
-    """Default execution policy."""
+    """Legacy scope-gate policy for contract tests."""
     import eggsec
-    return eggsec.ExecutionPolicy()
+    return eggsec.ExecutionPolicy.legacy_scope_gate()
+
+
+@pytest.fixture
+def legacy_execution_policy():
+    import eggsec
+    return eggsec.ExecutionPolicy.legacy_scope_gate()
 
 
 @pytest.fixture

@@ -1621,6 +1621,7 @@ impl AsyncPipeline {
             &engine.state.mode,
             engine.state.concurrency,
             engine.state.timeout_ms,
+            None,
         )?;
 
         runtime_async::spawn_async(async move {
@@ -2211,6 +2212,7 @@ impl AsyncPipeline {
             &engine.state.mode,
             engine.state.concurrency,
             engine.state.timeout_ms,
+            None,
         )?;
 
         runtime_async::spawn_async(async move {

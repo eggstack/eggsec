@@ -9,6 +9,7 @@ use crate::cancellation::CancellationToken;
 use crate::config_model::PyEggsecConfig;
 use crate::dto::PortScanResult;
 use crate::endpoint::EndpointScanResult;
+use crate::authorization::ExecutionPolicyPy;
 use crate::engine_state::EngineState;
 use crate::error::EggsecResultExt;
 use crate::fingerprint::FingerprintScanResult;
@@ -78,9 +79,15 @@ impl Engine {
     /// Raises:
     ///     ValueError: If mode is not "manual" or "automation".
     #[new]
-    #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000))]
-    fn new(scope: Scope, mode: &str, concurrency: usize, timeout_ms: u64) -> PyResult<Self> {
-        Self::new_inner(scope, mode, concurrency, timeout_ms)
+    #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000, execution_policy=None))]
+    fn new(
+        scope: Scope,
+        mode: &str,
+        concurrency: usize,
+        timeout_ms: u64,
+        execution_policy: Option<&ExecutionPolicyPy>,
+    ) -> PyResult<Self> {
+        Self::new_inner(scope, mode, concurrency, timeout_ms, execution_policy)
     }
 
     /// Construct an engine backed by the in-process Rust engine.
@@ -88,9 +95,15 @@ impl Engine {
     /// This is equivalent to ``Engine(scope, mode=mode, ...)`` but uses the
     /// explicit constructor name for clarity in mixed local/daemon codebases.
     #[staticmethod]
-    #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000))]
-    fn local(scope: Scope, mode: &str, concurrency: usize, timeout_ms: u64) -> PyResult<Self> {
-        Self::new_inner(scope, mode, concurrency, timeout_ms)
+    #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000, execution_policy=None))]
+    fn local(
+        scope: Scope,
+        mode: &str,
+        concurrency: usize,
+        timeout_ms: u64,
+        execution_policy: Option<&ExecutionPolicyPy>,
+    ) -> PyResult<Self> {
+        Self::new_inner(scope, mode, concurrency, timeout_ms, execution_policy)
     }
 
     /// Construct an engine backed by a daemon over a Unix socket.
@@ -134,7 +147,13 @@ impl Engine {
                     ..Default::default()
                 },
             };
-            let state = EngineState::from_params(scope, mode, concurrency, timeout_ms)?;
+            let state = EngineState::from_params(
+                scope,
+                mode,
+                concurrency,
+                timeout_ms,
+                eggsec::config::ExecutionPolicy::default(),
+            )?;
             Ok(Self {
                 state,
                 daemon_backend: Some(DaemonBackend {
@@ -539,8 +558,12 @@ impl Engine {
         mode: &str,
         concurrency: usize,
         timeout_ms: u64,
+        execution_policy: Option<&ExecutionPolicyPy>,
     ) -> PyResult<Self> {
-        let state = EngineState::from_params(scope, mode, concurrency, timeout_ms)?;
+        let policy = execution_policy
+            .map(|p| p.inner.clone())
+            .unwrap_or_default();
+        let state = EngineState::from_params(scope, mode, concurrency, timeout_ms, policy)?;
         Ok(Self {
             state,
             #[cfg(feature = "daemon-client")]

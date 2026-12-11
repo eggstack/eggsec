@@ -60,7 +60,7 @@ def empty_scope():
 
 
 def default_policy():
-    return ExecutionPolicy()
+    return ExecutionPolicy.legacy_scope_gate()
 
 
 # ---------------------------------------------------------------------------
