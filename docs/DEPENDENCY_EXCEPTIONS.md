@@ -311,6 +311,21 @@ ignores above):
 The stale `.cargo/audit.toml` ignore IDs for these already-fixed advisories
 were removed with the file in Phase F and are not restored.
 
+### 2026-12-11 — advisory-db refresh (RUSTSEC-2026-0543–0669)
+
+| Field | Value |
+|-------|-------|
+| Advisory | RUSTSEC-2026-0543 (chrono unmaintained), RUSTSEC-2026-0544 (libz-sys), RUSTSEC-2026-0560–0565 and 0665–0669 (lettre SMTP/MIME), RUSTSEC-2026-0592 (url), RUSTSEC-2026-0594 (cookie), RUSTSEC-2026-0600 (kube openssl-tls), RUSTSEC-2026-0620 (curve25519-dalek), RUSTSEC-2026-0649/0650/0659 (serde_json) |
+| Path | Direct (`chrono`) or transitive via workspace lockfile closures (`lettre` via optional kube/mail, `serde_json`/`url`/`cookie` via HTTP stack, `curve25519-dalek` via signature verify, `libz-sys` via native compression) |
+| Feature | Mixed — see per-ID reasons in `deny.toml` |
+| API used | Mostly no on strict/agent surfaces; chrono is pervasive for timestamps |
+| Exploitability | Low to medium depending on crate; lettre/kube paths are optional and operator-scoped |
+| Compensating control | Scope/enforcement gates, no untrusted SMTP/kube endpoints in default profiles |
+| Owner | eggsec supply chain |
+| Created | 2026-12-11 |
+| Review-by | 2027-03-11 |
+| Blocker | Coordinated upgrades (chrono migration, lettre/kube bumps, serde_json/url pins) |
+
 ## Review Schedule
 
 All exceptions must be reviewed by 2026-12-12. Exceptions that are still

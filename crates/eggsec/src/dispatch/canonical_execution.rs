@@ -53,6 +53,8 @@ use tokio::sync::mpsc;
 
 use crate::config::ApprovedOperation;
 use crate::dispatch::types::TaskResult;
+use crate::execution_ledger::{record_completion_for_approved, LedgerRuntimeOutcome};
+use chrono::Utc;
 
 // ── Frontend-neutral execution events (WS 1.4) ──
 
@@ -733,29 +735,50 @@ pub async fn execute_approved(
     }
 
     sink.emit_started(operation_id).await;
+    let started = Utc::now();
 
     // 5. Single executor owner.
-    let outcome = execute_canonical(request, sink)
-        .await
-        .map_err(|e| match e {
-            ExecutionError::Cancelled { .. } => e,
-            ExecutionError::FeatureUnavailable { .. } => e,
-            ExecutionError::InvalidRequest { .. } => e,
-            ExecutionError::BindingMismatch { .. } => e,
+    let run_result = execute_canonical(request, sink).await.map_err(|e| match e {
+        ExecutionError::Cancelled { .. } => e,
+        ExecutionError::FeatureUnavailable { .. } => e,
+        ExecutionError::InvalidRequest { .. } => e,
+        ExecutionError::BindingMismatch { .. } => e,
+        ExecutionError::ExecutionFailed {
+            operation_id,
+            message,
+        } => {
+            // Bridge domain anyhow errors into the typed boundary error.
             ExecutionError::ExecutionFailed {
                 operation_id,
                 message,
-            } => {
-                // Bridge domain anyhow errors into the typed boundary error.
-                ExecutionError::ExecutionFailed {
-                    operation_id,
-                    message,
-                }
             }
-        })?;
+        }
+    });
 
-    sink.emit_completed(&outcome_kind(&outcome)).await;
-    Ok(outcome)
+    match &run_result {
+        Ok(outcome) => {
+            record_completion_for_approved(approved, started, LedgerRuntimeOutcome::Ok, None);
+            sink.emit_completed(&outcome_kind(outcome)).await;
+        }
+        Err(ExecutionError::Cancelled { .. }) => {
+            record_completion_for_approved(
+                approved,
+                started,
+                LedgerRuntimeOutcome::Cancelled,
+                None,
+            );
+        }
+        Err(e) => {
+            record_completion_for_approved(
+                approved,
+                started,
+                LedgerRuntimeOutcome::Error,
+                Some(&e.to_string()),
+            );
+        }
+    }
+
+    run_result
 }
 
 /// Execute an approved canonical request with its enforcement-scope snapshot.
@@ -835,8 +858,9 @@ pub async fn execute_approved_execution(
     }
 
     sink.emit_started(operation_id).await;
+    let started = Utc::now();
 
-    let outcome = execute_canonical_with_scope(request, execution.scope().clone(), sink)
+    let run_result = execute_canonical_with_scope(request, execution.scope().clone(), sink)
         .await
         .map_err(|e| match e {
             ExecutionError::Cancelled { .. } => e,
@@ -850,10 +874,32 @@ pub async fn execute_approved_execution(
                 operation_id,
                 message,
             },
-        })?;
+        });
 
-    sink.emit_completed(&outcome_kind(&outcome)).await;
-    Ok(outcome)
+    match &run_result {
+        Ok(outcome) => {
+            record_completion_for_approved(approved, started, LedgerRuntimeOutcome::Ok, None);
+            sink.emit_completed(&outcome_kind(outcome)).await;
+        }
+        Err(ExecutionError::Cancelled { .. }) => {
+            record_completion_for_approved(
+                approved,
+                started,
+                LedgerRuntimeOutcome::Cancelled,
+                None,
+            );
+        }
+        Err(e) => {
+            record_completion_for_approved(
+                approved,
+                started,
+                LedgerRuntimeOutcome::Error,
+                Some(&e.to_string()),
+            );
+        }
+    }
+
+    run_result
 }
 
 /// Build the expected [`crate::config::OperationDescriptor`] for a canonical

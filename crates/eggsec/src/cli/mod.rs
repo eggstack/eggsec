@@ -1,6 +1,7 @@
 use clap::{Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
+pub mod audit;
 pub mod auth;
 #[cfg(feature = "headless-browser")]
 pub mod browser;
@@ -35,6 +36,7 @@ pub mod web_proxy;
 #[cfg(feature = "wireless")]
 pub mod wireless;
 
+pub use audit::*;
 pub use ci::*;
 pub use cluster::*;
 pub use explain::*;
@@ -321,6 +323,8 @@ pub enum Commands {
     Ci(CiArgs),
     #[command(about = "Validate configuration files", long_about = CONFIG_ABOUT)]
     Config(ConfigArgs),
+    #[command(about = "Export and inspect the durable execution ledger")]
+    Audit(AuditArgs),
     #[command(about = "Check system and runtime dependencies", long_about = DOCTOR_ABOUT)]
     Doctor,
     #[command(
@@ -488,6 +492,7 @@ impl Commands {
             Self::Preflight(_) => "preflight",
             Self::Ci(_) => "ci",
             Self::Config(_) => "config",
+            Self::Audit(_) => "audit",
             Self::Doctor => "doctor",
             Self::PolicyExplain(_) => "policy-explain",
             Self::ScopeExplain(_) => "scope-explain",

@@ -104,7 +104,9 @@ pub fn draw_breadcrumb(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
 }
 
 pub fn draw_content(f: &mut Frame, app: &App, area: Rect) {
-    use crate::components::{is_tab_feature_available, render_feature_unavailable, required_feature_for_tab};
+    use crate::components::{
+        is_tab_feature_available, render_feature_unavailable, required_feature_for_tab,
+    };
     use crate::tabs::TabRender;
     let insert_mode = app.mode == crate::InputMode::Insert;
 
@@ -185,12 +187,10 @@ pub fn draw_status_bar(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
     let status_budget = usize::from(area.width / 2).saturating_sub(1);
 
     let (mut status_text, mut status_color) = match (notification, task_strip) {
-        (Some(notif), _) if notif.severity == NotificationSeverity::Error => {
-            (
-                clip_status(&notif.message, status_budget),
-                notification_color(notif.severity),
-            )
-        }
+        (Some(notif), _) if notif.severity == NotificationSeverity::Error => (
+            clip_status(&notif.message, status_budget),
+            notification_color(notif.severity),
+        ),
         (Some(notif), Some((summary, color))) => {
             // Progress first, outcome second: the task strip keeps the width it
             // needs for live progress and the message is clipped to what is

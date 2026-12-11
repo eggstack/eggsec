@@ -102,7 +102,7 @@ pub use scope_spec::{
 pub use scope_transport::ScopeAuthority;
 pub use settings::{
     AiConfig, AlertChannelConfigEntry, AlertChannelsConfig, AllowedWorker, CacheConfig,
-    ConfigError, EggsecConfig, EmailConfigEntry, PagerDutyConfigEntry, PathsConfig,
+    ConfigError, EggsecConfig, EmailConfigEntry, LedgerConfig, PagerDutyConfigEntry, PathsConfig,
     ProxyConfigEntry, ReconConfig, RemoteConfig, ScheduledScan, SearchConfig, SlackConfigEntry,
     WebhookConfigEntry,
 };

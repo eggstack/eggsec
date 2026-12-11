@@ -171,6 +171,9 @@ async fn main() -> Result<()> {
     }
 
     let config = eggsec::config::load_config(cli.config.as_deref())?;
+    if let Err(e) = eggsec::execution_ledger::configure_ledger_from_config(&config.ledger) {
+        tracing::warn!(error = %e, "execution ledger initialization failed; continuing without durable ledger");
+    }
     let loaded_scope = eggsec::config::load_scope_with_source(cli.scope.as_deref())?;
 
     let execution_surface = resolve_execution_surface(&cli);

@@ -130,7 +130,7 @@ eggsec-nse = { version = "0.2.0", optional = true }
 # Engine-owned NSE report-envelope conversion (moved out of eggsec-nse in
 # the runtime-extraction Milestone 002; Eggsec composition concern, not NSE
 # runtime semantics).
-eggsec-report-model = { path = "../eggsec-report-model", version = "0.1.0", optional = true }
+eggsec-report-model = { path = "../eggsec-report-model", version = "0.1.0" }
 # Database pentesting domain crate (extracted from db_pentest module)
 eggsec-db-lab = { path = "../eggsec-db-lab", version = "0.1.0", optional = true }
 # Web proxy domain crate (extracted from proxy module)
@@ -326,7 +326,7 @@ stress-testing = ["pnet", "pnet_packet", "socket2", "nix", "libc", "surge-ping",
 packet-inspection = ["pnet", "pnet_packet", "libc"]
 
 # NSE (Nmap Scripting Engine) support - run Lua NSE scripts
-nse = ["tool-api", "dep:eggsec-nse", "eggsec-nse/nse", "dep:eggsec-report-model"]
+nse = ["tool-api", "dep:eggsec-nse", "eggsec-nse/nse"]
 
 # NSE with full SSH2/libssh2-backed support
 nse-ssh2 = ["nse", "eggsec-nse/nse-ssh2", "dep:ssh2"]

@@ -58,10 +58,8 @@ impl super::App {
             self.overlay.help_tab = None;
             let report = eggsec::platform::PlatformReport::collect();
             let human = report.format_human();
-            self.overlay.platform_doctor_lines = human
-                .lines()
-                .map(|line| line.to_string())
-                .collect();
+            self.overlay.platform_doctor_lines =
+                human.lines().map(|line| line.to_string()).collect();
             self.overlay.platform_doctor_scroll_offset = 0;
         } else {
             self.overlay.platform_doctor_lines.clear();

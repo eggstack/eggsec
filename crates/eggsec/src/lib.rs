@@ -106,6 +106,7 @@ pub mod dispatch;
 pub mod distributed;
 pub mod domain;
 pub mod error;
+pub mod execution_ledger;
 pub mod findings;
 pub mod fuzzer;
 #[cfg(feature = "advanced-hunting")]
@@ -222,6 +223,11 @@ pub use audit::{
 };
 pub use config::{load_config, load_scope, EggsecConfig, Scope};
 pub use error::{EggsecError, Result};
+pub use execution_ledger::{
+    append_record, configure_global_ledger, decision_record_from_audit, default_actor_for_surface,
+    export_jsonl, record_completion_for_approved, AppendFileLedgerSink, LedgerSink,
+    MemoryLedgerSink,
+};
 pub use types::Severity;
 
 /// Install the ring crypto provider for rustls.
