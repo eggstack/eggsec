@@ -186,7 +186,7 @@ fn evaluate_operation_policy_denied_by_risk() {
         false,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = ExecutionPolicy::legacy_scope_gate();
     let decision = evaluate_operation_policy(&descriptor, &policy, None);
     assert!(!decision.allowed);
     assert!(decision
@@ -209,7 +209,7 @@ fn evaluate_operation_policy_denied_missing_scope() {
         true,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = ExecutionPolicy::legacy_scope_gate();
     let decision = evaluate_operation_policy(&descriptor, &policy, None);
     assert!(!decision.allowed);
     assert!(decision
