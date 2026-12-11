@@ -129,7 +129,10 @@ pub fn decode_packaged_archive(bytes: &[u8]) -> Result<Vec<PackagedThemeFile>, T
 }
 
 pub fn decode_lzma_base64(encoded: &str) -> Result<Vec<PackagedThemeFile>, ThemeArchiveError> {
-    let compressed = STANDARD.decode(encoded)?;
+    // Generated `PACKAGED_THEMES_LZMA_BASE64` is wrapped across lines; strip
+    // all whitespace so rust base64 accepts the literal (embedded newlines broke install).
+    let stripped: String = encoded.chars().filter(|c| !c.is_whitespace()).collect();
+    let compressed = STANDARD.decode(stripped.as_bytes())?;
 
     // `xz_decompress` buffers the whole stream before any entry is validated,
     // so the per-file cap inside `decode_packaged_archive` never bounds it.
@@ -174,6 +177,13 @@ mod tests {
             buf.extend_from_slice(content);
         }
         buf
+    }
+
+    #[test]
+    fn embedded_packaged_themes_lzma_base64_decodes() {
+        use super::super::packaged::PACKAGED_THEMES_LZMA_BASE64;
+        let files = decode_lzma_base64(PACKAGED_THEMES_LZMA_BASE64).expect("embedded themes");
+        assert!(!files.is_empty());
     }
 
     #[test]

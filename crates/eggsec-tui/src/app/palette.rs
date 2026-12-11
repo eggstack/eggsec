@@ -61,6 +61,7 @@ pub fn global_action_for(command: &str) -> Option<UiAction> {
         "next-tab" | "next" => UiAction::NextTab,
         "prev-tab" | "previous" | "prev" => UiAction::PrevTab,
         "help" | "help-current" => UiAction::ToggleHelp,
+        "doctor" | "platform" | "preflight" | "prerequisites" => UiAction::TogglePlatformDoctor,
         "palette" => UiAction::ToggleCommandPalette,
         "quick-switch" | "open-quick" => UiAction::ToggleQuickSwitch,
         // `search`/`open-search` mirror the `/` key, which opens local search;
@@ -117,6 +118,7 @@ mod tests {
             ("prev-tab", UiAction::PrevTab),
             ("prev", UiAction::PrevTab),
             ("help", UiAction::ToggleHelp),
+            ("doctor", UiAction::TogglePlatformDoctor),
             ("theme", UiAction::ToggleTheme),
             ("export", UiAction::ExportResults),
             ("cycle-export", UiAction::CycleExportFormat),
@@ -181,6 +183,30 @@ mod tests {
         assert!(
             msg.contains("restart") || msg.contains("Live reload"),
             "unexpected reload-scope message: {msg}"
+        );
+    }
+
+    #[test]
+    fn palette_search_doctor_finds_platform_report() {
+        let app = create_test_app();
+        let entries = app.help_manager.get_command_palette_entries();
+        let doctor = entries
+            .iter()
+            .find(|e| e.command == "doctor")
+            .expect("doctor must be in palette entries");
+        assert!(
+            doctor.description.to_lowercase().contains("prerequisite")
+                || doctor.description.to_lowercase().contains("doctor"),
+            "doctor entry must be searchable: {}",
+            doctor.description
+        );
+        assert_eq!(
+            parse_palette_action("doctor"),
+            PaletteAction::Global(UiAction::TogglePlatformDoctor)
+        );
+        assert_eq!(
+            global_action_for("platform"),
+            Some(UiAction::TogglePlatformDoctor)
         );
     }
 

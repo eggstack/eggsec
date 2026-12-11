@@ -315,6 +315,12 @@ mod tests {
     }
 
     #[test]
+    fn decode_packaged_themes_matches_manifest() {
+        let packaged = decode_packaged_themes().expect("decode");
+        assert_eq!(packaged.len(), PACKAGED_THEMES_FILE_COUNT);
+    }
+
+    #[test]
     fn installer_creates_directory_if_missing() {
         let dir = temp_theme_dir("create_dir");
         assert!(!dir.exists());
@@ -416,10 +422,7 @@ mod tests {
 
     #[test]
     fn all_packaged_themes_parse_without_error() {
-        let packaged = match decode_packaged_themes() {
-            Ok(files) => files,
-            Err(_) => return,
-        };
+        let packaged = decode_packaged_themes().expect("packaged theme archive must decode");
         let mut errors = Vec::new();
         for file in &packaged {
             let stem = file

@@ -13,6 +13,9 @@ use std::thread::JoinHandle;
 pub struct OverlayState {
     pub show_help: bool,
     pub help_tab: Option<Tab>,
+    pub show_platform_doctor: bool,
+    pub platform_doctor_lines: Vec<String>,
+    pub platform_doctor_scroll_offset: usize,
     pub show_http_options: bool,
     pub show_search: bool,
     pub pending_action: Option<PendingAction>,

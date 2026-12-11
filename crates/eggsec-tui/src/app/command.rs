@@ -108,9 +108,11 @@ impl super::App {
                 ));
                 return;
             }
-            // Global/Unknown fall through to the legacy arms below, which
-            // preserve contextual notifications (save/history/run guards).
-            PaletteAction::Global(_) | PaletteAction::Unknown => {}
+            PaletteAction::Global(action) => {
+                self.apply_action(action);
+                return;
+            }
+            PaletteAction::Unknown => {}
         }
 
         match command {

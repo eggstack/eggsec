@@ -42,7 +42,7 @@ pub fn draw_tabs(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
         .block(
             Block::default()
                 .borders(Borders::ALL)
-                .title(format!("Eggsec{}", window.range_text())),
+                .title(format!("Eggsec{}  ^X tabs  Ctrl+P", window.range_text())),
         )
         .select(window.selected_visible)
         .style(Style::default().fg(theme.colors.tab_active))
@@ -104,8 +104,16 @@ pub fn draw_breadcrumb(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
 }
 
 pub fn draw_content(f: &mut Frame, app: &App, area: Rect) {
+    use crate::components::{is_tab_feature_available, render_feature_unavailable, required_feature_for_tab};
     use crate::tabs::TabRender;
     let insert_mode = app.mode == crate::InputMode::Insert;
+
+    if !is_tab_feature_available(app.current_tab) {
+        if let Some(feature) = required_feature_for_tab(app.current_tab) {
+            render_feature_unavailable(f, area, app.current_tab.title(), feature);
+            return;
+        }
+    }
 
     if app.current_tab == crate::tabs::Tab::History {
         let h = app.history.lock();
@@ -178,7 +186,10 @@ pub fn draw_status_bar(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
 
     let (mut status_text, mut status_color) = match (notification, task_strip) {
         (Some(notif), _) if notif.severity == NotificationSeverity::Error => {
-            (notif.message.clone(), notification_color(notif.severity))
+            (
+                clip_status(&notif.message, status_budget),
+                notification_color(notif.severity),
+            )
         }
         (Some(notif), Some((summary, color))) => {
             // Progress first, outcome second: the task strip keeps the width it
@@ -192,7 +203,10 @@ pub fn draw_status_bar(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
                 color,
             )
         }
-        (Some(notif), None) => (notif.message.clone(), notification_color(notif.severity)),
+        (Some(notif), None) => (
+            clip_status(&notif.message, status_budget),
+            notification_color(notif.severity),
+        ),
         (None, Some((summary, color))) => (summary, color),
         (None, None) => get_normal_status(app, theme),
     };
@@ -293,9 +307,12 @@ pub fn draw_status_bar(f: &mut Frame, app: &App, theme: &Theme, area: Rect) {
         chunks.first().copied().unwrap_or(area),
     );
 
-    let status = ratatui::widgets::Paragraph::new(format!(" {status_text}"))
+    let status_area = chunks.get(1).copied().unwrap_or(area);
+    let status_max_chars = usize::from(status_area.width.saturating_sub(1));
+    let status_display = clip_status(&status_text, status_max_chars);
+    let status = ratatui::widgets::Paragraph::new(format!(" {status_display}"))
         .style(Style::default().fg(status_color));
-    f.render_widget(status, chunks.get(1).copied().unwrap_or(area));
+    f.render_widget(status, status_area);
 
     let help = ratatui::widgets::Paragraph::new(help_text)
         .style(Style::default().fg(theme.colors.text_dim));
@@ -790,7 +807,7 @@ mod tests {
         let text = buffer_to_text(terminal.backend().buffer());
         // Command palette visible
         assert!(
-            text.contains("Command Palette"),
+            text.contains("Command palette"),
             "Command palette should render its title"
         );
         // Both entries visible

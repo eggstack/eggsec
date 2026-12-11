@@ -460,6 +460,11 @@ impl App {
             self.overlay.show_help = false;
             return;
         }
+        if self.overlay.show_platform_doctor {
+            self.overlay.show_platform_doctor = false;
+            self.overlay.platform_doctor_lines.clear();
+            return;
+        }
 
         // Dashboard Enter jumps to Recon tab (first scan tab)
         if self.current_tab == super::tabs::Tab::Dashboard {
@@ -520,6 +525,16 @@ impl App {
             };
             running
         };
+
+        if self.current_tab == Tab::ScanPorts && !is_running {
+            use crate::tabs::AppState;
+            if let AppState::Error(ref msg) = self.tabs.scan_ports.core.state {
+                self.overlay.notification = Some(Notification::new(
+                    msg.clone(),
+                    NotificationSeverity::Warning,
+                ));
+            }
+        }
 
         // Apply theme change from settings selector if pending
         if self.current_tab == super::tabs::Tab::Settings {
@@ -703,6 +718,11 @@ impl App {
     pub fn handle_escape(&mut self) {
         if self.overlay.show_help {
             self.overlay.show_help = false;
+            return;
+        }
+        if self.overlay.show_platform_doctor {
+            self.overlay.show_platform_doctor = false;
+            self.overlay.platform_doctor_lines.clear();
             return;
         }
         if self.is_search_visible() {
@@ -894,12 +914,19 @@ impl App {
     /// Returns true if the tab was set, false if unavailable.
     pub fn set_current_tab_if_available(&mut self, tab: Tab) -> bool {
         if Tab::all().contains(&tab) {
+            if self.current_tab != tab {
+                self.overlay.notification = None;
+            }
             self.current_tab = tab;
             self.sync_input_focus_for_current_tab();
             true
         } else {
             false
         }
+    }
+
+    pub fn is_platform_doctor_visible(&self) -> bool {
+        self.overlay.show_platform_doctor
     }
 
     /// Make the active tab's first input field focusable when that tab's focus
@@ -1238,6 +1265,8 @@ impl App {
             Some(OverlayType::Search)
         } else if self.is_http_options_visible() {
             Some(OverlayType::HttpOptions)
+        } else if self.is_platform_doctor_visible() {
+            Some(OverlayType::PlatformDoctor)
         } else if self.is_help_visible() {
             Some(OverlayType::Help)
         } else {
@@ -1275,6 +1304,7 @@ pub enum OverlayType {
     QuickSwitch,
     Search,
     HttpOptions,
+    PlatformDoctor,
     Help,
 }
 
