@@ -8,6 +8,11 @@
 //! crates or the main `eggsec` engine crate.
 
 pub mod constants;
+pub mod integrator;
 pub mod types;
 
+pub use integrator::{
+    ExecutionCorrelation, HarnessExtensions, IntegratorErrorCode, IntegratorErrorEnvelope,
+    LegacyCompatDenyPayload, PolicySnapshotAudit, INTEGRATOR_CONTRACT_VERSION,
+};
 pub use types::Severity;

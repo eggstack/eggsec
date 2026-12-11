@@ -359,6 +359,8 @@ impl McpServer {
                 "description": self.profile.server_description()
             },
             "profile": self.profile.as_str(),
+            "integratorProtocolVersion": crate::tool::protocol::mcp::types::MCP_INTEGRATOR_PROTOCOL_VERSION,
+            "operationsCatalogUri": "https://github.com/eggstack/eggsec/blob/main/docs/operations.json",
             "safety": safety
         });
 

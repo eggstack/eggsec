@@ -2,6 +2,14 @@
 
 Eggsec's MCP (Model Context Protocol) server provides AI agents with secure, structured access to security testing tools.
 
+**Integrator contract:** [`INTEGRATOR_GUIDE.md`](INTEGRATOR_GUIDE.md) (correlation, errors, evidence). Machine-readable operation IDs: [`operations.json`](operations.json). Stable error codes: `eggsec_core::IntegratorErrorCode`.
+
+### Changelog
+
+| Version | Date | Changes |
+|---------|------|---------|
+| `1.0.0` | 2026-12 | Integrator contract: `integratorProtocolVersion` on `initialize`, `ExecutionEvent` SSE schema, `operations.json` catalog, `IntegratorErrorEnvelope` codes in `eggsec-core`. |
+
 ## Quick Start
 
 ```bash
@@ -163,12 +171,14 @@ Get server capabilities.
       "description": "..."
     },
     "profile": "ops-agent",
+    "integratorProtocolVersion": "1.0.0",
+    "operationsCatalogUri": "https://github.com/eggstack/eggsec/blob/main/docs/operations.json",
     "safety": { }
   }
 }
 ```
 
-There is no `toolCount` field. `serverInfo.name` is profile-dependent:
+There is no `toolCount` field. `integratorProtocolVersion` tracks the integrator DTO contract (`eggsec_core::INTEGRATOR_CONTRACT_VERSION`), not the MCP protocol date. `serverInfo.name` is profile-dependent:
 `eggsec-tool-api` for `ops-agent`, `eggsec-coding-agent-mcp` for
 `coding-agent`. The `capabilities` flags are driven by the profile policy --
 `sessions`, `streaming` and the `safety` block reflect the active profile, and
@@ -208,10 +218,12 @@ List tools filtered by category.
 #### `tools/call`
 Execute a specific tool.
 
+Use a **string** JSON-RPC `id` per harness turn so eggsec can copy it into audit `correlation_id` (pair with harness tool logs). Tool `name` values match [`operations.json`](operations.json) IDs or aliases (`scan` → `scan-ports`).
+
 ```json
 {
   "jsonrpc": "2.0",
-  "id": 4,
+  "id": "harness-turn-uuid",
   "method": "tools/call",
   "params": {
     "name": "recon",
@@ -221,6 +233,8 @@ Execute a specific tool.
   }
 }
 ```
+
+Enforcement denies return code `-32025` with optional `error.data` containing the full `PolicyDecision` (includes `decision_id`). Map `denial_classes` to stable integrator codes via `IntegratorErrorCode` ([`INTEGRATOR_GUIDE.md`](INTEGRATOR_GUIDE.md)).
 
 #### `ping`
 Health check.
@@ -443,9 +457,21 @@ GET /mcp/stream/your-request-id
 
 **Events:**
 
-Server-emitted events carry the `event_type` of each `StreamEvent`
-(`crates/eggsec/src/tool/protocol/mcp/streaming.rs:4`), so the exact set depends
-on the in-flight tool call. The transport always adds these two:
+Each SSE `data` line should deserialize as [`ExecutionEvent`](../crates/eggsec/src/tool/protocol/mcp/streaming.rs) (`schema_version` `1.0.0`):
+
+| `event_type` | Meaning |
+|--------------|---------|
+| `task_started` | Dispatch accepted, work began |
+| `progress` | Percent / stage update |
+| `tool_output` | Structured tool chunk |
+| `finding` | Finding surfaced mid-run |
+| `error` | Non-fatal tool error |
+| `task_completed` | Success |
+| `task_cancelled` | `race_with_cancel` / harness cancel |
+
+Optional correlation fields on every event: `correlation_id`, `execution_id`, `decision_id`.
+
+The SSE wrapper is [`StreamEvent`](../crates/eggsec/src/tool/protocol/mcp/streaming.rs) (`event` + `request_id` + `data`). The transport always adds these two control events:
 
 ```sse
 event: heartbeat

@@ -1,0 +1,562 @@
+{
+  "generated_from": "eggsec_policy::ALL_OPERATION_METADATA",
+  "operation_count": 34,
+  "operations": [
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "Reconnaissance",
+      "features_required": [],
+      "id": "recon",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Port Scan",
+      "features_required": [],
+      "id": "scan-ports",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "crawl"
+      ],
+      "display_name": "Endpoint Discovery",
+      "features_required": [],
+      "id": "scan-endpoints",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Service Fingerprint",
+      "features_required": [],
+      "id": "fingerprint",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "http-fuzz-low-impact"
+      ],
+      "display_name": "Fuzzing",
+      "features_required": [],
+      "id": "fuzz",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "intrusive",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "waf-detect"
+      ],
+      "display_name": "WAF Detection",
+      "features_required": [],
+      "id": "waf-detect",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "waf-bypass-simulation"
+      ],
+      "display_name": "WAF Bypass Simulation",
+      "features_required": [],
+      "id": "waf-bypass",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "intrusive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "waf-stress-test"
+      ],
+      "display_name": "WAF Stress Test",
+      "features_required": [],
+      "id": "waf-stress",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "stress-test",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "load-test"
+      ],
+      "display_name": "Load Test",
+      "features_required": [],
+      "id": "load-test",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "load-test",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "waf-stress-test"
+      ],
+      "display_name": "Stress Test",
+      "features_required": [
+        "stress-testing"
+      ],
+      "id": "stress-test",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "stress-test",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "raw-packet-probe"
+      ],
+      "display_name": "Raw Packet",
+      "features_required": [
+        "packet-inspection"
+      ],
+      "id": "packet",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "raw-packet",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "http-fuzz-low-impact"
+      ],
+      "display_name": "GraphQL Fuzzing",
+      "features_required": [],
+      "id": "graphql",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "intrusive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "credential-testing"
+      ],
+      "display_name": "OAuth Testing",
+      "features_required": [],
+      "id": "oauth",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "credential-testing",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "credential-testing"
+      ],
+      "display_name": "Authentication Testing",
+      "features_required": [],
+      "id": "auth-test",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "credential-testing",
+      "script_alternatives": [
+        {
+          "kind": "python",
+          "note": "Optional outer-loop glue via PyPI `eggsec` stable operations (see docs/python/domain-maturity.md)."
+        }
+      ]
+    },
+    {
+      "agent_exposable": false,
+      "capabilities": [
+        "nse-safe"
+      ],
+      "display_name": "NSE Scripts",
+      "features_required": [
+        "nse"
+      ],
+      "id": "nse",
+      "mcp_exposable": false,
+      "networked": true,
+      "rest_exposable": false,
+      "risk": "safe-active",
+      "script_alternatives": [
+        {
+          "kind": "nse",
+          "note": "Nmap NSE scripts via operation `nse`, CLI `eggsec nse`, or Python `nse_run`."
+        }
+      ]
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "database-assessment"
+      ],
+      "display_name": "Database Pentesting",
+      "features_required": [
+        "db-pentest"
+      ],
+      "id": "db-pentest",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "db-pentest",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "c2-simulation"
+      ],
+      "display_name": "C2 Simulation",
+      "features_required": [
+        "c2"
+      ],
+      "id": "c2",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "c2-operation",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "traffic-interception"
+      ],
+      "display_name": "Traffic Interception",
+      "features_required": [
+        "web-proxy"
+      ],
+      "id": "proxy-intercept",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "traffic-interception",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "Wireless Scanning",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "wireless",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": false,
+      "capabilities": [
+        "raw-packet-probe"
+      ],
+      "display_name": "Wireless Deauth Attack",
+      "features_required": [
+        "wireless-advanced"
+      ],
+      "id": "wireless-deauth",
+      "mcp_exposable": false,
+      "networked": true,
+      "rest_exposable": false,
+      "risk": "intrusive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Vulnerability Hunting",
+      "features_required": [
+        "advanced-hunting"
+      ],
+      "id": "hunt",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Headless Browser",
+      "features_required": [
+        "headless-browser"
+      ],
+      "id": "browser",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Compliance Scanning",
+      "features_required": [
+        "compliance"
+      ],
+      "id": "compliance",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "database-assessment"
+      ],
+      "display_name": "Database Storage",
+      "features_required": [
+        "database"
+      ],
+      "id": "storage",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "External Integrations",
+      "features_required": [
+        "external-integrations"
+      ],
+      "id": "integrations",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Finding Workflow",
+      "features_required": [
+        "finding-workflow"
+      ],
+      "id": "workflow",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Vulnerability Management",
+      "features_required": [
+        "vuln-management"
+      ],
+      "id": "vuln",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "Security Pipeline",
+      "features_required": [],
+      "id": "pipeline",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "remote-execution"
+      ],
+      "display_name": "Remote Execution",
+      "features_required": [],
+      "id": "remote",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "remote-execution",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [],
+      "display_name": "Web Search",
+      "features_required": [],
+      "id": "search",
+      "mcp_exposable": true,
+      "networked": false,
+      "rest_exposable": true,
+      "risk": "passive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": false,
+      "capabilities": [],
+      "display_name": "Mobile Static Analysis",
+      "features_required": [
+        "mobile"
+      ],
+      "id": "mobile-static",
+      "mcp_exposable": false,
+      "networked": true,
+      "rest_exposable": false,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": false,
+      "capabilities": [
+        "mobile-dynamic-analysis"
+      ],
+      "display_name": "Mobile Dynamic Analysis",
+      "features_required": [
+        "mobile-dynamic"
+      ],
+      "id": "mobile-dynamic",
+      "mcp_exposable": false,
+      "networked": true,
+      "rest_exposable": false,
+      "risk": "intrusive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": false,
+      "capabilities": [
+        "evasion-testing"
+      ],
+      "display_name": "Evasion Detection",
+      "features_required": [
+        "evasion"
+      ],
+      "id": "evasion",
+      "mcp_exposable": false,
+      "networked": true,
+      "rest_exposable": false,
+      "risk": "evasion-testing",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": false,
+      "capabilities": [
+        "remote-execution"
+      ],
+      "display_name": "Post-Exploitation",
+      "features_required": [
+        "postex"
+      ],
+      "id": "postex",
+      "mcp_exposable": false,
+      "networked": true,
+      "rest_exposable": false,
+      "risk": "exploit-adjacent",
+      "script_alternatives": []
+    }
+  ],
+  "schema_version": "1.0.0"
+}

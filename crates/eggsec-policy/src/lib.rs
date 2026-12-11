@@ -36,6 +36,7 @@
 pub mod address;
 pub mod approval;
 pub mod catalog;
+pub mod catalog_export;
 pub mod decision;
 pub mod features;
 pub mod policy;
@@ -48,6 +49,10 @@ pub use approval::ApprovedOperation;
 pub use catalog::{
     all_operation_metadata, metadata_for_tool_id, operation_matches_tool_id, operation_metadata,
     OperationMetadata, ALL_OPERATION_METADATA, ALL_OPERATION_METADATA_ALIASES,
+};
+pub use catalog_export::{
+    operation_catalog_document, operation_catalog_json_pretty, OperationCatalogDocument,
+    OperationCatalogEntry, ScriptAlternative,
 };
 pub use decision::{
     classify_denial_reasons, confirmation_class_strings, confirmation_classes_for,
