@@ -34,11 +34,15 @@ fn scope_wildcard_with_exclusion(excluded: &str) -> Scope {
     }
 }
 
+fn legacy_policy() -> ExecutionPolicy {
+    ExecutionPolicy::legacy_scope_gate()
+}
+
 #[test]
 fn in_scope_target_allowed_all_profiles() {
     let scope = scope_allow("127.0.0.1");
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::SafeActive);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let profiles = [
         ExecutionProfile::ManualPermissive,
@@ -62,7 +66,7 @@ fn in_scope_target_allowed_all_profiles() {
 fn out_of_scope_target_per_profile() {
     let scope = scope_allow("127.0.0.1");
     let descriptor = make_descriptor("93.184.216.34", OperationRisk::SafeActive);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     // ManualPermissive: out-of-scope with explicit positive scope rules yields RequireConfirmation
     // (operator discretion per 2026-06-10 plan). Strict/guarded/automated profiles hard-deny.
@@ -111,7 +115,7 @@ fn out_of_scope_target_per_profile() {
 fn excluded_target_denies_all_profiles() {
     let scope = scope_wildcard_with_exclusion("admin.example.com");
     let descriptor = make_descriptor("admin.example.com", OperationRisk::SafeActive);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let profiles = [
         ExecutionProfile::ManualPermissive,
@@ -154,7 +158,7 @@ fn missing_scope_manual_safe_warns() {
         false,
         Vec::new(),
     );
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.require_explicit_scope = false;
 
     let outcome = evaluate_enforcement(
@@ -183,7 +187,7 @@ fn missing_scope_mcp_networked_denies() {
         true,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let outcome = evaluate_enforcement(&descriptor, &policy, None, ExecutionProfile::McpStrict);
     assert!(
@@ -195,7 +199,7 @@ fn missing_scope_mcp_networked_denies() {
 #[test]
 fn load_test_denied_without_policy_flag() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::LoadTest);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     for profile in &[
         ExecutionProfile::ManualPermissive,
@@ -217,7 +221,7 @@ fn load_test_denied_without_policy_flag() {
 fn stress_test_allowed_with_policy_flag() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::StressTest);
     let scope = scope_allow("127.0.0.1");
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_stress_testing = true;
 
     for profile in &[
@@ -258,7 +262,7 @@ fn mcp_strict_denies_denied_capability() {
         false,
         vec![Capability::LoadTest],
     );
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.denied_capabilities = vec![Capability::LoadTest];
 
     let outcome = evaluate_enforcement(&descriptor, &policy, None, ExecutionProfile::McpStrict);
@@ -282,7 +286,7 @@ fn agent_strict_denies_denied_capability() {
         false,
         vec![Capability::RemoteExecution],
     );
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.denied_capabilities = vec![Capability::RemoteExecution];
 
     let outcome = evaluate_enforcement(&descriptor, &policy, None, ExecutionProfile::AgentStrict);
@@ -296,7 +300,7 @@ fn agent_strict_denies_denied_capability() {
 fn json_denial_output_has_required_fields() {
     let scope = scope_allow("127.0.0.1");
     let descriptor = make_descriptor("93.184.216.34", OperationRisk::SafeActive);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -330,7 +334,7 @@ fn warning_outcome_preserves_warnings() {
         false,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     // ManualPermissive with target but no scope rules -> ambiguous scope -> warns
     let outcome = evaluate_enforcement(
@@ -496,7 +500,7 @@ fn manual_guarded_denies_missing_scope_for_networked() {
         true,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let outcome = evaluate_enforcement(&descriptor, &policy, None, ExecutionProfile::ManualGuarded);
     assert!(
@@ -519,7 +523,7 @@ fn ci_strict_denies_missing_scope_for_networked() {
         true,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let outcome = evaluate_enforcement(&descriptor, &policy, None, ExecutionProfile::CiStrict);
     assert!(
@@ -542,7 +546,7 @@ fn agent_strict_denies_missing_scope_for_networked() {
         true,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     let outcome = evaluate_enforcement(&descriptor, &policy, None, ExecutionProfile::AgentStrict);
     assert!(
@@ -565,7 +569,7 @@ fn strict_profiles_deny_ambiguous_scope() {
         false,
         Vec::new(),
     );
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     // With scope provided and target matching, allow
     let scope = scope_allow("127.0.0.1");
@@ -588,7 +592,7 @@ fn strict_profiles_deny_ambiguous_scope() {
 #[test]
 fn risk_policy_enforcement_all_risks() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::Intrusive);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
 
     // Intrusive not allowed by default
     let outcome = evaluate_enforcement(
@@ -601,7 +605,7 @@ fn risk_policy_enforcement_all_risks() {
 
     // Enable it in policy: under ManualPermissive this surfaces RequireConfirmation (operator discretion)
     // rather than immediate Allow. Strict/guarded profiles allow if risk policy permits.
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_intrusive_fuzzing = true;
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -616,7 +620,7 @@ fn risk_policy_enforcement_all_risks() {
 #[test]
 fn raw_packet_denied_without_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::RawPacket);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
     let outcome = evaluate_enforcement(
         &descriptor,
         &policy,
@@ -629,7 +633,7 @@ fn raw_packet_denied_without_policy() {
 #[test]
 fn raw_packet_allowed_with_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::RawPacket);
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_raw_packets = true;
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -644,7 +648,7 @@ fn raw_packet_allowed_with_policy() {
 #[test]
 fn credential_testing_denied_without_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::CredentialTesting);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
     let outcome = evaluate_enforcement(
         &descriptor,
         &policy,
@@ -657,7 +661,7 @@ fn credential_testing_denied_without_policy() {
 #[test]
 fn credential_testing_allowed_with_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::CredentialTesting);
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_credential_testing = true;
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -672,7 +676,7 @@ fn credential_testing_allowed_with_policy() {
 #[test]
 fn exploit_adjacent_denied_without_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::ExploitAdjacent);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
     let outcome = evaluate_enforcement(
         &descriptor,
         &policy,
@@ -685,7 +689,7 @@ fn exploit_adjacent_denied_without_policy() {
 #[test]
 fn exploit_adjacent_allowed_with_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::ExploitAdjacent);
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_exploit_adjacent = true;
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -700,7 +704,7 @@ fn exploit_adjacent_allowed_with_policy() {
 #[test]
 fn remote_execution_denied_without_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::RemoteExecution);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
     let outcome = evaluate_enforcement(
         &descriptor,
         &policy,
@@ -713,7 +717,7 @@ fn remote_execution_denied_without_policy() {
 #[test]
 fn remote_execution_allowed_with_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::RemoteExecution);
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_remote_execution = true;
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -728,7 +732,7 @@ fn remote_execution_allowed_with_policy() {
 #[test]
 fn agent_autonomous_denied_without_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::AgentAutonomous);
-    let policy = ExecutionPolicy::default();
+    let policy = legacy_policy();
     let outcome = evaluate_enforcement(
         &descriptor,
         &policy,
@@ -741,7 +745,7 @@ fn agent_autonomous_denied_without_policy() {
 #[test]
 fn agent_autonomous_allowed_with_policy() {
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::AgentAutonomous);
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_agent_autonomous = true;
     let outcome = evaluate_enforcement(
         &descriptor,
@@ -795,16 +799,12 @@ fn manual_permissive_out_of_scope_with_positive_rules_requires_confirmation() {
         ..Default::default()
     };
     let loaded = LoadedScope::explicit(scope, ScopeSource::CliScopeFile, None);
-    let ctx =
-        eggsec::config::EnforcementContext::manual_permissive(ExecutionPolicy::default(), loaded);
+    let ctx = eggsec::config::EnforcementContext::manual_permissive(legacy_policy(), loaded);
     let descriptor = make_descriptor("93.184.216.34", OperationRisk::SafeActive);
     let outcome = ctx.evaluate(&descriptor);
     assert!(outcome.requires_confirmation());
-    let classes = eggsec::config::confirmation_classes_for(
-        &descriptor,
-        outcome.decision(),
-        &ExecutionPolicy::default(),
-    );
+    let classes =
+        eggsec::config::confirmation_classes_for(&descriptor, outcome.decision(), &legacy_policy());
     // Classification helper is best-effort for surfacing structured classes.
     // Primary contract per 2026-06-10 plan: ManualPermissive yields RequireConfirmation for explicit positive-scope miss.
     // The decision must still reflect the scope issue for auditability.
@@ -829,22 +829,18 @@ fn manual_permissive_explicit_exclusion_requires_confirmation() {
         ..Default::default()
     };
     let loaded = LoadedScope::explicit(scope, ScopeSource::ConfigFile, None);
-    let ctx =
-        eggsec::config::EnforcementContext::manual_permissive(ExecutionPolicy::default(), loaded);
+    let ctx = eggsec::config::EnforcementContext::manual_permissive(legacy_policy(), loaded);
     let descriptor = make_descriptor("admin.example.com", OperationRisk::SafeActive);
     let outcome = ctx.evaluate(&descriptor);
     assert!(outcome.requires_confirmation());
-    let classes = eggsec::config::confirmation_classes_for(
-        &descriptor,
-        outcome.decision(),
-        &ExecutionPolicy::default(),
-    );
+    let classes =
+        eggsec::config::confirmation_classes_for(&descriptor, outcome.decision(), &legacy_policy());
     assert!(classes.contains(&ConfirmationClass::ExplicitExclusion));
 }
 
 #[test]
 fn manual_permissive_high_risk_with_policy_flag_requires_confirmation() {
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_intrusive_fuzzing = true;
     let ctx = eggsec::config::EnforcementContext::manual_permissive(
         policy.clone(),
@@ -872,22 +868,18 @@ fn manual_guarded_and_strict_treat_require_confirmation_as_deny() {
         ExecutionProfile::AgentStrict,
     ] {
         let ctx = match profile {
-            ExecutionProfile::ManualGuarded => eggsec::config::EnforcementContext::manual_guarded(
-                ExecutionPolicy::default(),
-                loaded.clone(),
-            ),
-            ExecutionProfile::CiStrict => eggsec::config::EnforcementContext::ci_strict(
-                ExecutionPolicy::default(),
-                loaded.clone(),
-            ),
-            ExecutionProfile::McpStrict => eggsec::config::EnforcementContext::mcp_strict(
-                ExecutionPolicy::default(),
-                loaded.clone(),
-            ),
-            ExecutionProfile::AgentStrict => eggsec::config::EnforcementContext::agent_strict(
-                ExecutionPolicy::default(),
-                loaded.clone(),
-            ),
+            ExecutionProfile::ManualGuarded => {
+                eggsec::config::EnforcementContext::manual_guarded(legacy_policy(), loaded.clone())
+            }
+            ExecutionProfile::CiStrict => {
+                eggsec::config::EnforcementContext::ci_strict(legacy_policy(), loaded.clone())
+            }
+            ExecutionProfile::McpStrict => {
+                eggsec::config::EnforcementContext::mcp_strict(legacy_policy(), loaded.clone())
+            }
+            ExecutionProfile::AgentStrict => {
+                eggsec::config::EnforcementContext::agent_strict(legacy_policy(), loaded.clone())
+            }
             _ => unreachable!(),
         };
         let outcome = ctx.evaluate(&descriptor);
@@ -958,7 +950,7 @@ fn mcp_strict_and_agent_strict_deny_high_risk_policy_flag_cases_no_confirmation_
     // (ManualGuarded may still surface confirmation at raw EnforcementContext for high-risk+flag;
     //  the CommandContext layer with profile=ManualGuarded treats RequireConfirmation as hard deny.
     //  See the corresponding CommandContext tests in handlers/mod.rs for guarded/ci override-ignore cases.)
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_intrusive_fuzzing = true;
     let descriptor = make_descriptor("127.0.0.1", OperationRisk::Intrusive);
 
@@ -992,7 +984,7 @@ fn strict_profiles_deny_out_of_scope_and_exclusion_even_with_loaded_scope() {
         // Use evaluate_enforcement directly (no need to construct unused ctx).
         let outcome = evaluate_enforcement(
             &out_of_scope_desc,
-            &ExecutionPolicy::default(),
+            &legacy_policy(),
             Some(&loaded.scope),
             *profile,
         );
@@ -1008,7 +1000,7 @@ fn strict_profiles_deny_out_of_scope_and_exclusion_even_with_loaded_scope() {
     let excl_desc = make_descriptor("admin.example.com", OperationRisk::SafeActive);
     let outcome = evaluate_enforcement(
         &excl_desc,
-        &ExecutionPolicy::default(),
+        &legacy_policy(),
         Some(&excl_scope),
         ExecutionProfile::AgentStrict,
     );
@@ -1025,12 +1017,11 @@ fn permissive_confirmable_cases_produce_expected_classes_via_helper() {
         ..Default::default()
     };
     let loaded = LoadedScope::explicit(scope, ScopeSource::CliScopeFile, None);
-    let ctx =
-        eggsec::config::EnforcementContext::manual_permissive(ExecutionPolicy::default(), loaded);
+    let ctx = eggsec::config::EnforcementContext::manual_permissive(legacy_policy(), loaded);
     let desc = make_descriptor("93.184.216.34", OperationRisk::SafeActive);
     let outcome = ctx.evaluate(&desc);
     assert!(outcome.requires_confirmation());
-    let classes = confirmation_classes_for(&desc, outcome.decision(), &ExecutionPolicy::default());
+    let classes = confirmation_classes_for(&desc, outcome.decision(), &legacy_policy());
     // May be OutOfScope or empty (best-effort); when present must be the stable class.
     if !classes.is_empty() {
         assert!(classes
@@ -1051,7 +1042,7 @@ fn automated_strict_profiles_produce_deny_not_require_confirmation_at_evaluate_l
     // automated strict profiles (overrides have no effect at this layer or above for them).
     use eggsec::config::LoadedScope;
     let loaded = LoadedScope::default_empty();
-    let mut policy = ExecutionPolicy::default();
+    let mut policy = legacy_policy();
     policy.allow_intrusive_fuzzing = true;
     // Uses 10.0.0.1 (private IP, not loopback) to trigger scope blocking.
     let desc = make_descriptor("10.0.0.1", OperationRisk::Intrusive);

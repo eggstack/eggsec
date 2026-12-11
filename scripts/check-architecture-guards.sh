@@ -3488,7 +3488,7 @@ SECTION_FAIL=0
 HITS=$(rg -n 'default_facade_scope|ScopeRule::new\(\"\*\"' crates/eggsec/src/loadtest/ 2>/dev/null || true)
 if [[ -n "$HITS" ]]; then
   echo "$HITS"
-  echo "FAIL: production load-test wildcard scope helper reappeared (must fail closed without scope)."
+  echo "FAIL: production load-test wildcard scope helper reappeared (audit-first requires explicit scope snapshot attachment, not wildcard synthesis)."
   SECTION_FAIL=$((SECTION_FAIL + 1))
 else
   echo "PASS: no wildcard load-test scope default."

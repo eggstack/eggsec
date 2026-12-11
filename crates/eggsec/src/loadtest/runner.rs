@@ -113,6 +113,7 @@ pub struct LoadTestRunner {
     /// without it; `run_with(transport, authority, ...)` stays explicit and
     /// never consults this field.
     scope: Option<crate::config::Scope>,
+    transport_enforce_gates: bool,
     config_defaults: Option<ConfigDefaults>,
     /// Deprecated, ignored by execution (retained for source compat).
     #[allow(dead_code)]
@@ -170,6 +171,7 @@ impl LoadTestRunner {
             // No wildcard default: the caller must attach the scope snapshot
             // that authorized the operation (fail-closed `run()`).
             scope: None,
+            transport_enforce_gates: false,
             config_defaults: None,
             tui_mode,
         })
@@ -185,6 +187,10 @@ impl LoadTestRunner {
     /// Attach an explicit scope for per-request authority checks.
     pub fn set_scope(&mut self, scope: crate::config::Scope) {
         self.scope = Some(scope);
+    }
+
+    pub fn set_transport_enforce_gates(&mut self, enforce_gates: bool) {
+        self.transport_enforce_gates = enforce_gates;
     }
 
     /// Borrow the explicit execution scope, if attached.
@@ -419,7 +425,10 @@ impl LoadTestRunner {
             eggsec_transport::SystemTransportResolver,
         )));
         let authority: Arc<dyn NetworkAuthority> =
-            Arc::new(super::backend::OwnedScopeAuthority::new(scope));
+            Arc::new(super::backend::OwnedScopeAuthority::with_enforcement(
+                scope,
+                self.transport_enforce_gates,
+            ));
         let executor = LoadTestExecutor::new(plan, template, transport, authority, cancellation);
         executor
             .run(&NoopSink)

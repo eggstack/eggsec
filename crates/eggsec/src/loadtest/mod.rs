@@ -119,7 +119,10 @@ pub async fn run_cli_with_scope(
         eggsec_transport::SystemTransportResolver,
     )));
     let authority: Arc<dyn eggsec_transport::NetworkAuthority> =
-        Arc::new(OwnedScopeAuthority::new(scope));
+        Arc::new(OwnedScopeAuthority::with_enforcement(
+            scope,
+            config.execution_policy.enforces_scope_gates(),
+        ));
     let executor = LoadTestExecutor::new(
         plan.clone(),
         template,

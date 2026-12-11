@@ -96,8 +96,12 @@ fn ctx_for_surface(
     EnforcementContext::for_surface(surface, policy, scope)
 }
 
-/// Default policy (nothing enabled).
+/// Default policy for legacy gate matrix cases (`compat_scope_gate` restores denies).
 fn default_policy() -> ExecutionPolicy {
+    ExecutionPolicy::legacy_scope_gate()
+}
+
+fn audit_first_policy() -> ExecutionPolicy {
     ExecutionPolicy::default()
 }
 
@@ -105,7 +109,7 @@ fn default_policy() -> ExecutionPolicy {
 fn policy_intrusive() -> ExecutionPolicy {
     ExecutionPolicy {
         allow_intrusive_fuzzing: true,
-        ..Default::default()
+        ..default_policy()
     }
 }
 
@@ -113,7 +117,7 @@ fn policy_intrusive() -> ExecutionPolicy {
 fn policy_allow_cap(cap: Capability) -> ExecutionPolicy {
     ExecutionPolicy {
         allowed_capabilities: vec![cap],
-        ..Default::default()
+        ..default_policy()
     }
 }
 
@@ -121,7 +125,7 @@ fn policy_allow_cap(cap: Capability) -> ExecutionPolicy {
 fn policy_deny_cap(cap: Capability) -> ExecutionPolicy {
     ExecutionPolicy {
         denied_capabilities: vec![cap],
-        ..Default::default()
+        ..default_policy()
     }
 }
 
@@ -3477,7 +3481,7 @@ fn strict_surface_allows_target_less_operation() {
 /// acceptable: a caller that *does* attach a target still has it checked
 /// against the loaded scope, and an out-of-scope target is still denied.
 #[test]
-fn strict_surface_still_denies_out_of_scope_target_on_relaxed_operation() {
+fn legacy_strict_surface_still_denies_out_of_scope_target_on_relaxed_operation() {
     let metadata = metadata_for_tool_id("storage").expect("storage should have metadata");
     let desc = metadata
         .try_descriptor_for_target(Some("10.9.9.9"))
@@ -3487,7 +3491,7 @@ fn strict_surface_still_denies_out_of_scope_target_on_relaxed_operation() {
     let caps: Vec<Capability> = metadata.required_capabilities.to_vec();
     let policy = ExecutionPolicy {
         allowed_capabilities: caps,
-        ..Default::default()
+        ..default_policy()
     };
 
     // Grant the operation's own required features as well as its capability.
@@ -3545,4 +3549,42 @@ fn strict_surface_still_requires_scope_for_interface_bound_operations() {
             "{op} should still refuse a target-less run"
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// Audit-first enforcement (default product mode)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn audit_first_mcp_allows_networked_without_explicit_scope_manifest() {
+    let desc = descriptor_requires_scope("203.0.113.10", OperationRisk::SafeActive);
+    let ctx = ctx_for_surface(
+        ExecutionSurface::McpServer,
+        audit_first_policy(),
+        LoadedScope::default_empty(),
+    );
+    let outcome = ctx.evaluate(&desc);
+    assert!(
+        outcome.is_allowed(),
+        "audit-first must not deny missing scope manifest: {outcome:?}"
+    );
+}
+
+#[test]
+fn audit_first_records_out_of_scope_without_denying_dispatch() {
+    let desc = descriptor_requires_scope("203.0.113.99", OperationRisk::SafeActive);
+    let ctx = ctx_for_surface(
+        ExecutionSurface::McpServer,
+        audit_first_policy(),
+        loaded_explicit(scope_allow("10.0.0.0/8")),
+    );
+    let outcome = ctx.evaluate(&desc);
+    assert!(
+        outcome.is_allowed(),
+        "audit-first should allow with forensic classes: {outcome:?}"
+    );
+    assert!(outcome
+        .decision()
+        .denial_classes
+        .contains(&DenialClass::TargetOutOfScope));
 }

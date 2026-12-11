@@ -138,18 +138,24 @@ impl std::fmt::Display for ParameterType {
 pub struct ToolExecutionContext {
     /// Scope snapshot that authorized the operation (per-hop authority input).
     pub scope: crate::config::Scope,
+    /// When false, transport records destinations without scope denies.
+    pub transport_enforce_gates: bool,
 }
 
 impl ToolExecutionContext {
     /// New execution context from an explicit scope snapshot.
     pub fn new(scope: crate::config::Scope) -> Self {
-        Self { scope }
+        Self {
+            scope,
+            transport_enforce_gates: false,
+        }
     }
 
     /// Execution context from an [`crate::config::ApprovedExecution`] bundle.
     pub fn from_execution(execution: &crate::config::ApprovedExecution) -> Self {
         Self {
             scope: execution.scope().clone(),
+            transport_enforce_gates: execution.transport_enforce_gates(),
         }
     }
 }

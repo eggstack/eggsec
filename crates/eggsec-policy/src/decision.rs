@@ -553,7 +553,8 @@ impl EnforcementContext {
             target_facts,
         );
 
-        if self.requires_explicit_manifest_for(descriptor)
+        if self.execution_policy.enforces_scope_gates()
+            && self.requires_explicit_manifest_for(descriptor)
             && !self.loaded_scope.is_explicit_manifest()
         {
             let mut decision = outcome.decision().clone().with_denial_class(
@@ -1031,7 +1032,37 @@ pub fn evaluate_operation_policy(
         }
     }
 
+    reconcile_audit_first_dispatch(&mut decision, policy);
     decision
+}
+
+/// Returns true when a denial class must block dispatch under audit-first mode.
+fn denial_class_hard_blocks_audit_first(class: DenialClass) -> bool {
+    matches!(
+        class,
+        DenialClass::InvalidTarget | DenialClass::ExplicitExclusion
+    )
+}
+
+/// Under audit-first (no compat), forensic denial classes are recorded on the
+/// decision row but dispatch may proceed.
+fn reconcile_audit_first_dispatch(decision: &mut PolicyDecision, policy: &ExecutionPolicy) {
+    if policy.enforces_scope_gates() {
+        return;
+    }
+    if decision
+        .denial_classes
+        .iter()
+        .any(|c| denial_class_hard_blocks_audit_first(*c))
+    {
+        return;
+    }
+    if decision.denial_classes.is_empty() && decision.allowed {
+        return;
+    }
+    if !decision.denial_classes.is_empty() {
+        decision.allowed = true;
+    }
 }
 
 /// Classify the denial reasons in a `PolicyDecision` into structured `DenialClass` values.
@@ -1165,21 +1196,21 @@ pub fn evaluate_enforcement(
 ) -> EnforcementOutcome {
     let mut decision = evaluate_operation_policy(descriptor, policy, scope, features, target_facts);
 
-    // Capability checks (denied always deny; strict profiles require explicit allow for non-baseline)
+    // Capability checks (denied always deny under legacy gates; audit-first records only)
     if !decision.required_features.is_empty() || !descriptor.required_capabilities.is_empty() {
-        // Denied capabilities always deny, regardless of profile
         for cap in &descriptor.required_capabilities {
             if policy.denied_capabilities.contains(cap) {
                 decision.push_denial_class(
                     DenialClass::CapabilityDenied,
                     &format!("capability '{}' is denied by execution policy", cap),
                 );
-                decision.allowed = false;
-                return EnforcementOutcome::Deny(decision);
+                if policy.enforces_scope_gates() {
+                    decision.allowed = false;
+                    return EnforcementOutcome::Deny(decision);
+                }
             }
         }
 
-        // For strict automated profiles, non-baseline capabilities must be explicitly allowed
         if profile.is_strict() {
             for cap in &descriptor.required_capabilities {
                 if !policy.allowed_capabilities.contains(cap) && !baseline_allowed_capability(*cap)
@@ -1191,12 +1222,16 @@ pub fn evaluate_enforcement(
                             cap, profile
                         ),
                     );
-                    decision.allowed = false;
-                    return EnforcementOutcome::Deny(decision);
+                    if policy.enforces_scope_gates() {
+                        decision.allowed = false;
+                        return EnforcementOutcome::Deny(decision);
+                    }
                 }
             }
         }
     }
+
+    reconcile_audit_first_dispatch(&mut decision, policy);
 
     if !decision.allowed {
         // Base policy denied. For ManualPermissive, attempt to downgrade safe scope misses using DenialClass.
@@ -1298,8 +1333,10 @@ pub fn evaluate_enforcement(
             }
         }
         ExecutionProfile::ManualGuarded => {
-            // Missing scope for target-networked operations denies
-            if descriptor.requires_explicit_scope && scope.is_none() {
+            if policy.enforces_scope_gates()
+                && descriptor.requires_explicit_scope
+                && scope.is_none()
+            {
                 let mut d = decision;
                 d.denied_reasons
                     .push("scope file required in guarded mode".to_string());
@@ -1311,32 +1348,35 @@ pub fn evaluate_enforcement(
         ExecutionProfile::CiStrict
         | ExecutionProfile::McpStrict
         | ExecutionProfile::AgentStrict => {
-            // Strict profiles: missing scope for networked operations denies
-            if descriptor.requires_explicit_scope && scope.is_none() {
-                let mut d = decision;
-                d.denied_reasons
-                    .push(format!("scope file required in {} mode", profile));
-                d.allowed = false;
-                return EnforcementOutcome::Deny(d);
-            }
-            // Strict profiles: scope ambiguity denies
-            if decision.target_original.is_some()
-                && decision.matched_scope_rules.is_empty()
-                && decision.denied_reasons.is_empty()
-            {
-                let mut d = decision;
-                d.denied_reasons
-                    .push(format!("target scope is ambiguous in {} mode", profile));
-                d.allowed = false;
-                return EnforcementOutcome::Deny(d);
-            }
-            if !warnings.is_empty() {
+            if policy.enforces_scope_gates() {
+                if descriptor.requires_explicit_scope && scope.is_none() {
+                    let mut d = decision;
+                    d.denied_reasons
+                        .push(format!("scope file required in {} mode", profile));
+                    d.allowed = false;
+                    return EnforcementOutcome::Deny(d);
+                }
+                if decision.target_original.is_some()
+                    && decision.matched_scope_rules.is_empty()
+                    && decision.denied_reasons.is_empty()
+                {
+                    let mut d = decision;
+                    d.denied_reasons
+                        .push(format!("target scope is ambiguous in {} mode", profile));
+                    d.allowed = false;
+                    return EnforcementOutcome::Deny(d);
+                }
+                if !warnings.is_empty() {
+                    let mut d = decision;
+                    d.warnings = warnings;
+                    return EnforcementOutcome::Deny(d);
+                }
+            } else if !warnings.is_empty() {
                 let mut d = decision;
                 d.warnings = warnings;
-                EnforcementOutcome::Deny(d)
-            } else {
-                EnforcementOutcome::Allow(decision)
+                return EnforcementOutcome::Warn(d);
             }
+            EnforcementOutcome::Allow(decision)
         }
     }
 }
@@ -1497,7 +1537,7 @@ mod pure_evaluation_tests {
 
     fn permissive_ctx(features: EnabledFeatures) -> EnforcementContext {
         EnforcementContext::manual_permissive(
-            ExecutionPolicy::default(),
+            ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::default_empty(),
             features,
         )
@@ -1505,7 +1545,7 @@ mod pure_evaluation_tests {
 
     fn strict_ctx(features: EnabledFeatures) -> EnforcementContext {
         EnforcementContext::mcp_strict(
-            ExecutionPolicy::default(),
+            ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::default_empty(),
             features,
         )
@@ -1533,22 +1573,11 @@ mod pure_evaluation_tests {
         let with_nse = EnabledFeatures::from_names(["nse"]);
         let without = EnabledFeatures::empty();
 
-        let allowed = evaluate_operation_policy(
-            &descriptor,
-            &ExecutionPolicy::default(),
-            None,
-            &with_nse,
-            None,
-        );
+        let legacy = ExecutionPolicy::legacy_scope_gate();
+        let allowed = evaluate_operation_policy(&descriptor, &legacy, None, &with_nse, None);
         assert!(allowed.allowed, "nse-gated op allows when nse is supplied");
 
-        let denied = evaluate_operation_policy(
-            &descriptor,
-            &ExecutionPolicy::default(),
-            None,
-            &without,
-            None,
-        );
+        let denied = evaluate_operation_policy(&descriptor, &legacy, None, &without, None);
         assert!(
             !denied.allowed,
             "nse-gated op denies when features are empty"
@@ -1564,12 +1593,32 @@ mod pure_evaluation_tests {
         descriptor.required_features = vec!["totally-fake-feature".to_string()];
         let decision = evaluate_operation_policy(
             &descriptor,
-            &ExecutionPolicy::default(),
+            &ExecutionPolicy::legacy_scope_gate(),
             None,
             &features,
             None,
         );
         assert!(!decision.allowed);
+    }
+
+    #[test]
+    fn audit_first_records_missing_feature_but_allows_dispatch() {
+        let descriptor = nse_descriptor(None);
+        let without = EnabledFeatures::empty();
+        let decision = evaluate_operation_policy(
+            &descriptor,
+            &ExecutionPolicy::default(),
+            None,
+            &without,
+            None,
+        );
+        assert!(
+            decision.allowed,
+            "audit-first should allow dispatch with recorded feature gap"
+        );
+        assert!(decision
+            .denial_classes
+            .contains(&DenialClass::FeatureMissing));
     }
 
     #[test]
@@ -1580,7 +1629,7 @@ mod pure_evaluation_tests {
             .allowed_targets
             .push(ScopeRule::new("example.com".to_string()));
         let ctx = EnforcementContext::manual_guarded(
-            ExecutionPolicy::default(),
+            ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::explicit(scope, ScopeSource::ConfigFile, None),
             EnabledFeatures::empty(),
         );

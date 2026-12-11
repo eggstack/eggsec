@@ -79,7 +79,7 @@ async fn redirect_to_out_of_scope_never_reaches_target() {
         .allowed_targets
         .push(eggsec::config::ScopeRule::with_cidr("127.0.0.0/8".to_string()).expect("cidr"));
     scope.allowed_ports = Some(vec![80]);
-    let authority = eggsec::loadtest::OwnedScopeAuthority::new(scope);
+    let authority = eggsec::loadtest::OwnedScopeAuthority::enforcing(scope);
     let req =
         eggsec_transport::ScopedHttpRequest::new_with_url(http::Method::GET, "http://a.local/")
             .expect("req")
@@ -98,7 +98,7 @@ async fn dns_change_to_out_of_scope_denies_before_dispatch() {
     scope
         .allowed_targets
         .push(eggsec::config::ScopeRule::with_cidr("127.0.0.0/8".to_string()).expect("cidr"));
-    let authority = eggsec::loadtest::OwnedScopeAuthority::new(scope);
+    let authority = eggsec::loadtest::OwnedScopeAuthority::enforcing(scope);
     let req = eggsec_transport::ScopedHttpRequest::new_with_url(
         http::Method::GET,
         "http://victim.local/",
@@ -439,7 +439,7 @@ fn proxy_userinfo_rejected_before_dispatch() {
     let proxy = Url::parse("http://user:pass@127.0.0.1:8080").expect("url");
     let ultimate = Url::parse("http://127.0.0.1/").expect("url");
     let scope = loopback_scope_any_port();
-    let auth = eggsec::loadtest::OwnedScopeAuthority::new(scope);
+    let auth = eggsec::loadtest::OwnedScopeAuthority::enforcing(scope);
     // userinfo in either leg must deny at the proxy checkpoint (no secret on wire).
     let err = auth.authorize_proxy(&proxy, &ultimate).unwrap_err();
     assert!(

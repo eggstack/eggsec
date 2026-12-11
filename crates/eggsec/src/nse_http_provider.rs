@@ -318,7 +318,8 @@ mod tests {
     #[test]
     fn deny_all_authority_fails_closed() {
         let transport = Arc::new(recording_fake());
-        let authority: Arc<dyn NetworkAuthority> = Arc::new(OwnedScopeAuthority::new(deny_scope()));
+        let authority: Arc<dyn NetworkAuthority> =
+            Arc::new(OwnedScopeAuthority::enforcing(deny_scope()));
         let provider = NseHttpTransportProvider::new(transport.clone(), authority, false);
 
         let err = provider

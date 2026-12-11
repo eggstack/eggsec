@@ -123,6 +123,7 @@ impl SecurityTool for LoadTestTool {
         // The scope snapshot comes from the same EnforcementContext that
         // approved the operation — never a reloaded config or wildcard.
         runner.set_scope(context.scope.clone());
+        runner.set_transport_enforce_gates(context.transport_enforce_gates);
         let results = tokio::time::timeout(std::time::Duration::from_secs(60), runner.run())
             .await
             .map_err(|e| crate::error::EggsecError::Timeout {

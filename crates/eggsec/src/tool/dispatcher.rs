@@ -158,7 +158,10 @@ pub fn validate_request_binding(
 /// additionally requires the converted declaration to allow it. Conversion
 /// failures deny (fail closed). A request without an attached specification
 /// is unaffected.
-fn enforce_request_scope_spec(request: &ToolRequest) -> Result<(), EggsecError> {
+fn enforce_request_scope_spec(
+    request: &ToolRequest,
+    enforce_gates: bool,
+) -> Result<(), EggsecError> {
     let Some(spec) = request.target.scope.as_ref() else {
         return Ok(());
     };
@@ -186,13 +189,19 @@ fn enforce_request_scope_spec(request: &ToolRequest) -> Result<(), EggsecError> 
         ))
     })?;
     if !allowed {
-        tracing::warn!(
+        if enforce_gates {
+            tracing::warn!(
+                target = %effective_target,
+                "request scope specification denies target; rejecting dispatch"
+            );
+            return Err(EggsecError::Config(format!(
+                "request target '{effective_target}' denied by attached scope specification"
+            )));
+        }
+        tracing::info!(
             target = %effective_target,
-            "request scope specification denies target; rejecting dispatch"
+            "audit-first: request scope specification would deny target (recorded, dispatch proceeds)"
         );
-        return Err(EggsecError::Config(format!(
-            "request target '{effective_target}' denied by attached scope specification"
-        )));
     }
     Ok(())
 }
@@ -230,7 +239,7 @@ impl ToolDispatcher {
             return Err(EggsecError::Cancelled);
         }
 
-        enforce_request_scope_spec(&request)?;
+        enforce_request_scope_spec(&request, true)?;
 
         // Phase C convergence: `ToolRequest.params` JSON is parsed through
         // operation-owned canonical request code (single owner). Wire JSON
@@ -360,7 +369,7 @@ impl EnforcedDispatcher {
         validate_request_binding(execution.approved(), &request)
             .map_err(|e| EggsecError::Config(format!("dispatch binding failed: {e}")))?;
 
-        enforce_request_scope_spec(&request)?;
+        enforce_request_scope_spec(&request, execution.transport_enforce_gates())?;
 
         let canonical_tool = crate::config::metadata_for_tool_id(&request.tool)
             .map(|m| m.id)

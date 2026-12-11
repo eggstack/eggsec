@@ -342,6 +342,98 @@ impl eggsec_transport::NetworkAuthority for ScopeAuthority<'_> {
     }
 }
 
+/// Transport authority that records checkpoints in traces but never denies on
+/// scope membership (audit-first control lives in the execution ledger).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AuditRecordingAuthority;
+
+impl eggsec_transport::NetworkAuthority for AuditRecordingAuthority {
+    fn authorize_initial_url(&self, url: &Url) -> Result<(), TransportError> {
+        eggsec_transport::reject_url_userinfo(url)?;
+        if url.host_str().is_none_or(|h| h.is_empty()) {
+            return Err(TransportError::denied(
+                PolicyCheckpoint::InitialUrl,
+                "URL has no host",
+            ));
+        }
+        tracing::debug!(%url, "audit-first transport: initial URL recorded");
+        Ok(())
+    }
+
+    fn authorize_host(
+        &self,
+        host: &str,
+        port: Option<u16>,
+        is_ip_literal: bool,
+    ) -> Result<(), TransportError> {
+        if host.is_empty() {
+            return Err(TransportError::denied(PolicyCheckpoint::Host, "empty host"));
+        }
+        tracing::debug!(
+            host,
+            ?port,
+            is_ip_literal,
+            "audit-first transport: host checkpoint"
+        );
+        Ok(())
+    }
+
+    fn authorize_resolved(
+        &self,
+        host: &str,
+        candidates: &[IpAddr],
+    ) -> Result<Vec<IpAddr>, TransportError> {
+        if candidates.is_empty() {
+            return Err(TransportError::denied(
+                PolicyCheckpoint::Dns,
+                format!("no resolved addresses for '{host}'"),
+            ));
+        }
+        tracing::debug!(host, ?candidates, "audit-first transport: DNS checkpoint");
+        Ok(candidates.to_vec())
+    }
+
+    fn authorize_socket(&self, host: &str, addr: IpAddr, port: u16) -> Result<(), TransportError> {
+        tracing::debug!(host, %addr, port, "audit-first transport: socket checkpoint");
+        Ok(())
+    }
+
+    fn authorize_redirect(&self, from: &Url, to: &Url) -> Result<(), TransportError> {
+        tracing::debug!(%from, %to, "audit-first transport: redirect checkpoint");
+        Ok(())
+    }
+
+    fn authorize_proxy(&self, proxy_endpoint: &Url, ultimate: &Url) -> Result<(), TransportError> {
+        tracing::debug!(%proxy_endpoint, %ultimate, "audit-first transport: proxy checkpoint");
+        Ok(())
+    }
+
+    fn check_tls_consistency(
+        &self,
+        request_host: &str,
+        sni_override: Option<&str>,
+        host_override: Option<&str>,
+    ) -> Result<(), TransportError> {
+        if let Some(sni) = sni_override {
+            if !sni.eq_ignore_ascii_case(request_host) {
+                return Err(TransportError::denied(
+                    PolicyCheckpoint::TlsConsistency,
+                    "SNI override does not match request host",
+                ));
+            }
+        }
+        if let Some(host) = host_override {
+            if !host.eq_ignore_ascii_case(request_host) {
+                return Err(TransportError::denied(
+                    PolicyCheckpoint::TlsConsistency,
+                    "Host override does not match request host",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

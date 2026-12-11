@@ -50,11 +50,14 @@ pub async fn handle_agent(ctx: &CommandContext, args: AgentArgs) -> Result<()> {
     let memory_dir = expand_path(&args.memory_dir);
     let poll_interval = args.poll_interval;
 
-    // Agent requires explicit scope manifest for networked operations
-    if !ctx.enforcement.loaded_scope.is_explicit_manifest() {
+    if ctx.config.execution_policy.enforces_scope_gates()
+        && !ctx.enforcement.loaded_scope.is_explicit_manifest()
+    {
         anyhow::bail!(
             "Agent run requires an explicit scope manifest. \
-             Use --scope <path> to provide a scope file."
+             Use --scope <path> to provide a scope file, or disable legacy gates \
+             (audit-first is the default; set execution_policy.compat_scope_gate = true \
+             only to restore scope-file requirements)."
         );
     }
 

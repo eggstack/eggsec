@@ -45,21 +45,46 @@ use url::Url;
 #[derive(Debug, Clone)]
 pub struct OwnedScopeAuthority {
     scope: Arc<crate::config::Scope>,
+    enforce_gates: bool,
 }
 
 impl OwnedScopeAuthority {
-    /// Own `scope` for `'static` authority use.
+    /// Own `scope` for `'static` authority use (audit-first: record-only transport).
     #[must_use]
     pub fn new(scope: crate::config::Scope) -> Self {
+        Self::with_enforcement(scope, false)
+    }
+
+    /// Legacy scope-gate transport binding (deny out-of-scope destinations).
+    #[must_use]
+    pub fn enforcing(scope: crate::config::Scope) -> Self {
+        Self::with_enforcement(scope, true)
+    }
+
+    #[must_use]
+    pub fn with_enforcement(scope: crate::config::Scope, enforce_gates: bool) -> Self {
         Self {
             scope: Arc::new(scope),
+            enforce_gates,
         }
+    }
+
+    fn scoped(&self) -> crate::policy_bridge::ScopeAuthority<'_> {
+        crate::policy_bridge::ScopeAuthority::new(&self.scope)
+    }
+
+    fn audit(&self) -> crate::policy_bridge::AuditRecordingAuthority {
+        crate::policy_bridge::AuditRecordingAuthority
     }
 }
 
 impl NetworkAuthority for OwnedScopeAuthority {
     fn authorize_initial_url(&self, url: &Url) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope).authorize_initial_url(url)
+        if self.enforce_gates {
+            self.scoped().authorize_initial_url(url)
+        } else {
+            self.audit().authorize_initial_url(url)
+        }
     }
     fn authorize_host(
         &self,
@@ -67,44 +92,67 @@ impl NetworkAuthority for OwnedScopeAuthority {
         port: Option<u16>,
         is_ip_literal: bool,
     ) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope).authorize_host(
-            host,
-            port,
-            is_ip_literal,
-        )
+        if self.enforce_gates {
+            self.scoped().authorize_host(host, port, is_ip_literal)
+        } else {
+            self.audit().authorize_host(host, port, is_ip_literal)
+        }
     }
     fn authorize_resolved(
         &self,
         host: &str,
         candidates: &[IpAddr],
     ) -> Result<Vec<IpAddr>, TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope).authorize_resolved(host, candidates)
+        if self.enforce_gates {
+            self.scoped().authorize_resolved(host, candidates)
+        } else {
+            self.audit().authorize_resolved(host, candidates)
+        }
     }
     fn authorize_socket(&self, host: &str, addr: IpAddr, port: u16) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope).authorize_socket(host, addr, port)
+        if self.enforce_gates {
+            self.scoped().authorize_socket(host, addr, port)
+        } else {
+            self.audit().authorize_socket(host, addr, port)
+        }
     }
     fn authorize_redirect(&self, from: &Url, to: &Url) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope).authorize_redirect(from, to)
+        if self.enforce_gates {
+            self.scoped().authorize_redirect(from, to)
+        } else {
+            self.audit().authorize_redirect(from, to)
+        }
     }
     fn authorize_reresolution(
         &self,
         host: &str,
         candidates: &[IpAddr],
     ) -> Result<Vec<IpAddr>, TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope)
-            .authorize_reresolution(host, candidates)
+        if self.enforce_gates {
+            self.scoped().authorize_reresolution(host, candidates)
+        } else {
+            self.audit().authorize_reresolution(host, candidates)
+        }
     }
     fn authorize_proxy(&self, proxy_endpoint: &Url, ultimate: &Url) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope)
-            .authorize_proxy(proxy_endpoint, ultimate)
+        if self.enforce_gates {
+            self.scoped().authorize_proxy(proxy_endpoint, ultimate)
+        } else {
+            self.audit().authorize_proxy(proxy_endpoint, ultimate)
+        }
     }
     fn authorize_proxy_resolved(
         &self,
         proxy_host: &str,
         candidates: &[IpAddr],
     ) -> Result<Vec<IpAddr>, TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope)
-            .authorize_proxy_resolved(proxy_host, candidates)
+        if self.enforce_gates {
+            self.scoped()
+                .authorize_proxy_resolved(proxy_host, candidates)
+        } else {
+            self.audit()
+                .authorize_proxy_resolved(proxy_host, candidates)
+        }
     }
     fn authorize_proxy_socket(
         &self,
@@ -112,8 +160,11 @@ impl NetworkAuthority for OwnedScopeAuthority {
         addr: IpAddr,
         port: u16,
     ) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope)
-            .authorize_proxy_socket(proxy_host, addr, port)
+        if self.enforce_gates {
+            self.scoped().authorize_proxy_socket(proxy_host, addr, port)
+        } else {
+            self.audit().authorize_proxy_socket(proxy_host, addr, port)
+        }
     }
     fn check_tls_consistency(
         &self,
@@ -121,11 +172,13 @@ impl NetworkAuthority for OwnedScopeAuthority {
         sni_override: Option<&str>,
         host_override: Option<&str>,
     ) -> Result<(), TransportError> {
-        crate::policy_bridge::ScopeAuthority::new(&self.scope).check_tls_consistency(
-            request_host,
-            sni_override,
-            host_override,
-        )
+        if self.enforce_gates {
+            self.scoped()
+                .check_tls_consistency(request_host, sni_override, host_override)
+        } else {
+            self.audit()
+                .check_tls_consistency(request_host, sni_override, host_override)
+        }
     }
 }
 

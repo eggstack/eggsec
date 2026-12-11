@@ -31,6 +31,17 @@ pub enum OperationRisk {
 /// section get safe behavior out of the box.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExecutionPolicy {
+    /// When true (default), scope/capability/risk/feature outcomes are recorded
+    /// for ledger review and do not block dispatch except hard parser/target errors.
+    /// Set [`compat_scope_gate`](Self::compat_scope_gate) to restore legacy denies.
+    #[serde(default = "default_audit_first_enforcement")]
+    pub audit_first_enforcement: bool,
+
+    /// One-release compatibility: restores legacy scope, transport, capability,
+    /// risk, and feature dispatch denies. Emits `compat_scope_gate_used` on the ledger.
+    #[serde(default)]
+    pub compat_scope_gate: bool,
+
     #[serde(default = "default_true")]
     pub require_explicit_scope: bool,
 
@@ -99,13 +110,36 @@ fn default_true() -> bool {
     true
 }
 
+fn default_audit_first_enforcement() -> bool {
+    true
+}
+
 fn default_max_risk() -> OperationRisk {
     OperationRisk::SafeActive
+}
+
+impl ExecutionPolicy {
+    /// Legacy product gates (scope manifest, transport target binding, capability/risk/feature deny).
+    #[must_use]
+    pub fn enforces_scope_gates(&self) -> bool {
+        !self.audit_first_enforcement || self.compat_scope_gate
+    }
+
+    /// Policy preset for tests and operators restoring pre-audit-first behavior.
+    #[must_use]
+    pub fn legacy_scope_gate() -> Self {
+        Self {
+            compat_scope_gate: true,
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for ExecutionPolicy {
     fn default() -> Self {
         Self {
+            audit_first_enforcement: default_audit_first_enforcement(),
+            compat_scope_gate: false,
             require_explicit_scope: true,
             allow_intrusive_fuzzing: false,
             allow_load_testing: false,
