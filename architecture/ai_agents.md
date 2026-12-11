@@ -1,6 +1,8 @@
 # AI & Agents Deep Dive
 
-Eggsec's AI/agent subsystem spans five tightly coupled components: the AI client library for LLM-powered analysis, the engine-side autonomous agent, the extracted agent-coordination crate, protocol-neutral tool-core DTOs, and the tool registry that binds everything together through enforced dispatch.
+Eggsec's AI/agent subsystem spans five tightly coupled components: the AI client library for LLM-powered analysis, the engine-side **scheduler** (`agent` module), the extracted agent-coordination crate (`eggsec-agent`), protocol-neutral tool-core DTOs, and the tool registry that binds everything together through enforced dispatch.
+
+**Integrator contract:** Outer agents (MCP clients, IDEs, notebooks) own planning; the engine `agent` module is not an autonomous pentester. See [`docs/INTEGRATOR_GUIDE.md`](../docs/INTEGRATOR_GUIDE.md).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐

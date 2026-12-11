@@ -4386,6 +4386,21 @@ else
   FAIL=$((FAIL + 1))
 fi
 
+# 152. Integrator contract: docs/operations.json matches ALL_OPERATION_METADATA.
+echo ""
+echo "--- Check 152: operations.json catalog drift ---"
+SECTION_FAIL=0
+if ! python3 scripts/generate_operations_catalog.py --check >/dev/null 2>&1; then
+  echo "FAIL: docs/operations.json drifts from ALL_OPERATION_METADATA."
+  python3 scripts/generate_operations_catalog.py --check 2>&1 || true
+  SECTION_FAIL=$((SECTION_FAIL + 1))
+fi
+if [[ $SECTION_FAIL -eq 0 ]]; then
+  echo "PASS: operations.json matches operation metadata."
+else
+  FAIL=$((FAIL + 1))
+fi
+
 echo ""
 echo "=== Summary ==="
 if [[ $FAIL -gt 0 ]]; then

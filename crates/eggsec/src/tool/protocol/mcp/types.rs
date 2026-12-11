@@ -1,6 +1,11 @@
 use serde::{Deserialize, Serialize};
 
+use eggsec_core::INTEGRATOR_CONTRACT_VERSION;
+
 use crate::utils::error::sanitize_error_message;
+
+/// Wire version for MCP integrator DTOs (`docs/mcp-protocol.md` changelog).
+pub const MCP_INTEGRATOR_PROTOCOL_VERSION: &str = INTEGRATOR_CONTRACT_VERSION;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct McpRequest {

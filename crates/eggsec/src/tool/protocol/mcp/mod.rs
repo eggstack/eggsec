@@ -21,7 +21,10 @@ pub use policy::{
 };
 pub use profile::McpProfile;
 pub use routes::{create_mcp_router, run_stdio};
-pub use streaming::StreamEvent;
+pub use streaming::{
+    ExecutionEvent, ExecutionEventError, ExecutionEventKind, ExecutionProgress, StreamEvent,
+    EXECUTION_EVENT_SCHEMA_VERSION,
+};
 pub use types::{
     CapabilitySummary, McpError, McpNotification, McpRequest, McpResource, McpResponse, McpRoot,
     McpTool,

@@ -4,6 +4,10 @@ Eggsec is a Rust-native, scope-enforced security assessment and defense-validati
 
 For authorized testing of systems you own or have explicit written permission to test. See [Safety](#safety) below.
 
+## Who is eggsec for?
+
+Eggsec is a **Rust execution and evidence backend** for developers and authorized researchers—not a consumer autonomous pentester. Integrators (IDE agents, MCP clients, CI, notebooks) own planning and memory; eggsec enforces scope, capabilities, risk, and features, then returns structured findings and audit records. Start with [`docs/INTEGRATOR_GUIDE.md`](docs/INTEGRATOR_GUIDE.md) and the machine-readable [`docs/operations.json`](docs/operations.json) catalog.
+
 ## Quickstart
 
 ```bash
@@ -90,6 +94,7 @@ Full docs: [`docs/python/quickstart.md`](docs/python/quickstart.md) and [`docs/p
 
 | Document | Contents |
 |----------|----------|
+| [Integrator guide](docs/INTEGRATOR_GUIDE.md) | Surfaces, correlation, errors, evidence for agents |
 | [Usage Guide](docs/USAGE.md) | Command examples and flags |
 | [Safety](docs/SAFETY.md) | Authorization, risk tiers, scope rules |
 | [Capability Matrix](docs/CAPABILITY_MATRIX.md) | Operations, risk tiers, feature gates |

@@ -1,5 +1,9 @@
 //! Agent coordination primitives for Eggsec.
 //!
+//! **Integrator note:** This crate is an in-process scheduler/registry for
+//! scheduled security workflows—not a replacement for outer LLM or MCP agents.
+//! See `docs/INTEGRATOR_GUIDE.md` (engine `agent` module vs `eggsec-agent`).
+//!
 //! This crate owns the registry, scheduling, lifecycle, communication,
 //! delegation, and aggregation implementations extracted from `eggsec`.
 //! The lifecycle manager performs callback health checks through the
