@@ -104,9 +104,7 @@ impl OverlayController {
             OverlayType::QuickSwitch => self.decode_quick_switch(key),
             OverlayType::Search => self.decode_overlay_input(app, key),
             OverlayType::HttpOptions => self.decode_overlay_input(app, key),
-            OverlayType::PlatformDoctor | OverlayType::Help => {
-                self.decode_overlay_input(app, key)
-            }
+            OverlayType::PlatformDoctor | OverlayType::Help => self.decode_overlay_input(app, key),
         };
 
         if actions.is_empty() {

@@ -707,7 +707,9 @@ impl App {
             UiAction::HelpScrollDown => self.scroll_help_overlay(1),
             UiAction::HelpScrollPageUp => self.scroll_help_overlay(-10),
             UiAction::HelpScrollPageDown => self.scroll_help_overlay(10),
-            UiAction::HelpScrollTop if self.is_help_visible() || self.is_platform_doctor_visible() => {
+            UiAction::HelpScrollTop
+                if self.is_help_visible() || self.is_platform_doctor_visible() =>
+            {
                 if self.is_platform_doctor_visible() {
                     self.overlay.platform_doctor_scroll_offset = 0;
                 } else {
@@ -715,7 +717,9 @@ impl App {
                 }
                 self.needs_redraw = true;
             }
-            UiAction::HelpScrollBottom if self.is_help_visible() || self.is_platform_doctor_visible() => {
+            UiAction::HelpScrollBottom
+                if self.is_help_visible() || self.is_platform_doctor_visible() =>
+            {
                 if self.is_platform_doctor_visible() {
                     self.overlay.platform_doctor_scroll_offset = usize::MAX;
                 } else {
