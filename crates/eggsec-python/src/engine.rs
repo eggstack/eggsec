@@ -5,11 +5,11 @@ use pyo3::conversion::IntoPyObjectExt;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
+use crate::authorization::ExecutionPolicyPy;
 use crate::cancellation::CancellationToken;
 use crate::config_model::PyEggsecConfig;
 use crate::dto::PortScanResult;
 use crate::endpoint::EndpointScanResult;
-use crate::authorization::ExecutionPolicyPy;
 use crate::engine_state::EngineState;
 use crate::error::EggsecResultExt;
 use crate::fingerprint::FingerprintScanResult;
