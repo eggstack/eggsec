@@ -217,6 +217,15 @@ pub fn emit_audit_event(event: &EnforcementAuditEvent) {
             );
         }
     }
+
+    let descriptor = crate::config::metadata_for_tool_id(&event.operation_id)
+        .and_then(|meta| meta.try_descriptor_for_target(event.target.as_deref()).ok());
+    let actor = crate::execution_ledger::default_actor_for_surface(event.surface);
+    crate::execution_ledger::append_record(crate::execution_ledger::decision_record_from_audit(
+        event,
+        actor,
+        descriptor.as_ref(),
+    ));
 }
 
 #[cfg(test)]

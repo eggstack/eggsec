@@ -172,5 +172,5 @@ See [`examples/integrator/README.md`](../examples/integrator/README.md) for mini
 
 ## Verification
 
-- `python3 scripts/generate_operations_catalog.py --check` — catalog drift (also architecture guard Check 151).
+- `python3 scripts/generate_operations_catalog.py --check` — catalog drift (also architecture guard Check 152).
 - `make check` — full Rust contract before merging integrator changes.

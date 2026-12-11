@@ -4364,9 +4364,31 @@ else
   FAIL=$((FAIL + 1))
 fi
 
-# 151. Integrator contract: docs/operations.json matches ALL_OPERATION_METADATA.
+# 151. Execution ledger must be wired at audit emit and canonical dispatch.
 echo ""
-echo "--- Check 151: operations.json catalog drift ---"
+echo "--- Check 151: execution ledger hooks on audit and dispatch ---"
+SECTION_FAIL=0
+if ! rg -q 'execution_ledger::append_record' crates/eggsec/src/audit.rs 2>/dev/null; then
+  echo "FAIL: emit_audit_event must append durable ledger decision rows."
+  SECTION_FAIL=$((SECTION_FAIL + 1))
+fi
+if ! rg -q 'record_completion_for_approved' crates/eggsec/src/dispatch/canonical_execution.rs 2>/dev/null; then
+  echo "FAIL: execute_approved* must finalize ledger completion rows."
+  SECTION_FAIL=$((SECTION_FAIL + 1))
+fi
+if ! rg -q 'pub struct ExecutionLedgerRecord' crates/eggsec-report-model/src/execution_ledger.rs 2>/dev/null; then
+  echo "FAIL: ExecutionLedgerRecord schema missing from eggsec-report-model."
+  SECTION_FAIL=$((SECTION_FAIL + 1))
+fi
+if [[ $SECTION_FAIL -eq 0 ]]; then
+  echo "PASS: execution ledger hooks and schema present."
+else
+  FAIL=$((FAIL + 1))
+fi
+
+# 152. Integrator contract: docs/operations.json matches ALL_OPERATION_METADATA.
+echo ""
+echo "--- Check 152: operations.json catalog drift ---"
 SECTION_FAIL=0
 if ! python3 scripts/generate_operations_catalog.py --check >/dev/null 2>&1; then
   echo "FAIL: docs/operations.json drifts from ALL_OPERATION_METADATA."

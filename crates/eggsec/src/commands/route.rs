@@ -227,6 +227,7 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
         | Commands::Preflight(_)
         | Commands::Ci(_)
         | Commands::Config(_)
+        | Commands::Audit(_)
         | Commands::PolicyExplain(_)
         | Commands::ScopeExplain(_)
         | Commands::Report(_)

@@ -569,6 +569,7 @@ impl SettingsTab {
             #[cfg(feature = "external-integrations")]
             #[cfg(feature = "external-integrations")]
             integrations: eggsec::integrations::IntegrationConfig::default(),
+            ledger: eggsec::config::LedgerConfig::default(),
             auto_save_interval_secs: 30,
         });
         self.apply_to_config(&mut config);
@@ -1609,6 +1610,7 @@ mod tests {
             execution_policy: eggsec::config::ExecutionPolicy::default(),
             #[cfg(feature = "external-integrations")]
             integrations: eggsec::integrations::IntegrationConfig::default(),
+            ledger: eggsec::config::LedgerConfig::default(),
             auto_save_interval_secs: 30,
         };
 
@@ -1689,6 +1691,7 @@ mod tests {
             execution_policy: eggsec::config::ExecutionPolicy::default(),
             #[cfg(feature = "external-integrations")]
             integrations: eggsec::integrations::IntegrationConfig::default(),
+            ledger: eggsec::config::LedgerConfig::default(),
             auto_save_interval_secs: 30,
         };
 

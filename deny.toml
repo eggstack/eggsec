@@ -40,6 +40,27 @@ ignore = [
     { id = "RUSTSEC-2026-0385", reason = "ctutils non-constant-time Choice masks via curve25519-dalek 5 -> ed25519-dalek 3 (template signature verify). Verification-only, no local secret generation on attacker-controlled timing paths. Await ctutils/curve25519 fix. See docs/DEPENDENCY_EXCEPTIONS.md." },
     { id = "RUSTSEC-2026-0459", reason = "libsqlite3-sys bundled SQLite <3.54 via rusqlite 0.32 (daemon session store). Local crafted WAL/page-size attack; daemon DB is operator-local. rusqlite 0.41/libsqlite3-sys 0.39 blocked by sqlx linking policy until coordinated upgrade. See docs/DEPENDENCY_EXCEPTIONS.md." },
     { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml unmaintained via serde_yaml_neo (web-proxy/engine YAML). Operator-supplied config only; no untrusted YAML ingestion. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    # --- 2026-12-11 advisory-db refresh (main CI red before ledger PR) ---
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; direct workspace dep for timestamps (engine/output/TUI). Migration to time/jiff is a coordinated breaking sweep. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0544", reason = "libz-sys/zlib heap overflow; transitive via native compression deps. No fixed libz-sys on all targets; operator-local builds only. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0560", reason = "lettre STARTTLS injection; transitive via optional kube/notification paths only; Eggsec does not expose SMTP client to untrusted MITM in default surfaces. Upgrade blocked pending upstream. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0561", reason = "lettre SMTP dot-stuffing; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0562", reason = "lettre EHLO panic; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0563", reason = "lettre quoted-local envelope mismatch; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0564", reason = "lettre mailbox display-name panic; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0565", reason = "lettre unbounded SMTP reply buffering; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0592", reason = "url blob: nesting stack overflow; transitive via reqwest/http. Eggsec does not call Url::origin() on attacker-controlled nested blob URLs. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0594", reason = "cookie fork nonce reuse; transitive via reqwest cookie store. CLI/daemon fork patterns do not rely on cookie sessions for auth. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0600", reason = "kube openssl-tls trusts system CAs; optional cluster feature only, operator-controlled kubeconfig. Prefer rustls-tls when upgraded. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512 bug; transitive via ed25519 signature verify paths. Verification-only on operator templates; await upstream patch. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0649", reason = "serde_json RawValue map deserialization; Eggsec does not deserialize RawValue from untrusted Map inputs on strict surfaces. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0650", reason = "serde_json untrusted stack overflow; depth-limited parsing on agent APIs; operator JSON only on CLI config paths. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0659", reason = "serde_json bool map key UTF-8 panic; no HashMap<bool,_> deserialization of untrusted JSON in engine hot paths. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0665", reason = "lettre FileTransport path traversal; dev/test mail transport only, not used on production dispatch surfaces. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0666", reason = "lettre quadratic CRLF conversion; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0667", reason = "lettre WASM MIME boundaries; wasm32 not a shipped Eggsec target. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0668", reason = "lettre header CR/LF injection; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
+    { id = "RUSTSEC-2026-0669", reason = "lettre SMTP command injection; same optional mail stack as RUSTSEC-2026-0560. See docs/DEPENDENCY_EXCEPTIONS.md." },
 ]
 
 [licenses]

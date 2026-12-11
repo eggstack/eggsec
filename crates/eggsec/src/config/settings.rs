@@ -133,6 +133,9 @@ pub struct EggsecConfig {
     #[serde(default)]
     pub execution_policy: ExecutionPolicy,
 
+    #[serde(default)]
+    pub ledger: LedgerConfig,
+
     #[cfg(feature = "external-integrations")]
     #[serde(default)]
     pub integrations: crate::integrations::IntegrationConfig,
@@ -143,6 +146,34 @@ pub struct EggsecConfig {
 
 fn default_auto_save_interval() -> u64 {
     30
+}
+
+/// Durable execution ledger (JSONL) settings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LedgerConfig {
+    /// Disable ledger writes (tests only in production configs).
+    #[serde(default)]
+    pub disable: bool,
+    /// JSONL file path (default: platform data dir).
+    #[serde(default)]
+    pub path: Option<PathBuf>,
+    /// Rotate when file exceeds this size (0 = no rotation).
+    #[serde(default = "default_ledger_max_file_bytes")]
+    pub max_file_bytes: u64,
+}
+
+impl Default for LedgerConfig {
+    fn default() -> Self {
+        Self {
+            disable: false,
+            path: None,
+            max_file_bytes: default_ledger_max_file_bytes(),
+        }
+    }
+}
+
+fn default_ledger_max_file_bytes() -> u64 {
+    32 * 1024 * 1024
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

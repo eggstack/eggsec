@@ -1847,6 +1847,7 @@ impl PyEggsecConfig {
             execution_policy: eggsec::config::ExecutionPolicy::default(),
             #[cfg(feature = "external-integrations")]
             integrations: eggsec::integrations::IntegrationConfig::default(),
+            ledger: eggsec::config::LedgerConfig::default(),
             auto_save_interval_secs: self.auto_save_interval_secs,
         }
     }
