@@ -4040,17 +4040,17 @@ fi
 if rg -q 'eggsec-nse\s*=\s*\{[^}]*(git|path|branch|tag|rev)\s*=' crates/eggsec/Cargo.toml; then
   echo "FAIL: engine declares a Git/path/branch/tag/rev eggsec-nse source; only the crates.io release is accepted."
   FAIL=$((FAIL + 1))
-elif ! rg -q 'eggsec-nse = \{ version = "0\.2\.0"' crates/eggsec/Cargo.toml; then
-  echo "FAIL: engine does not consume the released eggsec-nse 0.2.0 crates.io dependency."
+elif ! rg -q 'eggsec-nse = \{ version = "0\.3\.0"' crates/eggsec/Cargo.toml; then
+  echo "FAIL: engine does not consume the released eggsec-nse 0.3.0 crates.io dependency."
   FAIL=$((FAIL + 1))
 elif rg -q -F "git+https://github.com/eggstack/eggsec-nse" Cargo.lock; then
   echo "FAIL: Cargo.lock still resolves eggsec-nse from the temporary Git source."
   FAIL=$((FAIL + 1))
-elif ! rg -q -U 'name = "eggsec-nse"\nversion = "0\.2\.0"\nsource = "registry\+https://github\.com/rust-lang/crates\.io-index"' Cargo.lock; then
-  echo "FAIL: Cargo.lock does not resolve eggsec-nse 0.2.0 from the crates.io registry."
+elif ! rg -q -U 'name = "eggsec-nse"\nversion = "0\.3\.0"\nsource = "registry\+https://github\.com/rust-lang/crates\.io-index"' Cargo.lock; then
+  echo "FAIL: Cargo.lock does not resolve eggsec-nse 0.3.0 from the crates.io registry."
   FAIL=$((FAIL + 1))
 else
-  echo "PASS: engine consumes released eggsec-nse 0.2.0 from crates.io; lockfile agrees."
+  echo "PASS: engine consumes released eggsec-nse 0.3.0 from crates.io; lockfile agrees."
 fi
 
 # 145. Only the engine directly consumes the runtime; frontends forward NSE
@@ -4084,10 +4084,10 @@ fi
 # M006B: the staged NSE HTTP provider adapter is dormant — no production
 # module may construct it until the M007 scope-threading milestone.
 # (Tests inside nse_http_provider.rs are the only allowed constructors.)
-DORMANT_ADAPTER_HITS=$(rg -l 'NseHttpTransportProvider::new|NseHttpTransportProvider::with_' crates/ --glob='*.rs' 2>/dev/null | grep -v '^crates/eggsec/src/nse_http_provider\.rs$' || true)
-if [[ -n "$DORMANT_ADAPTER_HITS" ]]; then
-  echo "$DORMANT_ADAPTER_HITS"
-  echo "FAIL: staged NseHttpTransportProvider has a production constructor outside nse_http_provider.rs (M006B dormancy; M007 owns activation)."
+ADAPTER_HITS=$(rg -l 'NseHttpTransportProvider::new|NseHttpTransportProvider::with_' crates/ --glob='*.rs' 2>/dev/null | grep -v '^crates/eggsec/src/nse_http_provider\.rs$' | grep -v '^crates/eggsec/src/nse_approved_execution\.rs$' || true)
+if [[ -n "$ADAPTER_HITS" ]]; then
+  echo "$ADAPTER_HITS"
+  echo "FAIL: NseHttpTransportProvider constructed outside the approved strict NSE composition helper (nse_approved_execution.rs) or adapter tests."
   FAIL=$((FAIL + 1))
 fi
 if [[ $FAIL -eq 0 ]]; then

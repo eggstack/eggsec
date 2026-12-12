@@ -31,6 +31,7 @@ mod intercept;
 mod network;
 mod recon;
 mod scanner;
+pub mod scope_binding;
 #[cfg(any(
     feature = "advanced-hunting",
     feature = "compliance",

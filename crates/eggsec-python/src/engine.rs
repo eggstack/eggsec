@@ -79,15 +79,27 @@ impl Engine {
     /// Raises:
     ///     ValueError: If mode is not "manual" or "automation".
     #[new]
-    #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000, execution_policy=None))]
+    #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000, execution_policy=None, correlation_id=None, actor_label=None, ledger_path=None))]
     fn new(
         scope: Scope,
         mode: &str,
         concurrency: usize,
         timeout_ms: u64,
         execution_policy: Option<&ExecutionPolicyPy>,
+        correlation_id: Option<String>,
+        actor_label: Option<String>,
+        ledger_path: Option<String>,
     ) -> PyResult<Self> {
-        Self::new_inner(scope, mode, concurrency, timeout_ms, execution_policy)
+        Self::new_inner(
+            scope,
+            mode,
+            concurrency,
+            timeout_ms,
+            execution_policy,
+            correlation_id,
+            actor_label,
+            ledger_path,
+        )
     }
 
     /// Construct an engine backed by the in-process Rust engine.
@@ -103,7 +115,16 @@ impl Engine {
         timeout_ms: u64,
         execution_policy: Option<&ExecutionPolicyPy>,
     ) -> PyResult<Self> {
-        Self::new_inner(scope, mode, concurrency, timeout_ms, execution_policy)
+        Self::new_inner(
+            scope,
+            mode,
+            concurrency,
+            timeout_ms,
+            execution_policy,
+            None,
+            None,
+            None,
+        )
     }
 
     /// Construct an engine backed by a daemon over a Unix socket.
@@ -153,6 +174,8 @@ impl Engine {
                 concurrency,
                 timeout_ms,
                 eggsec::config::ExecutionPolicy::default(),
+                None,
+                None,
             )?;
             Ok(Self {
                 state,
@@ -559,11 +582,23 @@ impl Engine {
         concurrency: usize,
         timeout_ms: u64,
         execution_policy: Option<&ExecutionPolicyPy>,
+        correlation_id: Option<String>,
+        actor_label: Option<String>,
+        ledger_path: Option<String>,
     ) -> PyResult<Self> {
         let policy = execution_policy
             .map(|p| p.inner.clone())
             .unwrap_or_default();
-        let state = EngineState::from_params(scope, mode, concurrency, timeout_ms, policy)?;
+        EngineState::install_ledger_from_path(ledger_path.as_deref())?;
+        let state = EngineState::from_params(
+            scope,
+            mode,
+            concurrency,
+            timeout_ms,
+            policy,
+            correlation_id,
+            actor_label,
+        )?;
         Ok(Self {
             state,
             #[cfg(feature = "daemon-client")]

@@ -243,7 +243,7 @@
       ]
     },
     {
-      "agent_exposable": false,
+      "agent_exposable": true,
       "capabilities": [
         "nse-safe"
       ],
@@ -252,9 +252,9 @@
         "nse"
       ],
       "id": "nse",
-      "mcp_exposable": false,
+      "mcp_exposable": true,
       "networked": true,
-      "rest_exposable": false,
+      "rest_exposable": true,
       "risk": "safe-active",
       "script_alternatives": [
         {

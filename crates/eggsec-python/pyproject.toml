@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "eggsec"
-version = "0.1.0"
+version = "1.0.0"
 description = "Python bindings for the Eggsec security assessment engine — a Rust-powered security toolkit for scanning, recon, and reporting."
 readme = "README.md"
 license = {text = "MIT"}
@@ -13,7 +13,7 @@ authors = [
     {name = "David Bowman"},
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
     "License :: OSI Approved :: MIT License",

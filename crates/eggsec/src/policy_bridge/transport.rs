@@ -22,6 +22,7 @@
 use eggsec_policy::{classify_address, AddressClass, Scope, TargetScope};
 use eggsec_transport::{PolicyCheckpoint, TransportError};
 use std::net::IpAddr;
+use std::sync::Arc;
 use url::Url;
 
 /// Canonical scope authority for outbound transport.
@@ -431,6 +432,151 @@ impl eggsec_transport::NetworkAuthority for AuditRecordingAuthority {
             }
         }
         Ok(())
+    }
+}
+
+/// `'static` scope authority for executor composition.
+///
+/// Owns an [`Arc<Scope>`] and delegates every checkpoint to
+/// [`ScopeAuthority`] or [`AuditRecordingAuthority`] depending on
+/// `enforce_gates` (audit-first default: record-only transport).
+#[derive(Debug, Clone)]
+pub struct OwnedScopeAuthority {
+    scope: Arc<Scope>,
+    enforce_gates: bool,
+}
+
+impl OwnedScopeAuthority {
+    /// Own `scope` for `'static` authority use (audit-first: record-only transport).
+    #[must_use]
+    pub fn new(scope: Scope) -> Self {
+        Self::with_enforcement(scope, false)
+    }
+
+    /// Legacy scope-gate transport binding (deny out-of-scope destinations).
+    #[must_use]
+    pub fn enforcing(scope: Scope) -> Self {
+        Self::with_enforcement(scope, true)
+    }
+
+    #[must_use]
+    pub fn with_enforcement(scope: Scope, enforce_gates: bool) -> Self {
+        Self {
+            scope: Arc::new(scope),
+            enforce_gates,
+        }
+    }
+
+    fn scoped(&self) -> ScopeAuthority<'_> {
+        ScopeAuthority::new(&self.scope)
+    }
+
+    fn audit(&self) -> AuditRecordingAuthority {
+        AuditRecordingAuthority
+    }
+}
+
+impl eggsec_transport::NetworkAuthority for OwnedScopeAuthority {
+    fn authorize_initial_url(&self, url: &Url) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_initial_url(url)
+        } else {
+            self.audit().authorize_initial_url(url)
+        }
+    }
+    fn authorize_host(
+        &self,
+        host: &str,
+        port: Option<u16>,
+        is_ip_literal: bool,
+    ) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_host(host, port, is_ip_literal)
+        } else {
+            self.audit().authorize_host(host, port, is_ip_literal)
+        }
+    }
+    fn authorize_resolved(
+        &self,
+        host: &str,
+        candidates: &[IpAddr],
+    ) -> Result<Vec<IpAddr>, TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_resolved(host, candidates)
+        } else {
+            self.audit().authorize_resolved(host, candidates)
+        }
+    }
+    fn authorize_socket(&self, host: &str, addr: IpAddr, port: u16) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_socket(host, addr, port)
+        } else {
+            self.audit().authorize_socket(host, addr, port)
+        }
+    }
+    fn authorize_redirect(&self, from: &Url, to: &Url) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_redirect(from, to)
+        } else {
+            self.audit().authorize_redirect(from, to)
+        }
+    }
+    fn authorize_reresolution(
+        &self,
+        host: &str,
+        candidates: &[IpAddr],
+    ) -> Result<Vec<IpAddr>, TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_reresolution(host, candidates)
+        } else {
+            self.audit().authorize_reresolution(host, candidates)
+        }
+    }
+    fn authorize_proxy(&self, proxy_endpoint: &Url, ultimate: &Url) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_proxy(proxy_endpoint, ultimate)
+        } else {
+            self.audit().authorize_proxy(proxy_endpoint, ultimate)
+        }
+    }
+    fn authorize_proxy_resolved(
+        &self,
+        proxy_host: &str,
+        candidates: &[IpAddr],
+    ) -> Result<Vec<IpAddr>, TransportError> {
+        if self.enforce_gates {
+            self.scoped()
+                .authorize_proxy_resolved(proxy_host, candidates)
+        } else {
+            self.audit()
+                .authorize_proxy_resolved(proxy_host, candidates)
+        }
+    }
+    fn authorize_proxy_socket(
+        &self,
+        proxy_host: &str,
+        addr: IpAddr,
+        port: u16,
+    ) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped().authorize_proxy_socket(proxy_host, addr, port)
+        } else {
+            self.audit().authorize_proxy_socket(proxy_host, addr, port)
+        }
+    }
+    fn check_tls_consistency(
+        &self,
+        request_host: &str,
+        sni_override: Option<&str>,
+        host_override: Option<&str>,
+    ) -> Result<(), TransportError> {
+        if self.enforce_gates {
+            self.scoped()
+                .check_tls_consistency(request_host, sni_override, host_override)
+        } else {
+            self.audit()
+                .check_tls_consistency(request_host, sni_override, host_override)
+        }
     }
 }
 

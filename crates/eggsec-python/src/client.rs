@@ -35,7 +35,16 @@ impl Client {
     #[pyo3(signature = (scope, *, mode="manual", concurrency=100, timeout_ms=5000))]
     fn new(scope: Scope, mode: &str, concurrency: usize, timeout_ms: u64) -> PyResult<Self> {
         Ok(Self {
-            engine: Engine::new_inner(scope, mode, concurrency, timeout_ms, None)?,
+            engine: Engine::new_inner(
+                scope,
+                mode,
+                concurrency,
+                timeout_ms,
+                None,
+                None,
+                None,
+                None,
+            )?,
         })
     }
 

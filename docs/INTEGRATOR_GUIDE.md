@@ -70,6 +70,28 @@ MCP tool names resolve through the same metadata table (aliases such as `scan` �
 
 Use native ops for hot paths; prefer NSE/Python for extension-plane checks (see framework direction in the Project store).
 
+## Choosing native ops, NSE, or Python
+
+```text
+New check idea
+├─ Needs hot-path throughput (port scan, fuzz core, WAF engine)?
+│  └─ Native Rust operation + refresh corpus data (eggsec-payloads, service-db)
+├─ Version probe, lab-only logic, CVE-paced script, custom banner check?
+│  └─ NSE (`nse` / `nse_run`) with explicit scope on automated surfaces
+└─ Orchestration, report merge, LLM glue, multi-step notebook?
+   └─ PyPI `eggsec` stable 22-op `Engine` / `AsyncEngine` (includes `nse_run`)
+```
+
+| Path | Strict automated surfaces | Scope contract | Evidence |
+|------|---------------------------|----------------|----------|
+| Native op (`scan_ports`, `waf-detect`, …) | `execute_approved` or `execute_approved_execution` per metadata | `ExplicitScopeRequired` where declared | Findings + execution ledger |
+| NSE (`nse_run`) | **Only** `execute_approved_execution` with `ApprovedExecution` (scope snapshot + target facts) | Never `execute_approved()` alone | `NseRunReport` + ledger DNS/connect recording |
+| Python `Engine.nse_run` | Manual `mode="manual"` uses native NSE services; `mode="automation"` follows strict engine dispatch | Pass `Scope` + optional `ledger_path` | Same as engine path |
+
+Under **audit-first** (`ExecutionPolicy` without compat scope gates), transport records DNS/connect destinations on the ledger; it does not add dispatch-time destination denies. Runtime NSE script/library eligibility is still enforced by the standalone effect gate.
+
+Further reading: [`architecture/nse_integration.md`](../architecture/nse_integration.md), [`architecture/python_api.md`](../architecture/python_api.md).
+
 ## Correlation and audit
 
 ### Required identifiers (automated surfaces)
@@ -97,7 +119,7 @@ These align with the planned execution ledger schema ([`audit-execution-ledger` 
 
 ### Policy snapshot (audit-only)
 
-`eggsec_core::PolicySnapshotAudit` documents capability, risk, and feature state at decision time for human/LLM review. **Current product behavior:** scope, destination, capability, risk, and feature gates remain enforced on strict surfaces via `EnforcementContext::evaluate()` — integrators must not bypass them.
+`eggsec_core::PolicySnapshotAudit` documents capability, risk, and feature state at decision time for human/LLM review. Under **audit-first** defaults, `EnforcementContext::evaluate()` records forensic denial classes on the ledger without dispatch-time scope/destination/capability/risk denies; integrators still must not bypass `evaluate()` or construct alternate dispatch paths.
 
 ## Errors
 
