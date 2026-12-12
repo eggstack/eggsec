@@ -51,3 +51,7 @@ result = engine.run_scan_ports("127.0.0.1", [22, 80], scope)
 ```
 
 Stable operations: [`docs/python/domain-maturity.md`](../../docs/python/domain-maturity.md).
+
+## Codebase → runtime validation
+
+Semgrep/CodeQL SARIF to eggsec dynamic checks (ledger + merged SARIF): [`docs/workflows/codebase-to-runtime-validation.md`](../../docs/workflows/codebase-to-runtime-validation.md).

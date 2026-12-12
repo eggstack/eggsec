@@ -19,6 +19,8 @@ Eggsec is an **executor and evidence hub**, not an autonomous pentester. Outer a
 | Runtime / cancellation | [`../architecture/runtime.md`](../architecture/runtime.md) |
 | Audit events today | [`../architecture/audit.md`](../architecture/audit.md) |
 | Engine `agent` module | [`../architecture/ai_agents.md`](../architecture/ai_agents.md) |
+| Codebase → staging validation | [`workflows/codebase-to-runtime-validation.md`](workflows/codebase-to-runtime-validation.md) |
+| WAF regression vertical | [`verticals/waf-regression.md`](verticals/waf-regression.md) |
 
 ## Roles
 
@@ -49,7 +51,19 @@ Wire adapters use `RuntimeSurface` only through `runtime_bridge` (reject `Unknow
 | `ops-agent` | `eggsec mcp-serve` | Full MCP-exposable toolkit |
 | `coding-agent` | `eggsec codegg-mcp` or `mcp-serve --profile coding-agent` | Bounded local validation (`scan`, `scan-ports`, `fingerprint`, `endpoints`, `waf-detect`, `search`) |
 
-Scope for MCP is the **global** `--scope` flag (`mcp-serve` has no `--scope-file`). See [`mcp-protocol.md`](mcp-protocol.md).
+Scope for MCP is the **global** `--scope` flag (`mcp-serve` has no `--scope-file`). Under audit-first defaults, scope and declared targets are **ledger context**, not dispatch denies. See [`mcp-protocol.md`](mcp-protocol.md).
+
+### Codebase ↔ runtime bridge (codegg-mcp + Python)
+
+External SAST (Semgrep, CodeQL) stays **outside** eggsec. The bridge is harness glue:
+
+1. Export SARIF from CI → normalize with [`scripts/codebase-bridge/sarif_findings.py`](../scripts/codebase-bridge/sarif_findings.py).
+2. Run repo supply-chain ops (`scan_git_secrets`, `generate_sbom`) via **Python** or **`mcp-serve` (ops-agent)**.
+3. Obtain an operator-owned **staging URL**; record it in `manifest.json` and optional harness fields on the ledger—never scrape production hosts from source alone.
+4. Run bounded dynamic ops (`waf-detect`, `endpoints`, `fuzz` / `validate_waf` on ops-agent) with the same `correlation_id`.
+5. Merge SARIF ([`scripts/codebase-bridge/merge_validation_sarif.py`](../scripts/codebase-bridge/merge_validation_sarif.py)) and ship `ledger.jsonl` for review.
+
+Full sequence, category→operation table, and safety rails: [`workflows/codebase-to-runtime-validation.md`](workflows/codebase-to-runtime-validation.md). Reference orchestrator: [`crates/eggsec-python/examples/codebase_validation_orchestrator.py`](../crates/eggsec-python/examples/codebase_validation_orchestrator.py).
 
 ## Operation identity
 
@@ -191,6 +205,8 @@ Render paths: `eggsec-output` over `eggsec-report-model` (never the reverse).
 ## Examples
 
 See [`examples/integrator/README.md`](../examples/integrator/README.md) for minimal MCP and Python session sketches (no live attack targets).
+
+SAST → dynamic validation: [`workflows/codebase-to-runtime-validation.md`](workflows/codebase-to-runtime-validation.md) and `crates/eggsec-python/examples/codebase_validation_orchestrator.py`.
 
 ## Verification
 
