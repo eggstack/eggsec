@@ -31,6 +31,7 @@ mod intercept;
 mod network;
 mod recon;
 mod scanner;
+pub mod scope_binding;
 #[cfg(any(
     feature = "advanced-hunting",
     feature = "compliance",
@@ -42,7 +43,6 @@ mod scanner;
     feature = "wireless"
 ))]
 mod security;
-pub mod scope_binding;
 mod types;
 
 pub use canonical_execution::{

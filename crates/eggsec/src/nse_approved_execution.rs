@@ -16,9 +16,9 @@ use crate::dispatch::scope_binding::ScopeExecutionBinding;
 use crate::dispatch::types::TaskResult;
 use crate::nse::{
     execute_nse_run, NativeDnsProvider, NativeTcpSocketProvider, NativeUdpSocketProvider,
-    NseDnsAnswer, NseDnsProvider, NseDnsQuery, NseHostServices, NseHttpProvider,
-    NseIpAddress, NseNetworkPolicy, NseProviderError, NseResolvedEndpoint, NseRunRequest,
-    NseScriptSource, NseTcpConnection, NseTcpSocketProvider, NseUdpSocket, NseUdpSocketProvider,
+    NseDnsAnswer, NseDnsProvider, NseDnsQuery, NseHostServices, NseHttpProvider, NseIpAddress,
+    NseNetworkPolicy, NseProviderError, NseResolvedEndpoint, NseRunRequest, NseScriptSource,
+    NseTcpConnection, NseTcpSocketProvider, NseUdpSocket, NseUdpSocketProvider,
     ResolvedNseExecutionProfile,
 };
 use crate::nse_http_provider::NseHttpTransportProvider;
@@ -105,11 +105,7 @@ impl NseTcpSocketProvider for ScopedNseTcpProvider {
         timeout: std::time::Duration,
     ) -> Result<Box<dyn NseTcpConnection>, NseProviderError> {
         self.authority
-            .authorize_socket(
-                &endpoint.hostname,
-                endpoint.address.to_std(),
-                endpoint.port,
-            )
+            .authorize_socket(&endpoint.hostname, endpoint.address.to_std(), endpoint.port)
             .map_err(|e| NseProviderError::new("tcp", format!("{e}")))?;
         let conn = self.inner.connect(endpoint, timeout)?;
         Ok(Box::new(ScopedTcpConnection { inner: conn }))
@@ -165,11 +161,7 @@ impl NseUdpSocketProvider for ScopedNseUdpProvider {
         timeout: std::time::Duration,
     ) -> Result<Box<dyn NseUdpSocket>, NseProviderError> {
         self.authority
-            .authorize_socket(
-                &endpoint.hostname,
-                endpoint.address.to_std(),
-                endpoint.port,
-            )
+            .authorize_socket(&endpoint.hostname, endpoint.address.to_std(), endpoint.port)
             .map_err(|e| NseProviderError::new("udp", format!("{e}")))?;
         let sock = self.inner.connect(endpoint, timeout)?;
         Ok(Box::new(ScopedUdpSocket { inner: sock }))
@@ -229,16 +221,18 @@ pub(crate) fn nse_profile_for_strict_binding(
             }
             let mut resolved = ResolvedNseExecutionProfile::agent_safe(target, &[]);
             resolved.network_policy = NseNetworkPolicy::AllowResolvedTargetSet(ips);
-            resolved.warnings.retain(|w| !w.contains("manual-permissive"));
+            resolved
+                .warnings
+                .retain(|w| !w.contains("manual-permissive"));
             Ok(resolved)
         }
         ExecutionProfile::CiStrict => Ok(ResolvedNseExecutionProfile::ci_safe()),
         ExecutionProfile::ManualGuarded => {
             Ok(ResolvedNseExecutionProfile::manual_strict(target, &[]))
         }
-        ExecutionProfile::ManualPermissive => Err(
-            "ManualPermissive cannot be selected for strict approved NSE execution".into(),
-        ),
+        ExecutionProfile::ManualPermissive => {
+            Err("ManualPermissive cannot be selected for strict approved NSE execution".into())
+        }
     }
 }
 
@@ -314,10 +308,7 @@ mod tests {
             execution_profile: Some(ExecutionProfile::McpStrict),
         };
         let profile = nse_profile_for_strict_binding(&binding, "127.0.0.1").expect("profile");
-        assert_eq!(
-            profile.kind,
-            crate::nse::NseExecutionProfileKind::AgentSafe
-        );
+        assert_eq!(profile.kind, crate::nse::NseExecutionProfileKind::AgentSafe);
         match profile.network_policy {
             NseNetworkPolicy::AllowResolvedTargetSet(ips) => {
                 assert_eq!(ips.len(), 1);

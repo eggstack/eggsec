@@ -266,7 +266,7 @@ impl EngineState {
         };
         let mut ledger = eggsec::config::LedgerConfig::default();
         ledger.path = Some(std::path::PathBuf::from(path));
-        eggsec::configure_ledger_from_config(&ledger).map_err(|e| {
+        eggsec::execution_ledger::configure_ledger_from_config(&ledger).map_err(|e| {
             pyo3::exceptions::PyOSError::new_err(format!("failed to open execution ledger: {e}"))
         })
     }

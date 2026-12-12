@@ -96,11 +96,9 @@ pub async fn run_load_test_with_scope(
     let transport = std::sync::Arc::new(eggsec_transport_eggfetch::EggfetchTransport::new(
         std::sync::Arc::new(eggsec_transport::SystemTransportResolver),
     ));
-    let authority: std::sync::Arc<dyn eggsec_transport::NetworkAuthority> =
-        std::sync::Arc::new(crate::policy_bridge::OwnedScopeAuthority::with_enforcement(
-            scope,
-            transport_enforce_gates,
-        ));
+    let authority: std::sync::Arc<dyn eggsec_transport::NetworkAuthority> = std::sync::Arc::new(
+        crate::policy_bridge::OwnedScopeAuthority::with_enforcement(scope, transport_enforce_gates),
+    );
     let results = match tokio::time::timeout(
         load_test_timeout,
         runner.run_with(

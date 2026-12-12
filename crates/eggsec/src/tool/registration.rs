@@ -363,8 +363,14 @@ mod tests {
             nse.mcp_metadata_exposable,
             "NSE registration must be MCP-exposable"
         );
-        assert!(nse.rest_exposable, "NSE registration must be REST-exposable");
-        assert!(nse.grpc_exposable, "NSE registration must be gRPC-exposable");
+        assert!(
+            nse.rest_exposable,
+            "NSE registration must be REST-exposable"
+        );
+        assert!(
+            nse.grpc_exposable,
+            "NSE registration must be gRPC-exposable"
+        );
         assert!(
             nse.agent_exposable,
             "NSE registration must be agent-exposable"

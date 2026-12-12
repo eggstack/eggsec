@@ -1201,8 +1201,12 @@ pub async fn execute_canonical_with_scope(
     scope: crate::config::Scope,
     sink: &ExecutionSink,
 ) -> Result<TaskResult, ExecutionError> {
-    execute_canonical_with_binding(request, super::scope_binding::ScopeExecutionBinding::manual(scope), sink)
-        .await
+    execute_canonical_with_binding(
+        request,
+        super::scope_binding::ScopeExecutionBinding::manual(scope),
+        sink,
+    )
+    .await
 }
 
 /// Scoped canonical execution with transport gate policy from the binding.

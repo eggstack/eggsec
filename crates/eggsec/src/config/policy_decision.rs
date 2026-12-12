@@ -241,9 +241,7 @@ impl EnforcementContext {
         descriptor: OperationDescriptor,
     ) -> Result<ApprovedExecution, EnforcementError> {
         let facts = self.facts_for_approval(&descriptor)?;
-        let approved = self
-            .inner
-            .approve(surface, descriptor, facts.as_ref())?;
+        let approved = self.inner.approve(surface, descriptor, facts.as_ref())?;
         let scope = self.inner.loaded_scope.scope.clone();
         let transport_enforce_gates = self.inner.execution_policy.enforces_scope_gates();
         record_compat_scope_gate_if_needed(&self.inner.execution_policy);
@@ -265,12 +263,9 @@ impl EnforcementContext {
         manual_override: Option<&ManualOverride>,
     ) -> Result<ApprovedExecution, EnforcementError> {
         let facts = self.facts_for_approval(&descriptor)?;
-        let approved = self.inner.approve_manual(
-            surface,
-            descriptor,
-            facts.as_ref(),
-            manual_override,
-        )?;
+        let approved =
+            self.inner
+                .approve_manual(surface, descriptor, facts.as_ref(), manual_override)?;
         let scope = self.inner.loaded_scope.scope.clone();
         let transport_enforce_gates = self.inner.execution_policy.enforces_scope_gates();
         record_compat_scope_gate_if_needed(&self.inner.execution_policy);
