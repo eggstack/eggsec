@@ -374,6 +374,30 @@ pub struct WafArgs {
     pub quiet: bool,
     #[arg(long, short = 'o', help = "Output to file")]
     pub output: Option<String>,
+    #[arg(
+        long,
+        help = "Run WAF regression matrix (detect + validate cases, optional baseline compare)"
+    )]
+    pub regression: bool,
+    #[arg(
+        long,
+        help = "Path to waf-regression-baseline.v1.json to compare against"
+    )]
+    pub baseline: Option<std::path::PathBuf>,
+    #[arg(
+        long,
+        help = "Write a waf-regression-baseline.v1.json from this run (no compare)"
+    )]
+    pub export_baseline: bool,
+    #[arg(long, help = "Baseline id label for export/compare metadata")]
+    pub baseline_id: Option<String>,
+    #[arg(long, help = "Write SARIF for regression findings")]
+    pub sarif_output: Option<String>,
+    #[arg(
+        long,
+        help = "Exit with failure when regressions are detected (CI gate)"
+    )]
+    pub fail_on_regression: bool,
     #[command(flatten)]
     pub common: CommonHttpArgsCli,
 }

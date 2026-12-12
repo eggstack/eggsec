@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eggstack.github.io/eggsec/schemas/waf-regression-baseline.v1.json",
+  "title": "WAF regression baseline v1",
+  "type": "object",
+  "required": ["schema", "baseline_id", "created_at", "target", "cases"],
+  "properties": {
+    "schema": { "const": "waf-regression-baseline.v1" },
+    "baseline_id": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "target": { "type": "string" },
+    "detected_product": { "type": "string" },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["payload_family", "payload_type", "expected_behavior"],
+        "properties": {
+          "payload_family": { "type": "string" },
+          "payload_type": { "type": "string" },
+          "expected_behavior": {
+            "enum": ["blocked", "allowed", "challenged", "tarpitted", "errored", "skipped"]
+          }
+        }
+      }
+    }
+  }
+}

@@ -133,6 +133,9 @@ pub fn create_default_registry() -> ToolRegistry {
     if let Err(e) = registry.register(crate::tool::implementations::waf::WafTool::bypass()) {
         tracing::warn!("Failed to register tool: waf_bypass: {}", e);
     }
+    if let Err(e) = registry.register(crate::tool::implementations::waf::WafTool::regression()) {
+        tracing::warn!("Failed to register tool: waf_regression: {}", e);
+    }
     if let Err(e) = registry.register(crate::tool::implementations::waf::WafTool::stress()) {
         tracing::warn!("Failed to register tool: waf_stress: {}", e);
     }

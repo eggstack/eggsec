@@ -71,9 +71,14 @@ pub async fn handle_waf_stress(
 pub async fn handle_waf(ctx: &CommandContext, mut args: crate::cli::WafArgs) -> Result<()> {
     let target =
         crate::utils::extract_target_from_url(&args.url).unwrap_or_else(|| args.url.clone());
+    let command_id = if args.regression || args.export_baseline {
+        "waf-regression"
+    } else {
+        "waf"
+    };
     let descriptor = ctx
-        .describe_from_registry("waf", Some(target))
-        .expect("waf should have registry metadata");
+        .describe_from_registry(command_id, Some(target))
+        .expect("waf command should have registry metadata");
     ctx.evaluate_and_enforce_operation(descriptor)?;
     args.json |= ctx.json;
     let target = args.url.clone();

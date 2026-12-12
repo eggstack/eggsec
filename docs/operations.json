@@ -1,6 +1,6 @@
 {
   "generated_from": "eggsec_policy::ALL_OPERATION_METADATA",
-  "operation_count": 34,
+  "operation_count": 35,
   "operations": [
     {
       "agent_exposable": true,
@@ -142,6 +142,20 @@
       "networked": true,
       "rest_exposable": true,
       "risk": "stress-test",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "waf-bypass-simulation"
+      ],
+      "display_name": "WAF Regression",
+      "features_required": [],
+      "id": "waf-regression",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "intrusive",
       "script_alternatives": []
     },
     {

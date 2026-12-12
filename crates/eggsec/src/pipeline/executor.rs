@@ -1292,6 +1292,22 @@ impl Pipeline {
         });
         drop(context);
 
+        if self.profile == ScanProfile::WafRegression {
+            use crate::waf::{run_waf_regression, WafRegressionRunConfig};
+            let report = run_waf_regression(WafRegressionRunConfig {
+                target: base_url,
+                profile_label: "waf-regression".to_string(),
+                scope_file: None,
+                baseline: None,
+                baseline_id: None,
+                characterize_bypass: false,
+            })
+            .await?;
+            let mut context = self.context.lock().await;
+            context.update_waf_regression_report(report);
+            return Ok(());
+        }
+
         let config = crate::fuzzer::config::WafConfig {
             url: base_url,
             detect_only: false,

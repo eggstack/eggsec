@@ -76,7 +76,12 @@ pub mod data;
 pub mod detector;
 pub mod output;
 pub mod payloads;
+pub mod regression_baseline;
+#[cfg(feature = "cli")]
+pub mod regression_cli;
 pub mod regression_report;
+pub mod regression_runner;
+pub mod regression_sarif;
 pub mod types;
 pub mod waf_patterns;
 
@@ -91,9 +96,16 @@ pub use bypass::{
     BypassResult, TestType, WafProfile,
 };
 pub use detector::{WafDetectionResult, WafDetector};
+pub use regression_baseline::{
+    WafRegressionBaselineCaseV1, WafRegressionBaselineV1, BASELINE_SCHEMA_V1,
+};
 pub use regression_report::{
     WafBehavior, WafBehaviorSummary, WafRegressionCase, WafRegressionReport,
 };
+pub use regression_runner::{
+    export_baseline_v1, load_baseline_v1, run_waf_regression, WafRegressionRunConfig,
+};
+pub use regression_sarif::regression_report_to_sarif;
 pub use types::{Finding, OwaspCategory, ScanResults, Severity};
 pub use waf_patterns::get_waf_signatures;
 
@@ -108,6 +120,9 @@ pub use waf_patterns::get_waf_signatures;
 /// Result indicating success or failure
 #[cfg(feature = "cli")]
 pub async fn run_cli(args: crate::cli::WafArgs) -> Result<()> {
+    if args.regression || args.export_baseline {
+        return regression_cli::run_regression_cli(args).await;
+    }
     let mut engine = WafEngine::new(args.into())?;
     engine.run().await
 }

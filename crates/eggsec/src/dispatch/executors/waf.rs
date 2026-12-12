@@ -4,14 +4,14 @@ use std::pin::Pin;
 use crate::dispatch::executor::{ExecutionOutput, OperationExecutor};
 
 /// Executor adapter for WAF detection and bypass operations:
-/// `waf-detect`, `waf-bypass`, `waf-stress`.
+/// `waf-detect`, `waf-bypass`, `waf-stress`, `waf-regression`.
 ///
 /// Delegates to existing `dispatch::fuzzer` functions.
 pub struct WafExecutor;
 
 impl OperationExecutor for WafExecutor {
     fn operation_ids(&self) -> &[&str] {
-        &["waf-detect", "waf-bypass", "waf-stress"]
+        &["waf-detect", "waf-bypass", "waf-stress", "waf-regression"]
     }
 
     fn metadata(&self) -> &[&crate::config::OperationMetadata] {
@@ -19,7 +19,10 @@ impl OperationExecutor for WafExecutor {
     }
 
     fn can_handle(&self, operation_id: &str) -> bool {
-        matches!(operation_id, "waf-detect" | "waf-bypass" | "waf-stress")
+        matches!(
+            operation_id,
+            "waf-detect" | "waf-bypass" | "waf-stress" | "waf-regression"
+        )
     }
 
     fn execute_async<'a>(
@@ -39,6 +42,9 @@ impl OperationExecutor for WafExecutor {
                 }
                 "waf-stress" => {
                     crate::dispatch::fuzzer::run_waf_stress(target, 10, 100, progress_tx).await
+                }
+                "waf-regression" => {
+                    crate::dispatch::fuzzer::run_waf_regression(target, progress_tx).await
                 }
                 _ => {
                     return ExecutionOutput::Failed(format!(
