@@ -2982,7 +2982,7 @@ mod tests {
         config.memory_dir = temp_dir.path().to_path_buf();
         // Strict + default_empty: any target-bearing op requiring explicit scope must be denied pre-dispatch
         config.enforcement = Some(EnforcementContext::agent_strict(
-            ExecutionPolicy::default(),
+            ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::default_empty(),
         ));
 
@@ -3262,7 +3262,7 @@ mod tests {
         };
 
         let enforcement = EnforcementContext::agent_strict(
-            ExecutionPolicy::default(),
+            ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::default_empty(),
         );
 
@@ -3307,7 +3307,7 @@ mod tests {
         };
 
         let enforcement = EnforcementContext::agent_strict(
-            ExecutionPolicy::default(),
+            ExecutionPolicy::legacy_scope_gate(),
             LoadedScope::default_empty(),
         );
 

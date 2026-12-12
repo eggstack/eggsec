@@ -166,6 +166,22 @@ mod tests {
         ExecutionPolicy::default()
     }
 
+    fn legacy_policy() -> ExecutionPolicy {
+        ExecutionPolicy::legacy_scope_gate()
+    }
+
+    fn localhost_loaded_scope() -> LoadedScope {
+        use crate::config::{Scope, ScopeRule, ScopeSource};
+        LoadedScope::explicit(
+            Scope {
+                allowed_targets: vec![ScopeRule::new("127.0.0.1".to_string())],
+                ..Default::default()
+            },
+            ScopeSource::ConfigFile,
+            None,
+        )
+    }
+
     fn port_scan_request(target: &str) -> RunRequest {
         RunRequest {
             task_kind: TaskKind::PortScan(PortScanParams {
@@ -197,11 +213,11 @@ mod tests {
 
     #[test]
     fn approve_bundle_captures_request_and_approval() {
-        let req = port_scan_request("10.0.0.1");
+        let req = port_scan_request("127.0.0.1");
         let bundle = approve_run_request_bundle(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             req,
             None,
         )
@@ -211,7 +227,7 @@ mod tests {
         assert_eq!(
             bundle.request().task_kind,
             TaskKind::PortScan(PortScanParams {
-                target: "10.0.0.1".into(),
+                target: "127.0.0.1".into(),
                 ports: Some("80".into()),
                 scan_type: None,
                 timeout_ms: None,
@@ -225,7 +241,7 @@ mod tests {
         let req = port_scan_request("10.0.0.1");
         let result = approve_run_request_bundle(
             RuntimeSurface::McpServer,
-            default_policy(),
+            legacy_policy(),
             LoadedScope::default_empty(),
             req,
             None,
@@ -238,7 +254,7 @@ mod tests {
         let req = port_scan_request("10.0.0.1");
         let result = approve_run_request_bundle(
             RuntimeSurface::McpServer,
-            default_policy(),
+            legacy_policy(),
             LoadedScope::default_empty(),
             req,
             None,
@@ -249,11 +265,11 @@ mod tests {
 
     #[test]
     fn into_parts_returns_approved_and_request() {
-        let req = port_scan_request("10.0.0.1");
+        let req = port_scan_request("127.0.0.1");
         let bundle = approve_run_request_bundle(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             req,
             None,
         )
@@ -264,7 +280,7 @@ mod tests {
         assert_eq!(
             request.task_kind,
             TaskKind::PortScan(PortScanParams {
-                target: "10.0.0.1".into(),
+                target: "127.0.0.1".into(),
                 ports: Some("80".into()),
                 scan_type: None,
                 timeout_ms: None,
@@ -277,11 +293,11 @@ mod tests {
     async fn dispatch_rejects_operation_mismatch() {
         // Approve a port scan, then construct a bundle with a fuzz request
         // to verify the dispatch wrapper catches the mismatch.
-        let port_req = port_scan_request("10.0.0.1");
+        let port_req = port_scan_request("127.0.0.1");
         let execution = approve_run_request_execution(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &port_req,
             None,
         )
@@ -307,18 +323,18 @@ mod tests {
     #[tokio::test]
     async fn dispatch_rejects_target_mismatch() {
         // Approve a port scan for 10.0.0.1, then swap the request target.
-        let req1 = port_scan_request("10.0.0.1");
+        let req1 = port_scan_request("127.0.0.1");
         let execution = approve_run_request_execution(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &req1,
             None,
         )
         .unwrap();
 
         // Create a different port scan request with a different target.
-        let req2 = port_scan_request("10.0.0.2");
+        let req2 = port_scan_request("127.0.0.2");
         let bundle = ApprovedRunRequest {
             execution,
             request: req2,
@@ -356,11 +372,11 @@ mod tests {
         // should reflect the approval surface. The actual surface mismatch
         // is caught during approval, not at dispatch time. This test
         // verifies the bundle correctly preserves the approved surface.
-        let req = port_scan_request("10.0.0.1");
+        let req = port_scan_request("127.0.0.1");
         let bundle = approve_run_request_bundle(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             req,
             None,
         )

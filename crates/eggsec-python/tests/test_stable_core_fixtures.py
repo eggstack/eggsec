@@ -87,7 +87,10 @@ def test_all_stable_operations_have_structured_policy_denials():
         "load_test",
     ]
     for operation in operations:
-        engine = eggsec.Engine(eggsec.Scope.allow_hosts([HOST]))
+        engine = eggsec.Engine(
+            eggsec.Scope.allow_hosts([HOST]),
+            execution_policy=eggsec.ExecutionPolicy.legacy_scope_gate(),
+        )
         result = engine.run(eggsec.OperationRequest(operation, "192.0.2.1", timeout_ms=25))
         assert result.is_failure(), operation
         assert result.error is not None, operation

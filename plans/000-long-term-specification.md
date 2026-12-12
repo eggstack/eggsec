@@ -13,7 +13,7 @@ The keywords MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, and MAY are normative
 
 ## 1. Product definition
 
-Eggsec is a Rust-native, scope-enforced security assessment and defense-validation engine with multiple frontends (CLI, TUI, REST, MCP, gRPC, Agent), centralized policy enforcement, and domain execution crates. The engine crate `eggsec` is lib-only (no binary); the binary shell is `eggsec-cli`.
+Eggsec is a Rust-native, audit-first security assessment and defense-validation engine with multiple frontends (CLI, TUI, REST, MCP, gRPC, Agent), centralized policy enforcement, and domain execution crates. The engine crate `eggsec` is lib-only (no binary); the binary shell is `eggsec-cli`.
 
 The same enforcement and dispatch architecture MUST support all surfaces without creating separate products:
 
@@ -22,13 +22,13 @@ CLI / TUI (manual) ── permissive profile, operator overrides allowed
 REST / MCP / agent / CI (strict) ── no overrides, fail closed
 ```
 
-Manual surfaces evaluate through `EnforcementContext` with operator overrides permitted. Strict surfaces evaluate through the same context with no overrides and dispatch only on `Allow`.
+Manual surfaces evaluate through `EnforcementContext` with operator overrides permitted. Strict surfaces evaluate through the same context with no overrides; under audit-first default they dispatch when evaluation completes and ledger rows are emitted (legacy scope/capability/risk/feature denies require `compat_scope_gate`).
 
 ## 2. Primary product goals
 
 Eggsec MUST provide:
 
-1. A scope-enforced assessment engine where every operation passes the mandatory pre-dispatch authorization gate.
+1. An audit-first assessment engine where every operation passes the mandatory pre-dispatch `EnforcementContext::evaluate()` gate (policy state recorded; dispatch blocks are not product gates except invalid targets/exclusions).
 2. Deterministic authorization semantics separable from configuration loading, DNS, transport, and frontends.
 3. A dependency-light, implementation-neutral outbound HTTP contract with a pinned, qualified backend.
 4. Narrow, reusable domain crates (database, web-proxy, mobile, NSE, load-test, distributed) that never authorize — callers enforce.

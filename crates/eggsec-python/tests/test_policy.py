@@ -50,6 +50,10 @@ def empty_loaded_scope():
 
 
 def default_policy():
+    return ExecutionPolicy.legacy_scope_gate()
+
+
+def audit_first_policy():
     return ExecutionPolicy()
 
 

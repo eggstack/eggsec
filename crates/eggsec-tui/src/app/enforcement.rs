@@ -431,7 +431,13 @@ mod tests {
 
     #[test]
     fn preflight_scope_miss_triggers_confirmation_or_deny() {
-        let mut state = test_state(ExecutionSurface::TuiManualStrict);
+        // Guarded hard-deny on scope miss is a legacy gate contract; audit-first records forensic
+        // classes but may still allow preflight to proceed.
+        let scope = LoadedScope::default_empty();
+        let policy = ExecutionPolicy::legacy_scope_gate();
+        let surface = ExecutionSurface::TuiManualStrict;
+        let enforcement = EnforcementContext::for_surface(surface, policy, scope.clone());
+        let mut state = TuiEnforcementState::new(surface, scope, enforcement);
         let desc = OperationDescriptor::new(
             "scan-ports".to_string(),
             OperationMode::StandardAssessment,

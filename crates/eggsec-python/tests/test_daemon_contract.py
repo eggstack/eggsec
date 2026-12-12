@@ -243,7 +243,10 @@ class TestPolicyDenial:
         """
         engine = Engine(
             Scope.allow_hosts(["192.0.2.1"]),
-            mode="manual", concurrency=4, timeout_ms=2000,
+            mode="manual",
+            concurrency=4,
+            timeout_ms=2000,
+            execution_policy=eggsec.ExecutionPolicy.legacy_scope_gate(),
         )
         md = _metadata_for_op(op_id)
         req = OperationRequest(op_id, target, timeout_ms=2000, metadata=md)

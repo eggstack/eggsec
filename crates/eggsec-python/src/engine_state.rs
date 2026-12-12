@@ -171,6 +171,7 @@ impl EngineState {
         mode: &str,
         concurrency: usize,
         timeout_ms: u64,
+        execution_policy: eggsec::config::ExecutionPolicy,
     ) -> PyResult<Arc<Self>> {
         if mode != "manual" && mode != "automation" {
             return Err(pyo3::exceptions::PyValueError::new_err(format!(
@@ -189,7 +190,7 @@ impl EngineState {
             } else {
                 eggsec::config::ExecutionSurface::CliManual
             },
-            eggsec::config::ExecutionPolicy::default(),
+            execution_policy,
             loaded_scope,
         );
         Ok(Arc::new(Self {
@@ -225,13 +226,14 @@ impl EngineState {
             eggsec::config::ScopeSource::GeneratedPreset,
             None,
         );
+        let inner_config = config.to_inner();
         let enforcement = eggsec::config::EnforcementContext::for_surface(
             if mode == "automation" {
                 eggsec::config::ExecutionSurface::SecurityAgent
             } else {
                 eggsec::config::ExecutionSurface::CliManual
             },
-            eggsec::config::ExecutionPolicy::default(),
+            inner_config.execution_policy.clone(),
             loaded_scope,
         );
         Ok(Arc::new(Self {

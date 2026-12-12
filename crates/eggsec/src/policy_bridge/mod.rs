@@ -26,4 +26,4 @@ pub mod transport;
 
 pub use features::current_enabled_features;
 pub use resolver::{resolve_target_facts, resolve_target_facts_with, ScopeResolution};
-pub use transport::ScopeAuthority;
+pub use transport::{AuditRecordingAuthority, ScopeAuthority};

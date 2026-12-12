@@ -89,18 +89,30 @@ The contract below is the source of truth for how enforcement behaves per execut
 
 Those classes require their dedicated `--allow-*` flags. This prevents accidental authorization of high-risk or sensitive operations through prompt suppression.
 
+## Audit-first enforcement (default)
+
+`execution_policy.audit_first_enforcement` defaults to **`true`**. In this mode:
+
+- `EnforcementContext::evaluate()` remains mandatory on every dispatch attempt.
+- Scope misses, missing features, risk policy, and capability policy outcomes are recorded on the `PolicyDecision` and execution ledger snapshot; they **do not** block dispatch except **`InvalidTarget`** and **`ExplicitExclusion`**.
+- Outbound HTTP uses `AuditRecordingAuthority` when `enforces_scope_gates()` is false (destinations recorded, not denied).
+- **`execution_policy.compat_scope_gate = true`** restores legacy hard denies for one release and emits a `compat_scope_gate_used` ledger marker.
+
+Dry-run remains a caller-requested no-network simulation contract (not an enforcement gate).
+
 ## Hard-Deny Classes
 
-The following conditions produce hard denial and must **never** be converted to manual confirmation:
+Under **legacy gates** (`compat_scope_gate` or `audit_first_enforcement = false`), the following conditions produce hard denial and must **never** be converted to manual confirmation:
 
 | Condition | Rationale |
 |-----------|-----------|
-| Missing compile-time feature | Build configuration error; cannot proceed |
 | Invalid target | Unresolvable or malformed target |
+| Explicit exclusion | Target matches exclusion rules |
+| Missing compile-time feature | Legacy gate only under `compat_scope_gate` |
 | Scope parse/check error | Scope configuration is broken |
-| Capability explicitly denied by policy | Policy explicitly blocks this capability |
-| Risk not allowed by execution policy | Operation exceeds policy risk limits |
-| Missing explicit scope manifest in automated mode | Strict profiles require explicit scope for networked operations |
+| Capability explicitly denied by policy | Legacy gate only under `compat_scope_gate` |
+| Risk not allowed by execution policy | Legacy gate only under `compat_scope_gate` |
+| Missing explicit scope manifest in automated mode | Legacy gate only under `compat_scope_gate` |
 | Agent/model-supplied override attempt | Automated surfaces cannot self-approve scope expansion |
 
 ## Policy Invariants

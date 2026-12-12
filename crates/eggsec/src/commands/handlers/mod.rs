@@ -599,6 +599,11 @@ mod tests {
         }
     }
 
+    /// Legacy hard-deny gates for tests that assert pre-audit-first dispatch blocking.
+    fn legacy_policy() -> ExecutionPolicy {
+        ExecutionPolicy::legacy_scope_gate()
+    }
+
     fn descriptor(operation: &str, risk: OperationRisk) -> OperationDescriptor {
         descriptor_for_target(operation, risk, "127.0.0.1")
     }
@@ -632,7 +637,7 @@ mod tests {
 
     #[test]
     fn intrusive_denied_by_default() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result =
             ctx.evaluate_and_enforce_operation(descriptor("fuzz", OperationRisk::Intrusive));
         assert!(result.is_err());
@@ -659,7 +664,7 @@ mod tests {
 
     #[test]
     fn stress_test_denied_without_policy_flag() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result =
             ctx.evaluate_and_enforce_operation(descriptor("stress", OperationRisk::StressTest));
         assert!(result.is_err());
@@ -685,7 +690,7 @@ mod tests {
 
     #[test]
     fn raw_packet_denied_without_policy_flag() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result =
             ctx.evaluate_and_enforce_operation(descriptor("packet", OperationRisk::RawPacket));
         assert!(result.is_err());
@@ -711,7 +716,7 @@ mod tests {
 
     #[test]
     fn load_test_denied_without_policy_flag() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result =
             ctx.evaluate_and_enforce_operation(descriptor("load", OperationRisk::LoadTest));
         assert!(result.is_err());
@@ -737,7 +742,7 @@ mod tests {
 
     #[test]
     fn remote_execution_denied_by_default() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result =
             ctx.evaluate_and_enforce_operation(descriptor("exec", OperationRisk::RemoteExecution));
         assert!(result.is_err());
@@ -763,7 +768,7 @@ mod tests {
 
     #[test]
     fn json_mode_denial_includes_structured_data() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), true);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), true);
         let err = ctx
             .evaluate_and_enforce_operation(descriptor("fuzz", OperationRisk::Intrusive))
             .unwrap_err();
@@ -792,7 +797,7 @@ mod tests {
 
     #[test]
     fn human_mode_denial_is_readable() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let err = ctx
             .evaluate_and_enforce_operation(descriptor("stress", OperationRisk::StressTest))
             .unwrap_err();
@@ -851,7 +856,7 @@ mod tests {
 
     #[test]
     fn exploit_adjacent_denied_by_default() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result =
             ctx.evaluate_and_enforce_operation(descriptor("proxy", OperationRisk::ExploitAdjacent));
         assert!(result.is_err());
@@ -859,7 +864,7 @@ mod tests {
 
     #[test]
     fn credential_testing_denied_by_default() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false);
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false);
         let result = ctx.evaluate_and_enforce_operation(descriptor(
             "auth-test",
             OperationRisk::CredentialTesting,
@@ -902,7 +907,7 @@ mod tests {
 
     #[test]
     fn mcp_strict_denies_requires_explicit_scope_without_scope() {
-        let ctx = make_ctx(ExecutionPolicy::default(), Scope::default(), false)
+        let ctx = make_ctx(legacy_policy(), Scope::default(), false)
             .with_execution_surface(crate::config::ExecutionSurface::McpServer);
         let desc = OperationDescriptor::new(
             "scan".to_string(),
@@ -922,7 +927,7 @@ mod tests {
 
     #[test]
     fn agent_strict_denies_requires_explicit_scope_without_scope() {
-        let ctx = make_ctx(ExecutionPolicy::default(), Scope::default(), false)
+        let ctx = make_ctx(legacy_policy(), Scope::default(), false)
             .with_execution_surface(crate::config::ExecutionSurface::SecurityAgent);
         let desc = OperationDescriptor::new(
             "scan".to_string(),
@@ -1296,7 +1301,7 @@ mod tests {
         // Under Guarded the enforcement produces Deny (or RequireConfirmation which CommandContext hard-denies).
         // All overrides attached; they must not be honored.
         let scope = localhost_scope(); // positive rule -> out-of-scope target will be confirmable only for permissive
-        let ctx = make_ctx(ExecutionPolicy::default(), scope, false)
+        let ctx = make_ctx(legacy_policy(), scope, false)
             .with_execution_surface(crate::config::ExecutionSurface::CliManualStrict)
             .with_manual_override(crate::config::ManualOverride {
                 allow_out_of_scope: true,
@@ -1340,7 +1345,7 @@ mod tests {
     #[test]
     fn ci_strict_with_all_overrides_still_denies_require_confirmation() {
         let scope = localhost_scope();
-        let ctx = make_ctx(ExecutionPolicy::default(), scope, false)
+        let ctx = make_ctx(legacy_policy(), scope, false)
             .with_execution_surface(crate::config::ExecutionSurface::Ci)
             .with_manual_override(crate::config::ManualOverride {
                 allow_out_of_scope: true,
@@ -1374,7 +1379,7 @@ mod tests {
     #[test]
     fn mcp_strict_via_command_context_ignores_overrides_and_denies_require_confirmation() {
         let scope = localhost_scope();
-        let ctx = make_ctx(ExecutionPolicy::default(), scope, false)
+        let ctx = make_ctx(legacy_policy(), scope, false)
             .with_execution_surface(crate::config::ExecutionSurface::McpServer)
             .with_manual_override(crate::config::ManualOverride {
                 allow_out_of_scope: true,
@@ -1410,7 +1415,7 @@ mod tests {
     #[test]
     fn agent_strict_via_command_context_ignores_overrides_and_denies_require_confirmation() {
         let scope = localhost_scope();
-        let ctx = make_ctx(ExecutionPolicy::default(), scope, false)
+        let ctx = make_ctx(legacy_policy(), scope, false)
             .with_execution_surface(crate::config::ExecutionSurface::SecurityAgent)
             .with_manual_override(crate::config::ManualOverride {
                 allow_out_of_scope: true,
@@ -1560,7 +1565,7 @@ mod tests {
 
     #[test]
     fn manual_guarded_all_overrides_cannot_override_scope_miss() {
-        let ctx = make_ctx(ExecutionPolicy::default(), localhost_scope(), false)
+        let ctx = make_ctx(legacy_policy(), localhost_scope(), false)
             .with_execution_surface(crate::config::ExecutionSurface::CliManualStrict)
             .with_manual_override(crate::config::ManualOverride {
                 allow_out_of_scope: true,
@@ -1590,7 +1595,7 @@ mod tests {
     #[test]
     fn agent_strict_overrides_ignored_and_deny_message_unconditional() {
         let scope = localhost_scope();
-        let ctx = make_ctx(ExecutionPolicy::default(), scope, false)
+        let ctx = make_ctx(legacy_policy(), scope, false)
             .with_execution_surface(crate::config::ExecutionSurface::SecurityAgent)
             .with_manual_override(crate::config::ManualOverride {
                 allow_out_of_scope: true,

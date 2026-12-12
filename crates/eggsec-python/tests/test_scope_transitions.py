@@ -535,7 +535,13 @@ class TestScopeAuditEvents:
     def test_scope_denial_emits_audit_event(self):
         """Scope denial emits an audit event with allowed=False."""
         scope = eggsec.Scope.allow_hosts(["example.com"])
-        engine = eggsec.Engine(scope, mode="manual", concurrency=10, timeout_ms=5000)
+        engine = eggsec.Engine(
+            scope,
+            mode="manual",
+            concurrency=10,
+            timeout_ms=5000,
+            execution_policy=eggsec.ExecutionPolicy.legacy_scope_gate(),
+        )
         req = eggsec.PortScanRequest(HOST, ports="80")
         result = engine.run_port_scan(req)
         assert result.error is not None

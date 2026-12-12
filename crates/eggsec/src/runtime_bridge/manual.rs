@@ -134,6 +134,22 @@ mod tests {
         ExecutionPolicy::default()
     }
 
+    fn legacy_policy() -> ExecutionPolicy {
+        ExecutionPolicy::legacy_scope_gate()
+    }
+
+    fn localhost_loaded_scope() -> LoadedScope {
+        use crate::config::{Scope, ScopeRule, ScopeSource};
+        LoadedScope::explicit(
+            Scope {
+                allowed_targets: vec![ScopeRule::new("127.0.0.1".to_string())],
+                ..Default::default()
+            },
+            ScopeSource::ConfigFile,
+            None,
+        )
+    }
+
     fn make_request(task_kind: TaskKind, surface: RuntimeSurface) -> RunRequest {
         RunRequest {
             task_kind,
@@ -146,7 +162,7 @@ mod tests {
     fn port_scan_request(surface: RuntimeSurface) -> RunRequest {
         make_request(
             TaskKind::PortScan(PortScanParams {
-                target: "10.0.0.1".into(),
+                target: "127.0.0.1".into(),
                 ports: Some("80".into()),
                 scan_type: None,
                 timeout_ms: None,
@@ -175,7 +191,7 @@ mod tests {
         let result = preflight_run_request(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &req,
             None,
         )
@@ -196,7 +212,7 @@ mod tests {
         let result = approve_run_request(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &req,
             None,
         );
@@ -319,7 +335,7 @@ mod tests {
         let result = preflight_run_request(
             RuntimeSurface::CliManual,
             policy,
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &req,
             None,
         )
@@ -335,7 +351,7 @@ mod tests {
         let approved = approve_run_request(
             RuntimeSurface::CliManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &req,
             None,
         );
@@ -349,7 +365,7 @@ mod tests {
     #[test]
     fn cli_manual_strict_rejects_high_risk_without_scope() {
         let req = fuzz_request(RuntimeSurface::CliManualStrict);
-        let mut policy = default_policy();
+        let mut policy = legacy_policy();
         policy.max_risk_without_confirm = OperationRisk::Passive;
         let result = approve_run_request(
             RuntimeSurface::CliManualStrict,
@@ -371,7 +387,7 @@ mod tests {
         let result = preflight_run_request(
             RuntimeSurface::TuiManual,
             default_policy(),
-            LoadedScope::default_empty(),
+            localhost_loaded_scope(),
             &req,
             None,
         )

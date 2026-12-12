@@ -242,7 +242,13 @@ impl EnforcementContext {
     ) -> Result<ApprovedExecution, EnforcementError> {
         let approved = self.approve(surface, descriptor)?;
         let scope = self.inner.loaded_scope.scope.clone();
-        Ok(ApprovedExecution::new(approved, scope))
+        let transport_enforce_gates = self.inner.execution_policy.enforces_scope_gates();
+        record_compat_scope_gate_if_needed(&self.inner.execution_policy);
+        Ok(ApprovedExecution::new(
+            approved,
+            scope,
+            transport_enforce_gates,
+        ))
     }
 
     /// Manual-surface variant of [`approve_execution`](Self::approve_execution)
@@ -256,7 +262,13 @@ impl EnforcementContext {
     ) -> Result<ApprovedExecution, EnforcementError> {
         let approved = self.approve_manual(surface, descriptor, manual_override)?;
         let scope = self.inner.loaded_scope.scope.clone();
-        Ok(ApprovedExecution::new(approved, scope))
+        let transport_enforce_gates = self.inner.execution_policy.enforces_scope_gates();
+        record_compat_scope_gate_if_needed(&self.inner.execution_policy);
+        Ok(ApprovedExecution::new(
+            approved,
+            scope,
+            transport_enforce_gates,
+        ))
     }
 
     /// Resolve facts for an approval path, preserving the legacy
@@ -330,11 +342,20 @@ impl EnforcementContext {
 pub struct ApprovedExecution {
     approved: ApprovedOperation,
     scope: eggsec_policy::Scope,
+    transport_enforce_gates: bool,
 }
 
 impl ApprovedExecution {
-    fn new(approved: ApprovedOperation, scope: eggsec_policy::Scope) -> Self {
-        Self { approved, scope }
+    fn new(
+        approved: ApprovedOperation,
+        scope: eggsec_policy::Scope,
+        transport_enforce_gates: bool,
+    ) -> Self {
+        Self {
+            approved,
+            scope,
+            transport_enforce_gates,
+        }
     }
 
     /// The approval token bound to this execution.
@@ -347,10 +368,45 @@ impl ApprovedExecution {
         &self.scope
     }
 
+    /// When false, per-hop transport uses audit-only recording (no destination deny).
+    pub fn transport_enforce_gates(&self) -> bool {
+        self.transport_enforce_gates
+    }
+
     /// Consume the bundle into its parts.
     pub fn into_parts(self) -> (ApprovedOperation, eggsec_policy::Scope) {
         (self.approved, self.scope)
     }
+}
+
+fn record_compat_scope_gate_if_needed(policy: &ExecutionPolicy) {
+    if !policy.compat_scope_gate {
+        return;
+    }
+    crate::execution_ledger::append_record(
+        eggsec_report_model::execution_ledger::ExecutionLedgerRecord {
+            execution_id: uuid::Uuid::new_v4().to_string(),
+            phase: eggsec_report_model::execution_ledger::LedgerPhase::Decision,
+            timestamp: chrono::Utc::now(),
+            correlation_id: None,
+            actor: crate::execution_ledger::default_actor_for_surface(ExecutionSurface::CliManual),
+            surface: Some("compat-scope-gate".to_string()),
+            profile: None,
+            operation_id: Some("compat_scope_gate_used".to_string()),
+            target: None,
+            audit_outcome: Some("compat".to_string()),
+            policy_decision_id: None,
+            policy_hash: None,
+            scope: None,
+            policy_snapshot: None,
+            network: None,
+            started_at: None,
+            completed_at: None,
+            runtime_outcome: None,
+            finding_ids: Vec::new(),
+            artifact_refs: vec!["compat_scope_gate_used".to_string()],
+        },
+    );
 }
 
 /// Check if a named Cargo feature is currently compiled.

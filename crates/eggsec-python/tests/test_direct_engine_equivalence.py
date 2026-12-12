@@ -109,11 +109,18 @@ def _await_future(future: Any, timeout: float = 30.0) -> Any:
     raise AssertionError("async fixture operation did not complete before timeout")
 
 
-def _make_engine(scope: eggsec.Scope | None = None) -> eggsec.Engine:
+def _make_engine(
+    scope: eggsec.Scope | None = None,
+    *,
+    legacy_scope_gates: bool = False,
+) -> eggsec.Engine:
     """Create an Engine with the given scope (default: loopback)."""
     if scope is None:
         scope = eggsec.Scope.allow_hosts([HOST, "localhost"])
-    return eggsec.Engine(scope)
+    policy = (
+        eggsec.ExecutionPolicy.legacy_scope_gate() if legacy_scope_gates else None
+    )
+    return eggsec.Engine(scope, execution_policy=policy)
 
 
 def _strip_py_suffix(name: str) -> str:
@@ -654,7 +661,9 @@ class TestEngineEmitsAuditEvents:
         assert events[0].operation_id == "scan_ports"
 
     def test_scope_denial_emits_audit(self):
-        engine = _make_engine(eggsec.Scope.allow_hosts(["192.0.2.1"]))
+        engine = _make_engine(
+            eggsec.Scope.allow_hosts(["192.0.2.1"]), legacy_scope_gates=True
+        )
         req = eggsec.OperationRequest("scan_ports", "127.0.0.1", timeout_ms=1000)
         engine.run(req)
         events = engine.audit_events()
