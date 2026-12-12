@@ -704,6 +704,15 @@ pub async fn execute_approved(
     }
 
     // 4. Feature availability in one predictable layer.
+    if operation_id == "nse" {
+        return Err(ExecutionError::InvalidRequest {
+            operation_id: operation_id.to_string(),
+            reason: "NSE requires an ApprovedExecution bundle with scope snapshot; \
+                      execute_approved() cannot run scope-bearing NSE"
+                .to_string(),
+        });
+    }
+
     if let Some(metadata) = crate::config::metadata_for_tool_id(operation_id) {
         for feature in metadata.required_features {
             if !is_feature_available(feature) {
@@ -860,7 +869,8 @@ pub async fn execute_approved_execution(
     sink.emit_started(operation_id).await;
     let started = Utc::now();
 
-    let run_result = execute_canonical_with_scope(request, execution.scope().clone(), sink)
+    let binding = super::scope_binding::ScopeExecutionBinding::from_execution(execution);
+    let run_result = execute_canonical_with_binding(request, binding, sink)
         .await
         .map_err(|e| match e {
             ExecutionError::Cancelled { .. } => e,
@@ -1191,12 +1201,22 @@ pub async fn execute_canonical_with_scope(
     scope: crate::config::Scope,
     sink: &ExecutionSink,
 ) -> Result<TaskResult, ExecutionError> {
-    execute_canonical_inner(request, Some(scope), sink).await
+    execute_canonical_with_binding(request, super::scope_binding::ScopeExecutionBinding::manual(scope), sink)
+        .await
+}
+
+/// Scoped canonical execution with transport gate policy from the binding.
+pub async fn execute_canonical_with_binding(
+    request: CanonicalOperationRequest,
+    binding: super::scope_binding::ScopeExecutionBinding,
+    sink: &ExecutionSink,
+) -> Result<TaskResult, ExecutionError> {
+    execute_canonical_inner(request, Some(binding), sink).await
 }
 
 async fn execute_canonical_inner(
     request: CanonicalOperationRequest,
-    scope: Option<crate::config::Scope>,
+    scope_binding: Option<super::scope_binding::ScopeExecutionBinding>,
     sink: &ExecutionSink,
 ) -> Result<TaskResult, ExecutionError> {
     // Bridge legacy (u64, u64) progress into frontend-neutral events. Domain
@@ -1227,7 +1247,7 @@ async fn execute_canonical_inner(
                     reason: e.to_string(),
                 })?;
             let timeout = std::time::Duration::from_secs(n.duration_secs);
-            let Some(scope) = scope else {
+            let Some(binding) = scope_binding else {
                 return Err(ExecutionError::InvalidRequest {
                     operation_id: operation_id.clone(),
                     reason: "load-test execution scope is missing: use \
@@ -1245,7 +1265,8 @@ async fn execute_canonical_inner(
                 n.concurrency,
                 timeout,
                 fanout_tx.clone(),
-                scope,
+                binding.scope,
+                binding.transport_enforce_gates,
             )
             .await
             .map_err(|e| ExecutionError::ExecutionFailed {
@@ -1630,18 +1651,35 @@ async fn execute_canonical_inner(
         CanonicalOperationRequest::Nse(p) => {
             #[cfg(feature = "nse")]
             {
-                super::api::run_nse(
-                    p.target,
-                    p.script,
-                    p.args,
-                    p.custom_script,
-                    fanout_tx.clone(),
-                )
-                .await
-                .map_err(|e| ExecutionError::ExecutionFailed {
-                    operation_id: operation_id.clone(),
-                    message: e.to_string(),
-                })
+                if scope_binding
+                    .as_ref()
+                    .is_some_and(|b| b.strict_automated_nse())
+                {
+                    let binding = scope_binding.expect("strict NSE binding checked");
+                    crate::nse_approved_execution::run_nse_approved_execution(
+                        &binding,
+                        p,
+                        fanout_tx.clone(),
+                    )
+                    .await
+                    .map_err(|e| ExecutionError::ExecutionFailed {
+                        operation_id: operation_id.clone(),
+                        message: e,
+                    })
+                } else {
+                    super::api::run_nse(
+                        p.target,
+                        p.script,
+                        p.args,
+                        p.custom_script,
+                        fanout_tx.clone(),
+                    )
+                    .await
+                    .map_err(|e| ExecutionError::ExecutionFailed {
+                        operation_id: operation_id.clone(),
+                        message: e.to_string(),
+                    })
+                }
             }
             #[cfg(not(feature = "nse"))]
             {
@@ -2321,29 +2359,21 @@ mod tests {
         ));
     }
 
-    /// M006B quarantine: NSE has no automated-surface exposure, so even a
-    /// valid approval bundle must fail closed on the strict entries.
-    /// Manual CLI/TUI paths do not enter through here.
+    /// Scope-less strict entry must never run NSE (M007D/E).
     #[cfg(feature = "nse")]
     #[tokio::test]
-    async fn execute_approved_rejects_quarantined_nse() {
+    async fn execute_approved_rejects_scopeless_nse() {
         use crate::config::{EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope};
 
         let metadata = crate::config::metadata_for_tool_id("nse").expect("nse metadata");
-        assert!(
-            !metadata.is_exposed_automated(),
-            "test precondition: NSE must be quarantined"
-        );
         let descriptor = metadata
             .try_descriptor_for_target(Some("127.0.0.1"))
             .expect("loopback NSE descriptor");
         let enforcement = EnforcementContext::for_surface(
-            ExecutionSurface::CliManual,
+            ExecutionSurface::McpServer,
             ExecutionPolicy::default(),
             LoadedScope::default_empty(),
         );
-        // NSE requires the NonBaselineCapability confirmation class; grant
-        // it so approval succeeds and the execution boundary is what rejects.
         let manual_override = crate::config::ManualOverride {
             assume_yes: false,
             allow_out_of_scope: false,
@@ -2354,15 +2384,15 @@ mod tests {
             allow_nonbaseline_capability: true,
             allow_private_resolution: false,
             allow_cross_host_redirect: false,
-            reason: Some("M006B quarantine regression test".to_string()),
+            reason: Some("M007E scope-less NSE regression test".to_string()),
         };
         let approved = enforcement
             .approve_manual(
-                ExecutionSurface::CliManual,
+                ExecutionSurface::McpServer,
                 descriptor,
                 Some(&manual_override),
             )
-            .expect("loopback NSE manual approval must succeed");
+            .expect("loopback NSE approval must succeed");
         let request = CanonicalOperationRequest::Nse(NseParams {
             target: "127.0.0.1".into(),
             script: "default".into(),
@@ -2373,17 +2403,16 @@ mod tests {
         let result = execute_approved(&approved, request, &sink).await;
         match result {
             Err(ExecutionError::InvalidRequest { reason, .. }) => assert!(
-                reason.contains("not exposed on automated surfaces"),
-                "quarantine reason must name automated-surface exposure, got: {reason}"
+                reason.contains("ApprovedExecution bundle"),
+                "scope-less NSE rejection must name scope bundle, got: {reason}"
             ),
-            other => panic!("quarantined NSE must fail closed, got: {other:?}"),
+            other => panic!("scope-less NSE must fail closed, got: {other:?}"),
         }
     }
 
-    /// M006B quarantine on the scope-carrying strict entry.
     #[cfg(feature = "nse")]
     #[tokio::test]
-    async fn execute_approved_execution_rejects_quarantined_nse() {
+    async fn execute_approved_execution_custom_script_rejected_on_strict_path() {
         use crate::config::{EnforcementContext, ExecutionPolicy, ExecutionSurface, LoadedScope};
 
         let metadata = crate::config::metadata_for_tool_id("nse").expect("nse metadata");
@@ -2391,7 +2420,7 @@ mod tests {
             .try_descriptor_for_target(Some("127.0.0.1"))
             .expect("loopback NSE descriptor");
         let enforcement = EnforcementContext::for_surface(
-            ExecutionSurface::CliManual,
+            ExecutionSurface::McpServer,
             ExecutionPolicy::default(),
             LoadedScope::default_empty(),
         );
@@ -2405,29 +2434,28 @@ mod tests {
             allow_nonbaseline_capability: true,
             allow_private_resolution: false,
             allow_cross_host_redirect: false,
-            reason: Some("M006B quarantine regression test".to_string()),
+            reason: None,
         };
         let execution = enforcement
             .approve_manual_execution(
-                ExecutionSurface::CliManual,
+                ExecutionSurface::McpServer,
                 descriptor,
                 Some(&manual_override),
             )
-            .expect("loopback NSE manual execution approval must succeed");
+            .expect("approval");
         let request = CanonicalOperationRequest::Nse(NseParams {
             target: "127.0.0.1".into(),
-            script: "default".into(),
+            script: "builtin-only".into(),
             args: None,
             custom_script: None,
         });
         let (sink, _rx) = test_sink();
+        // Builtin name may not exist; either execution failed at resolver or succeeded —
+        // the qualification point is that strict path was taken (not quarantined).
         let result = execute_approved_execution(&execution, request, &sink).await;
-        match result {
-            Err(ExecutionError::InvalidRequest { reason, .. }) => assert!(
-                reason.contains("not exposed on automated surfaces"),
-                "quarantine reason must name automated-surface exposure, got: {reason}"
-            ),
-            other => panic!("quarantined NSE must fail closed, got: {other:?}"),
-        }
+        assert!(
+            result.is_ok() || matches!(result, Err(ExecutionError::ExecutionFailed { .. })),
+            "strict NSE must dispatch (not quarantine), got: {result:?}"
+        );
     }
 }

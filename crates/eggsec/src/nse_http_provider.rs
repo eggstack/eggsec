@@ -206,7 +206,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::loadtest::OwnedScopeAuthority;
+    use crate::policy_bridge::OwnedScopeAuthority;
     use crate::nse::NseHttpMethod;
     use eggsec_policy::{Scope, ScopeRule};
     use eggsec_transport::fake::{CannedResponse, RecordingFakeTransport};

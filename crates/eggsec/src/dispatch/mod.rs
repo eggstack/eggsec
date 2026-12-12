@@ -42,6 +42,7 @@ mod scanner;
     feature = "wireless"
 ))]
 mod security;
+pub mod scope_binding;
 mod types;
 
 pub use canonical_execution::{

@@ -240,7 +240,10 @@ impl EnforcementContext {
         surface: ExecutionSurface,
         descriptor: OperationDescriptor,
     ) -> Result<ApprovedExecution, EnforcementError> {
-        let approved = self.approve(surface, descriptor)?;
+        let facts = self.facts_for_approval(&descriptor)?;
+        let approved = self
+            .inner
+            .approve(surface, descriptor, facts.as_ref())?;
         let scope = self.inner.loaded_scope.scope.clone();
         let transport_enforce_gates = self.inner.execution_policy.enforces_scope_gates();
         record_compat_scope_gate_if_needed(&self.inner.execution_policy);
@@ -248,6 +251,7 @@ impl EnforcementContext {
             approved,
             scope,
             transport_enforce_gates,
+            facts,
         ))
     }
 
@@ -260,7 +264,13 @@ impl EnforcementContext {
         descriptor: OperationDescriptor,
         manual_override: Option<&ManualOverride>,
     ) -> Result<ApprovedExecution, EnforcementError> {
-        let approved = self.approve_manual(surface, descriptor, manual_override)?;
+        let facts = self.facts_for_approval(&descriptor)?;
+        let approved = self.inner.approve_manual(
+            surface,
+            descriptor,
+            facts.as_ref(),
+            manual_override,
+        )?;
         let scope = self.inner.loaded_scope.scope.clone();
         let transport_enforce_gates = self.inner.execution_policy.enforces_scope_gates();
         record_compat_scope_gate_if_needed(&self.inner.execution_policy);
@@ -268,6 +278,7 @@ impl EnforcementContext {
             approved,
             scope,
             transport_enforce_gates,
+            facts,
         ))
     }
 
@@ -343,6 +354,7 @@ pub struct ApprovedExecution {
     approved: ApprovedOperation,
     scope: eggsec_policy::Scope,
     transport_enforce_gates: bool,
+    target_facts: Option<TargetScope>,
 }
 
 impl ApprovedExecution {
@@ -350,11 +362,13 @@ impl ApprovedExecution {
         approved: ApprovedOperation,
         scope: eggsec_policy::Scope,
         transport_enforce_gates: bool,
+        target_facts: Option<TargetScope>,
     ) -> Self {
         Self {
             approved,
             scope,
             transport_enforce_gates,
+            target_facts,
         }
     }
 
@@ -371,6 +385,11 @@ impl ApprovedExecution {
     /// When false, per-hop transport uses audit-only recording (no destination deny).
     pub fn transport_enforce_gates(&self) -> bool {
         self.transport_enforce_gates
+    }
+
+    /// Approval-time resolved target facts (binding evidence for strict NSE).
+    pub fn target_facts(&self) -> Option<&TargetScope> {
+        self.target_facts.as_ref()
     }
 
     /// Consume the bundle into its parts.

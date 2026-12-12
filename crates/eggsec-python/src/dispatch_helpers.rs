@@ -617,6 +617,8 @@ mod tests {
                 100,
                 5000,
                 eggsec::config::ExecutionPolicy::default(),
+                None,
+                None,
             )
             .unwrap(),
         );

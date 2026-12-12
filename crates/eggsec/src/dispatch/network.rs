@@ -43,12 +43,14 @@ pub async fn run_load_test_with_scope(
     timeout: Duration,
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
     scope: crate::config::Scope,
+    transport_enforce_gates: bool,
 ) -> anyhow::Result<TaskResult> {
     use crate::loadtest::{LoadTestRunner, ProgressSink};
 
     let mut runner =
         LoadTestRunner::new_with_tui_mode(target.clone(), requests, concurrency, timeout, true)?
             .with_scope(scope.clone());
+    runner.set_transport_enforce_gates(transport_enforce_gates);
 
     // `method`/`body`/`headers` arrive already normalized by
     // `LoadTestRequest::normalize()`; they are applied here because the
@@ -95,7 +97,10 @@ pub async fn run_load_test_with_scope(
         std::sync::Arc::new(eggsec_transport::SystemTransportResolver),
     ));
     let authority: std::sync::Arc<dyn eggsec_transport::NetworkAuthority> =
-        std::sync::Arc::new(crate::loadtest::OwnedScopeAuthority::new(scope));
+        std::sync::Arc::new(crate::policy_bridge::OwnedScopeAuthority::with_enforcement(
+            scope,
+            transport_enforce_gates,
+        ));
     let results = match tokio::time::timeout(
         load_test_timeout,
         runner.run_with(

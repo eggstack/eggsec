@@ -162,6 +162,10 @@ pub struct EngineState {
     pub enforcement: eggsec::config::EnforcementContext,
     /// In-process structured audit sink for allow and deny decisions.
     pub audit_events: Arc<Mutex<Vec<DispatchAuditEvent>>>,
+    /// Harness correlation id (audit ledger passthrough).
+    pub correlation_id: Option<String>,
+    /// Actor label for ledger records (audit passthrough).
+    pub actor_label: Option<String>,
 }
 
 impl EngineState {
@@ -172,6 +176,8 @@ impl EngineState {
         concurrency: usize,
         timeout_ms: u64,
         execution_policy: eggsec::config::ExecutionPolicy,
+        correlation_id: Option<String>,
+        actor_label: Option<String>,
     ) -> PyResult<Arc<Self>> {
         if mode != "manual" && mode != "automation" {
             return Err(pyo3::exceptions::PyValueError::new_err(format!(
@@ -203,6 +209,8 @@ impl EngineState {
             event_tx: None,
             enforcement,
             audit_events: Arc::new(Mutex::new(Vec::new())),
+            correlation_id,
+            actor_label,
         }))
     }
 
@@ -246,7 +254,21 @@ impl EngineState {
             event_tx: None,
             enforcement,
             audit_events: Arc::new(Mutex::new(Vec::new())),
+            correlation_id: None,
+            actor_label: None,
         }))
+    }
+
+    /// Optional JSONL execution ledger (audit-first evidence sink).
+    pub fn install_ledger_from_path(path: Option<&str>) -> PyResult<()> {
+        let Some(path) = path else {
+            return Ok(());
+        };
+        let mut ledger = eggsec::config::LedgerConfig::default();
+        ledger.path = Some(std::path::PathBuf::from(path));
+        eggsec::configure_ledger_from_config(&ledger).map_err(|e| {
+            pyo3::exceptions::PyOSError::new_err(format!("failed to open execution ledger: {e}"))
+        })
     }
 
     /// Set the event channel sender for lifecycle event emission.

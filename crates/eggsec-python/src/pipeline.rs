@@ -1622,6 +1622,9 @@ impl AsyncPipeline {
             engine.state.concurrency,
             engine.state.timeout_ms,
             None,
+            engine.state.correlation_id.clone(),
+            engine.state.actor_label.clone(),
+            None,
         )?;
 
         runtime_async::spawn_async(async move {
@@ -2212,6 +2215,9 @@ impl AsyncPipeline {
             &engine.state.mode,
             engine.state.concurrency,
             engine.state.timeout_ms,
+            None,
+            engine.state.correlation_id.clone(),
+            engine.state.actor_label.clone(),
             None,
         )?;
 
