@@ -100,12 +100,10 @@ pub fn diff_waf_regression_json(
         let regression = row
             .get("regression")
             .and_then(|v| v.as_bool())
-            .unwrap_or_else(|| {
-                matches!(
-                    (baseline.as_ref(), &behavior),
-                    (Some(WafBehaviorDto::Blocked), WafBehaviorDto::Allowed)
-                )
-            });
+            .unwrap_or(matches!(
+                (baseline.as_ref(), &behavior),
+                (Some(WafBehaviorDto::Blocked), WafBehaviorDto::Allowed)
+            ));
         if regression {
             regression_count += 1;
         }
