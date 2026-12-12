@@ -4040,7 +4040,7 @@ fi
 if rg -q 'eggsec-nse\s*=\s*\{[^}]*(git|path|branch|tag|rev)\s*=' crates/eggsec/Cargo.toml; then
   echo "FAIL: engine declares a Git/path/branch/tag/rev eggsec-nse source; only the crates.io release is accepted."
   FAIL=$((FAIL + 1))
-elif ! rg -q 'eggsec-nse = \{ version = "0\.2\.0"' crates/eggsec/Cargo.toml; then
+elif ! rg -q 'eggsec-nse = \{ version = "0\.3\.0"' crates/eggsec/Cargo.toml; then
   echo "FAIL: engine does not consume the released eggsec-nse 0.3.0 crates.io dependency."
   FAIL=$((FAIL + 1))
 elif rg -q -F "git+https://github.com/eggstack/eggsec-nse" Cargo.lock; then
