@@ -140,6 +140,28 @@ pub async fn run_waf(
     }
 }
 
+pub async fn run_waf_regression(
+    target: String,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    use crate::waf::{run_waf_regression, WafRegressionRunConfig};
+
+    send_progress(&progress_tx, 0, 1).await;
+    let config = WafRegressionRunConfig {
+        target,
+        profile_label: "waf-regression".to_string(),
+        scope_file: None,
+        baseline: None,
+        baseline_id: None,
+        characterize_bypass: false,
+    };
+    let report = run_waf_regression(config)
+        .await
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    send_progress(&progress_tx, 1, 1).await;
+    Ok(TaskResult::WafRegression(report))
+}
+
 pub async fn run_waf_stress(
     target: String,
     concurrency: usize,

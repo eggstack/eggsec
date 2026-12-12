@@ -330,6 +330,13 @@ impl super::App {
                 self.tabs.waf.set_bypass_results(bypasses);
                 None
             }
+            TaskResult::WafRegression(report) => {
+                tracing::info!(
+                    regressions = report.summary.regression_count,
+                    "WAF regression stage completed"
+                );
+                None
+            }
             TaskResult::WafStress(bypasses) => {
                 let success_count = bypasses.iter().filter(|b| b.success).count();
                 self.with_history(|h| {

@@ -94,7 +94,7 @@ DbRegression, WebProxy
 | 11 | `Auth` | PortScan → Fingerprint → EndpointScan → Fuzz | 4 |
 | 12 | `DefenseLab` | PortScan → Fingerprint → EndpointScan → Waf → Fuzz | 5 |
 | 13 | `SynvoidLocal` | PortScan → Fingerprint → EndpointScan → Waf | 4 |
-| 14 | `WafRegression` | PortScan → Fingerprint → Waf | 3 |
+| 14 | `WafRegression` | PortScan → Fingerprint → Waf (native regression matrix + optional baseline compare via CLI) | 3 |
 | 15 | `ProtocolEdge` | PortScan → Fingerprint | 2 |
 | 16 | `NseSafe` | PortScan → Fingerprint → EndpointScan | 3 |
 | 17 | `DbRegression` | `DbPentest` (with `db-pentest`); else PortScan → Fingerprint → EndpointScan → Waf → Fuzz | 1 or 5 |

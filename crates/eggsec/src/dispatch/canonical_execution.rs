@@ -958,6 +958,7 @@ pub fn outcome_kind(result: &TaskResult) -> String {
         TaskResult::WafDetection(_) => "waf-detect".to_string(),
         TaskResult::WafBypass { .. } => "waf-bypass".to_string(),
         TaskResult::WafStress(_) => "waf-stress".to_string(),
+        TaskResult::WafRegression(_) => "waf-regression".to_string(),
         TaskResult::Pipeline(_) => "pipeline".to_string(),
         TaskResult::Fuzz(_) => "fuzz".to_string(),
         TaskResult::Recon(_) => "recon".to_string(),
@@ -1086,6 +1087,13 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
         TaskResult::WafStress(bypasses) => (
             "waf-stress".into(),
             Some(format!("{} bypasses found", bypasses.len())),
+        ),
+        TaskResult::WafRegression(r) => (
+            "waf-regression".into(),
+            Some(format!(
+                "{} regressions / {} cases",
+                r.summary.regression_count, r.summary.total_cases
+            )),
         ),
         TaskResult::Error(msg) => ("error".into(), Some(msg.clone())),
         #[cfg(feature = "stress-testing")]

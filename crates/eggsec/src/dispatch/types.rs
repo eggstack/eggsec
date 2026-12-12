@@ -93,6 +93,7 @@ pub enum TaskResult {
         bypasses: Vec<crate::waf::BypassResult>,
     },
     WafStress(Vec<crate::waf::BypassResult>),
+    WafRegression(crate::waf::WafRegressionReport),
     Pipeline(crate::pipeline::PipelineReport),
     Fuzz(crate::fuzzer::engine::FuzzSession),
     Recon(crate::recon::FullReconResult),

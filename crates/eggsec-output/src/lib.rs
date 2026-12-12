@@ -52,6 +52,7 @@ pub mod markdown;
 pub mod policy_summary;
 pub mod sarif;
 pub mod trend;
+pub mod waf_regression;
 
 pub use agent::AttackSurface;
 pub use agent::Severity;
@@ -77,4 +78,7 @@ pub use sarif::{SarifBuilder, SarifReport};
 pub use trend::{
     ComparisonResult, Finding as TrendFinding, ResultComparator, ResultSummary, ScanResult,
     Severity as TrendSeverity, TrendAnalysis, TrendAnalyzer, TrendDirection,
+};
+pub use waf_regression::{
+    diff_waf_regression_json, WafRegressionDiffCase, WafRegressionDiffReport,
 };

@@ -1,0 +1,19 @@
+{
+  "schema": "waf-regression-baseline.v1",
+  "baseline_id": "lab-loopback-example",
+  "created_at": "2026-12-12T00:00:00Z",
+  "target": "http://127.0.0.1/",
+  "detected_product": "modsecurity-lab",
+  "cases": [
+    {
+      "payload_family": "sqli",
+      "payload_type": "Basic SQLi",
+      "expected_behavior": "blocked"
+    },
+    {
+      "payload_family": "xss",
+      "payload_type": "Basic XSS",
+      "expected_behavior": "blocked"
+    }
+  ]
+}

@@ -19,6 +19,7 @@ pub enum WafMode {
     Detect,
     Bypass,
     Stress,
+    Regression,
 }
 
 impl WafTool {
@@ -45,6 +46,12 @@ impl WafTool {
             mode: WafMode::Stress,
         }
     }
+
+    pub fn regression() -> Self {
+        Self {
+            mode: WafMode::Regression,
+        }
+    }
 }
 
 impl Default for WafTool {
@@ -60,6 +67,7 @@ impl SecurityTool for WafTool {
             WafMode::Detect => "waf-detect",
             WafMode::Bypass => "waf-bypass",
             WafMode::Stress => "waf-stress",
+            WafMode::Regression => "waf-regression",
         }
     }
 
@@ -68,6 +76,7 @@ impl SecurityTool for WafTool {
             WafMode::Detect => "WAF Detector",
             WafMode::Bypass => "WAF Bypasser",
             WafMode::Stress => "WAF Stress Tester",
+            WafMode::Regression => "WAF Regression",
         }
     }
 
@@ -80,6 +89,9 @@ impl SecurityTool for WafTool {
             WafMode::Detect => "Detect Web Application Firewalls protecting the target",
             WafMode::Bypass => "Attempt to bypass WAF protections using various techniques",
             WafMode::Stress => "Comprehensive WAF stress testing with multiple attack vectors",
+            WafMode::Regression => {
+                "Run WAF regression matrix and optional baseline comparison for CI gates"
+            }
         }
     }
 
@@ -147,6 +159,34 @@ impl SecurityTool for WafTool {
                 };
                 crate::fuzzer::run_waf_stress(args).await
             }
+            WafMode::Regression => {
+                let report = crate::waf::run_waf_regression(crate::waf::WafRegressionRunConfig {
+                    target: target.clone(),
+                    profile_label: "mcp-waf-regression".to_string(),
+                    scope_file: None,
+                    baseline: None,
+                    baseline_id: None,
+                    characterize_bypass: false,
+                })
+                .await?;
+                let json = serde_json::to_value(&report)
+                    .map_err(|e| EggsecError::Output(e.to_string()))?;
+                return Ok(ToolResponse {
+                    request_id: request.id,
+                    tool_id: self.id().to_string(),
+                    status: crate::tool::ResponseStatus::Success,
+                    results: json,
+                    metadata: crate::tool::ResponseMetadata {
+                        started_at,
+                        completed_at: Utc::now(),
+                        duration_ms: (Utc::now() - started_at).num_milliseconds().max(0) as u64,
+                        targets_scanned: 1,
+                        findings_count: report.summary.regression_count,
+                    },
+                    errors: vec![],
+                    findings: vec![],
+                });
+            }
         };
 
         let completed_at = Utc::now();
@@ -206,12 +246,18 @@ impl SecurityTool for WafTool {
                 "waf-stress-test",
                 "WAF stress testing capability required by policy",
             ),
+            WafMode::Regression => (
+                "regression",
+                "waf-bypass-simulation",
+                "WAF regression capability required by policy",
+            ),
         };
 
         let description = match self.mode {
             WafMode::Detect => "Detect WAF and its type",
             WafMode::Bypass => "Test WAF bypass techniques",
             WafMode::Stress => "Stress test WAF defenses",
+            WafMode::Regression => "Baseline-backed WAF regression matrix for CI",
         };
 
         let (attack_surface, severity_potential, estimated_duration) = match self.mode {
@@ -226,6 +272,11 @@ impl SecurityTool for WafTool {
                 120000,
             ),
             WafMode::Stress => (vec![AttackSurface::Web], vec![AgentSeverity::Info], 300000),
+            WafMode::Regression => (
+                vec![AttackSurface::Web],
+                vec![AgentSeverity::Medium, AgentSeverity::High],
+                180000,
+            ),
         };
 
         vec![

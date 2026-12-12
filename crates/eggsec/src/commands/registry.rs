@@ -211,6 +211,18 @@ pub const REGISTERED_COMMANDS: &[CommandRegistration] = &[
         dispatch_mode: CommandDispatchMode::RegistryBacked,
     },
     CommandRegistration {
+        command_id: "waf-regression",
+        operation_id: Some("waf-regression"),
+        display_name: "WAF Regression",
+        category: CommandCategory::SideEffectingNetwork,
+        feature: None,
+        cli_visible: false,
+        tui_visible: true,
+        programmatic_visible: true,
+        cli_interactive_only: false,
+        dispatch_mode: CommandDispatchMode::RegistryBacked,
+    },
+    CommandRegistration {
         command_id: "waf-stress",
         operation_id: Some("waf-stress"),
         display_name: "WAF Stress Test",

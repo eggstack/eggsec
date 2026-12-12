@@ -19,6 +19,8 @@ pub struct PipelineContext {
     pub vuln_assessment: Option<VulnAssessment>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub load_test_results: Option<LoadTestResults>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waf_regression_report: Option<crate::waf::WafRegressionReport>,
     #[cfg(feature = "web-proxy")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub web_proxy_report: Option<crate::proxy::intercept::types::WebProxySessionReport>,
@@ -74,6 +76,10 @@ impl PipelineContext {
 
     pub fn update_load_test_results(&mut self, results: LoadTestResults) {
         self.load_test_results = Some(results);
+    }
+
+    pub fn update_waf_regression_report(&mut self, report: crate::waf::WafRegressionReport) {
+        self.waf_regression_report = Some(report);
     }
 
     #[cfg(feature = "web-proxy")]
