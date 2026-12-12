@@ -248,6 +248,7 @@ mod tests {
         let covered_via_alias: BTreeSet<&str> = BTreeSet::from(["waf", "scan-pipeline"]);
         let intentionally_cli_only: BTreeSet<&str> = BTreeSet::from([
             "waf-bypass",      // via `waf --bypass` flag path
+            "waf-regression",  // via scan WAF Regression profile / `waf --regression` flags
             "remote",          // via exec/remote lifecycle surface
             "search",          // NoTarget helper operation
             "mobile-static",   // CLI `mobile` multiplexer; no TUI tab
