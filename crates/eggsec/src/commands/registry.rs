@@ -217,7 +217,7 @@ pub const REGISTERED_COMMANDS: &[CommandRegistration] = &[
         category: CommandCategory::SideEffectingNetwork,
         feature: None,
         cli_visible: false,
-        tui_visible: false,
+        tui_visible: true,
         programmatic_visible: true,
         cli_interactive_only: false,
         dispatch_mode: CommandDispatchMode::RegistryBacked,
