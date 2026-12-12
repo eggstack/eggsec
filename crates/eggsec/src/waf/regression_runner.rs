@@ -142,9 +142,7 @@ pub fn load_baseline_v1(path: &std::path::Path) -> Result<WafRegressionBaselineV
     })?;
     let baseline: WafRegressionBaselineV1 = serde_json::from_str(&text)
         .map_err(|e| crate::error::EggsecError::Config(format!("parse WAF baseline JSON: {e}")))?;
-    baseline
-        .validate_schema()
-        .map_err(|e| crate::error::EggsecError::Config(e))?;
+    baseline.validate_schema().map_err(crate::error::EggsecError::Config)?;
     Ok(baseline)
 }
 
