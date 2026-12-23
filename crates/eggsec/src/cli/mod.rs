@@ -3,6 +3,8 @@ use clap_complete::Shell;
 
 pub mod audit;
 pub mod auth;
+#[cfg(feature = "wireless")]
+pub mod ble;
 #[cfg(feature = "headless-browser")]
 pub mod browser;
 #[cfg(feature = "c2")]
@@ -18,6 +20,8 @@ pub mod fuzz;
 pub mod http;
 #[cfg(feature = "advanced-hunting")]
 pub mod hunt;
+#[cfg(feature = "wireless")]
+pub mod lan;
 pub mod misc;
 #[cfg(feature = "mobile")]
 pub mod mobile;
@@ -427,6 +431,15 @@ pub enum Commands {
     #[cfg(feature = "wireless")]
     #[command(about = "Scan wireless networks for security issues", long_about = WIRELESS_ABOUT)]
     Wireless(WirelessArgs),
+    #[cfg(feature = "wireless")]
+    #[command(
+        subcommand,
+        about = "Discover hosts on the local LAN (ARP/neighbor inventory)"
+    )]
+    Lan(lan::LanCommand),
+    #[cfg(feature = "wireless")]
+    #[command(subcommand, about = "Bluetooth Low Energy device discovery")]
+    Ble(ble::BleCommand),
 
     // --- Browser operations ---
     #[cfg(feature = "headless-browser")]
@@ -528,6 +541,10 @@ impl Commands {
             Self::AiAnalyze(_) => "ai-analyze",
             #[cfg(feature = "wireless")]
             Self::Wireless(_) => "wireless",
+            #[cfg(feature = "wireless")]
+            Self::Lan(_) => "lan",
+            #[cfg(feature = "wireless")]
+            Self::Ble(_) => "ble",
             #[cfg(feature = "headless-browser")]
             Self::Browser(_) => "browser",
             #[cfg(feature = "mobile")]

@@ -172,7 +172,17 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
             // WirelessArgs mode before approval (subcommand identity
             // `wireless-deauth`).
             command_id: "wireless",
-            operations: &["wireless", "wireless-deauth"],
+            operations: &["wireless", "wireless-deauth", "wireless-inventory"],
+        },
+        #[cfg(feature = "wireless")]
+        Commands::Lan(_) => CommandRoute::Operation {
+            command_id: "lan-discover",
+            operation_id: "lan-discover",
+        },
+        #[cfg(feature = "wireless")]
+        Commands::Ble(_) => CommandRoute::Operation {
+            command_id: "ble-scan",
+            operation_id: "ble-scan",
         },
         #[cfg(feature = "headless-browser")]
         Commands::Browser(_) => CommandRoute::Operation {

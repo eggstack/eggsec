@@ -413,6 +413,9 @@ pub fn summarize_request(kind: &TaskKind) -> String {
         TaskKind::Vuln(p) => format!("vuln: {}", p.target),
         TaskKind::Wireless(_) => "wireless-recon".into(),
         TaskKind::WirelessActive(_) => "wireless-active".into(),
+        TaskKind::WirelessInventory(_) => "wireless-inventory".into(),
+        TaskKind::LanDiscover(_) => "lan-discover".into(),
+        TaskKind::BleScan(_) => "ble-scan".into(),
         TaskKind::DbPentest(p) => format!("db-pentest: {} {}", p.db_type, p.target),
         TaskKind::Intercept(p) => {
             if let Some(port) = p.listen_port {

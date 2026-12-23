@@ -20,12 +20,21 @@ cargo build --release -p eggsec-cli --features wireless
 cargo build --release -p eggsec-cli --features wireless-advanced
 ```
 
-Runtime requirements (Linux):
+Runtime requirements:
+
+**Linux (Wi-Fi scan):**
 - Root (or `CAP_NET_ADMIN`) for `iwlist scan`
 - `wireless-tools` package providing `iwlist` (e.g. `sudo apt-get install wireless-tools`)
 - Wireless interface in managed mode and up (e.g. `wlan0`)
 
-macOS/Windows: Not supported in this phase (iwlist is Linux-specific).
+**macOS (Wi-Fi scan):** uses the private `airport` helper; Terminal needs Wi-Fi/location privileges as configured by the host.
+
+**Linux/macOS inventory (no new attack primitives):**
+- `eggsec wireless inventory` / `wireless-inventory` — `iw dev` or `networksetup -listallhardwareports`
+- `eggsec lan discover` / `lan-discover` — `/proc/net/arp`, `ip neigh`, or `arp -a`
+- `eggsec ble scan` / `ble-scan` — `bluetoothctl` (Linux) or `system_profiler SPBluetoothDataType` (macOS)
+
+Windows: passive Wi-Fi/BLE/LAN inventory paths are not implemented in this phase.
 
 ## Safety & Scope
 

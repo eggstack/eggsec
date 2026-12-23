@@ -153,9 +153,22 @@ pub enum WirelessSubcommand {
     #[command(name = "scan")]
     Scan(WirelessScanArgs),
 
+    /// List local Wi-Fi adapters and link state (Linux/macOS)
+    #[command(name = "inventory")]
+    Inventory(WirelessInventoryArgs),
+
     /// Send deauthentication/disassociation frames (active, high-risk, lab-only)
     #[command(name = "deauth")]
     Deauth(DeauthArgs),
+}
+
+/// Wireless adapter inventory (no RF scan).
+#[derive(clap::Args, Clone, Default)]
+pub struct WirelessInventoryArgs {
+    #[arg(long, help = "Output results as JSON")]
+    pub json: bool,
+    #[arg(long, short = 'o', help = "Output to file")]
+    pub output: Option<String>,
 }
 
 #[derive(clap::Args)]

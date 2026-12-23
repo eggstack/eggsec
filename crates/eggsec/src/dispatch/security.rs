@@ -663,6 +663,72 @@ pub async fn run_vuln_task(
 }
 
 #[cfg(feature = "wireless")]
+pub async fn run_wireless_inventory_task(
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 2).await;
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        crate::wireless::collect_wireless_inventory(),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("Wireless inventory timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 2, 2).await;
+    match res {
+        Ok(r) => Ok(TaskResult::WirelessInventory(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
+pub async fn run_lan_discover_task(
+    interface: Option<String>,
+    dry_run: bool,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 2).await;
+    let opts = crate::wireless::LanDiscoverOptions { interface, dry_run };
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(60),
+        crate::wireless::discover_lan_devices(opts),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("LAN discovery timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 2, 2).await;
+    match res {
+        Ok(r) => Ok(TaskResult::LanDiscover(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
+pub async fn run_ble_scan_task(
+    duration_secs: u64,
+    dry_run: bool,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 2).await;
+    let opts = crate::wireless::BleScanOptions {
+        duration_secs,
+        dry_run,
+    };
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(duration_secs.saturating_add(30)),
+        crate::wireless::scan_ble_devices(opts),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("BLE scan timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 2, 2).await;
+    match res {
+        Ok(r) => Ok(TaskResult::BleScan(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
 pub async fn run_wireless_task(
     interface: String,
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,

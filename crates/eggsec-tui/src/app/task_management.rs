@@ -654,19 +654,57 @@ impl TaskBuilder for super::tabs::WirelessTab {
                 }
             }
         }
-        let interface = self.interface();
-        if interface.is_empty() {
-            None
-        } else {
-            Some(RunRequest {
-                task_kind: TaskKind::Wireless(eggsec_runtime::request::WirelessParams {
-                    interface: Some(interface.to_string()),
-                    duration_secs: None,
+        use super::tabs::wireless::WirelessSurface;
+        match self.surface {
+            WirelessSurface::LanDiscover => Some(RunRequest {
+                task_kind: TaskKind::LanDiscover(eggsec_runtime::request::LanDiscoverParams {
+                    interface: {
+                        let iface = self.interface();
+                        if iface.is_empty() {
+                            None
+                        } else {
+                            Some(iface.to_string())
+                        }
+                    },
+                    dry_run: false,
                 }),
                 requested_by: None,
                 surface: RuntimeSurface::TuiManual,
                 labels: vec![],
-            })
+            }),
+            WirelessSurface::AdapterInventory => Some(RunRequest {
+                task_kind: TaskKind::WirelessInventory(
+                    eggsec_runtime::request::WirelessInventoryParams {},
+                ),
+                requested_by: None,
+                surface: RuntimeSurface::TuiManual,
+                labels: vec![],
+            }),
+            WirelessSurface::BleScan => Some(RunRequest {
+                task_kind: TaskKind::BleScan(eggsec_runtime::request::BleScanParams {
+                    duration_secs: Some(10),
+                    dry_run: false,
+                }),
+                requested_by: None,
+                surface: RuntimeSurface::TuiManual,
+                labels: vec![],
+            }),
+            WirelessSurface::WifiScan => {
+                let interface = self.interface();
+                if interface.is_empty() {
+                    None
+                } else {
+                    Some(RunRequest {
+                        task_kind: TaskKind::Wireless(eggsec_runtime::request::WirelessParams {
+                            interface: Some(interface.to_string()),
+                            duration_secs: None,
+                        }),
+                        requested_by: None,
+                        surface: RuntimeSurface::TuiManual,
+                        labels: vec![],
+                    })
+                }
+            }
         }
     }
 }

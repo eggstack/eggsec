@@ -6,7 +6,9 @@ use crate::tabs::{AppState, TabInput, TabRender, TabState};
 use crate::tc;
 #[cfg(feature = "wireless-advanced")]
 use eggsec::wireless::active::ActiveWirelessAttackResult;
-use eggsec::wireless::WirelessScanResult;
+use eggsec::wireless::{
+    BleScanResult, LanDiscoverResult, WirelessInventoryResult, WirelessScanResult,
+};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
@@ -14,6 +16,14 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WirelessSurface {
+    WifiScan,
+    LanDiscover,
+    AdapterInventory,
+    BleScan,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WirelessFocusArea {
@@ -24,8 +34,12 @@ pub enum WirelessFocusArea {
 }
 
 pub struct WirelessTab {
+    pub surface: WirelessSurface,
     pub inputs: InputGroup,
     pub results: Option<WirelessScanResult>,
+    pub lan_results: Option<LanDiscoverResult>,
+    pub inventory_results: Option<WirelessInventoryResult>,
+    pub ble_results: Option<BleScanResult>,
     pub progress: ProgressGauge,
     pub state: AppState,
     pub results_view: ScrollableText,
@@ -46,8 +60,12 @@ impl WirelessTab {
         let inputs = InputGroup::new().add(InputField::new("Wireless Interface"));
 
         Self {
+            surface: WirelessSurface::WifiScan,
             inputs,
             results: None,
+            lan_results: None,
+            inventory_results: None,
+            ble_results: None,
             progress: ProgressGauge::new("Scanning..."),
             state: AppState::Idle,
             results_view: ScrollableText::new("Results"),
@@ -74,6 +92,67 @@ impl WirelessTab {
 
     pub fn get_results(&self) -> Option<&WirelessScanResult> {
         self.results.as_ref()
+    }
+
+    pub fn surface_label(&self) -> &'static str {
+        match self.surface {
+            WirelessSurface::WifiScan => "Wi-Fi scan",
+            WirelessSurface::LanDiscover => "LAN devices",
+            WirelessSurface::AdapterInventory => "Adapter inventory",
+            WirelessSurface::BleScan => "BLE scan",
+        }
+    }
+
+    pub fn cycle_surface(&mut self) {
+        self.surface = match self.surface {
+            WirelessSurface::WifiScan => WirelessSurface::LanDiscover,
+            WirelessSurface::LanDiscover => WirelessSurface::AdapterInventory,
+            WirelessSurface::AdapterInventory => WirelessSurface::BleScan,
+            WirelessSurface::BleScan => WirelessSurface::WifiScan,
+        };
+    }
+
+    pub fn set_lan_results(&mut self, result: LanDiscoverResult) {
+        self.results_view.clear();
+        self.results_view.add_line(Line::from(format!(
+            "LAN: {} device(s)",
+            result.devices.len()
+        )));
+        for d in &result.devices {
+            let mac = d.mac_address.as_deref().unwrap_or("-");
+            self.results_view
+                .add_line(Line::from(format!("  {} {}", d.ip_address, mac)));
+        }
+        self.lan_results = Some(result);
+        self.state = AppState::Completed;
+    }
+
+    pub fn set_inventory_results(&mut self, result: WirelessInventoryResult) {
+        self.results_view.clear();
+        for a in &result.adapters {
+            self.results_view.add_line(Line::from(format!(
+                "  {} ({})",
+                a.name,
+                a.mac_address.as_deref().unwrap_or("-")
+            )));
+        }
+        self.inventory_results = Some(result);
+        self.state = AppState::Completed;
+    }
+
+    pub fn set_ble_results(&mut self, result: BleScanResult) {
+        self.results_view.clear();
+        self.results_view.add_line(Line::from(format!(
+            "BLE: {} device(s)",
+            result.devices.len()
+        )));
+        for d in &result.devices {
+            let name = d.name.as_deref().unwrap_or("<unknown>");
+            self.results_view
+                .add_line(Line::from(format!("  {} {}", d.address, name)));
+        }
+        self.ble_results = Some(result);
+        self.state = AppState::Completed;
     }
 
     #[cfg(feature = "wireless-advanced")]
@@ -650,6 +729,10 @@ impl TabInput for WirelessTab {
         }
         match self.focus_area {
             WirelessFocusArea::Inputs => {
+                if c == 'm' && !self.inputs.is_focused() {
+                    self.cycle_surface();
+                    return;
+                }
                 #[cfg(feature = "wireless-advanced")]
                 if c == 'a' && !self.inputs.is_focused() {
                     self.toggle_active_mode();

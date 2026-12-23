@@ -522,6 +522,9 @@ mod tests {
                 target_bssid: None,
                 ..Default::default()
             }),
+            TaskKind::WirelessInventory(WirelessInventoryParams::default()),
+            TaskKind::LanDiscover(LanDiscoverParams::default()),
+            TaskKind::BleScan(BleScanParams::default()),
             TaskKind::DbPentest(DbPentestParams {
                 db_type: "postgres".into(),
                 target: "localhost".into(),
@@ -538,7 +541,7 @@ mod tests {
             // Target extraction must not panic for any variant.
             let _ = target_for_task_kind(kind);
         }
-        assert_eq!(kinds.len(), 29);
+        assert_eq!(kinds.len(), 32);
     }
 
     #[cfg(feature = "cli")]

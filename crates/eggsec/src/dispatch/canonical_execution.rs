@@ -281,6 +281,9 @@ pub enum CanonicalOperationRequest {
     Vuln(eggsec_runtime::request::VulnParams),
     Wireless(eggsec_runtime::request::WirelessParams),
     WirelessActive(eggsec_runtime::request::WirelessActiveParams),
+    WirelessInventory(eggsec_runtime::request::WirelessInventoryParams),
+    LanDiscover(eggsec_runtime::request::LanDiscoverParams),
+    BleScan(eggsec_runtime::request::BleScanParams),
     Intercept(eggsec_runtime::request::InterceptParams),
     C2(eggsec_runtime::request::C2Params),
 }
@@ -319,6 +322,9 @@ impl CanonicalOperationRequest {
             Self::Workflow(_) => "workflow",
             Self::Vuln(_) => "vuln",
             Self::Wireless(_) | Self::WirelessActive(_) => "wireless",
+            Self::WirelessInventory(_) => "wireless-inventory",
+            Self::LanDiscover(_) => "lan-discover",
+            Self::BleScan(_) => "ble-scan",
             Self::Intercept(_) => "proxy-intercept",
             Self::C2(_) => "c2",
         }
@@ -360,6 +366,9 @@ impl CanonicalOperationRequest {
             Self::Vuln(p) => Some(p.target.clone()),
             Self::Wireless(_) => None,
             Self::WirelessActive(_) => None,
+            Self::WirelessInventory(_) => None,
+            Self::LanDiscover(_) => None,
+            Self::BleScan(_) => None,
             Self::Intercept(p) => p.target.clone(),
             Self::C2(p) => p.target.clone(),
         }
@@ -501,6 +510,9 @@ impl CanonicalOperationRequest {
             }
             Self::Wireless(_) => Ok(()),
             Self::WirelessActive(_) => Ok(()),
+            Self::WirelessInventory(_) => Ok(()),
+            Self::LanDiscover(_) => Ok(()),
+            Self::BleScan(_) => Ok(()),
             Self::Intercept(_) => Ok(()),
             Self::C2(_) => Ok(()),
         }
@@ -543,6 +555,9 @@ impl CanonicalOperationRequest {
             K::Vuln(p) => Self::Vuln(p.clone()),
             K::Wireless(p) => Self::Wireless(p.clone()),
             K::WirelessActive(p) => Self::WirelessActive(p.clone()),
+            K::WirelessInventory(p) => Self::WirelessInventory(p.clone()),
+            K::LanDiscover(p) => Self::LanDiscover(p.clone()),
+            K::BleScan(p) => Self::BleScan(p.clone()),
             K::DbPentest(p) => Self::DbPentest(adapters::db_pentest_from_runtime(p)),
             K::Intercept(p) => Self::Intercept(p.clone()),
             K::C2(p) => Self::C2(p.clone()),
@@ -991,6 +1006,12 @@ pub fn outcome_kind(result: &TaskResult) -> String {
         TaskResult::Wireless(_) => "wireless".to_string(),
         #[cfg(feature = "wireless-advanced")]
         TaskResult::WirelessActive(_) => "wireless-active".to_string(),
+        #[cfg(feature = "wireless")]
+        TaskResult::WirelessInventory(_) => "wireless-inventory".to_string(),
+        #[cfg(feature = "wireless")]
+        TaskResult::LanDiscover(_) => "lan-discover".to_string(),
+        #[cfg(feature = "wireless")]
+        TaskResult::BleScan(_) => "ble-scan".to_string(),
         TaskResult::Auth(_) => "auth-test".to_string(),
         #[cfg(feature = "db-pentest")]
         TaskResult::DbPentest(_) => "db-pentest".to_string(),
@@ -1163,6 +1184,21 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
         TaskResult::WirelessActive(r) => (
             "wireless-active".into(),
             Some(format!("{} frames sent", r.frames_sent)),
+        ),
+        #[cfg(feature = "wireless")]
+        TaskResult::WirelessInventory(r) => (
+            "wireless-inventory".into(),
+            Some(format!("{} adapters", r.adapters.len())),
+        ),
+        #[cfg(feature = "wireless")]
+        TaskResult::LanDiscover(r) => (
+            "lan-discover".into(),
+            Some(format!("{} devices", r.devices.len())),
+        ),
+        #[cfg(feature = "wireless")]
+        TaskResult::BleScan(r) => (
+            "ble-scan".into(),
+            Some(format!("{} devices", r.devices.len())),
         ),
         #[cfg(feature = "db-pentest")]
         TaskResult::DbPentest(r) => ("db-pentest".into(), Some(format!("{}", r.db_type))),
@@ -1906,6 +1942,69 @@ async fn execute_canonical_inner(
                     operation_id: operation_id.clone(),
                     message: e.to_string(),
                 })
+            }
+            #[cfg(not(feature = "wireless"))]
+            {
+                drop(p);
+                Err(ExecutionError::FeatureUnavailable {
+                    operation_id: operation_id.clone(),
+                    feature: "wireless".to_string(),
+                })
+            }
+        }
+        CanonicalOperationRequest::WirelessInventory(p) => {
+            #[cfg(feature = "wireless")]
+            {
+                drop(p);
+                super::security::run_wireless_inventory_task(fanout_tx.clone())
+                    .await
+                    .map_err(|e| ExecutionError::ExecutionFailed {
+                        operation_id: operation_id.clone(),
+                        message: e.to_string(),
+                    })
+            }
+            #[cfg(not(feature = "wireless"))]
+            {
+                drop(p);
+                Err(ExecutionError::FeatureUnavailable {
+                    operation_id: operation_id.clone(),
+                    feature: "wireless".to_string(),
+                })
+            }
+        }
+        CanonicalOperationRequest::LanDiscover(p) => {
+            #[cfg(feature = "wireless")]
+            {
+                super::security::run_lan_discover_task(
+                    p.interface.clone(),
+                    p.dry_run,
+                    fanout_tx.clone(),
+                )
+                .await
+                .map_err(|e| ExecutionError::ExecutionFailed {
+                    operation_id: operation_id.clone(),
+                    message: e.to_string(),
+                })
+            }
+            #[cfg(not(feature = "wireless"))]
+            {
+                drop(p);
+                Err(ExecutionError::FeatureUnavailable {
+                    operation_id: operation_id.clone(),
+                    feature: "wireless".to_string(),
+                })
+            }
+        }
+        CanonicalOperationRequest::BleScan(p) => {
+            #[cfg(feature = "wireless")]
+            {
+                let duration = p.duration_secs.unwrap_or(10) as u64;
+                super::security::run_ble_scan_task(duration, p.dry_run, fanout_tx.clone())
+                    .await
+                    .map_err(|e| ExecutionError::ExecutionFailed {
+                        operation_id: operation_id.clone(),
+                        message: e.to_string(),
+                    })
             }
             #[cfg(not(feature = "wireless"))]
             {
