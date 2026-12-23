@@ -4,7 +4,7 @@ use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 
-use crate::utils::create_http_client;
+use crate::recon::http::create_http_client;
 
 static EMAIL_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}").expect("valid email pattern")
@@ -108,7 +108,7 @@ pub struct PhysicalAddress {
 }
 
 pub struct EmailDiscoveryClient {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl EmailDiscoveryClient {

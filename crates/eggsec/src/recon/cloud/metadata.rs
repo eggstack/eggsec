@@ -31,7 +31,7 @@ const METADATA_ENDPOINTS: &[&str] = &[
 ];
 
 pub struct MetadataTester {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl MetadataTester {

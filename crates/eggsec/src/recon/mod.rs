@@ -88,6 +88,7 @@ pub mod email_security;
 pub mod geolocation;
 #[cfg(feature = "git-secrets")]
 pub mod git_secrets;
+pub mod http;
 pub mod js;
 pub mod reverse_dns;
 pub mod runner;

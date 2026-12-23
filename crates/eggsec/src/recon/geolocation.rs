@@ -1,6 +1,6 @@
 use crate::error::{EggsecError, Result};
+use crate::recon::http::create_http_client_with_options;
 use crate::types::SensitiveString;
-use crate::utils::create_http_client_with_options;
 use maxminddb::geoip2;
 use maxminddb::Reader;
 use rustc_hash::FxHashMap;
@@ -79,7 +79,7 @@ pub struct MaxMindSettings {
 }
 
 pub struct GeoLocator {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
     use_online: bool,
     ipapi_key: Option<SensitiveString>,
     maxmind_settings: Option<MaxMindSettings>,
@@ -89,8 +89,10 @@ pub struct GeoLocator {
 
 impl GeoLocator {
     pub fn new() -> Result<Self> {
-        let client = create_http_client_with_options(10, |builder| {
-            builder.user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        let client = create_http_client_with_options(10, |mut o| {
+            o.user_agent =
+                Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36".to_string());
+            o
         })?;
 
         Ok(Self {
@@ -104,7 +106,7 @@ impl GeoLocator {
     }
 
     pub fn with_online_disabled() -> Result<Self> {
-        let client = create_http_client_with_options(10, |builder| builder)?;
+        let client = create_http_client_with_options(10, |o| o)?;
         Ok(Self {
             client,
             use_online: false,

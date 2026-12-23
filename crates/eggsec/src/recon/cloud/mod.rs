@@ -32,7 +32,7 @@ pub struct CloudAsset {
 }
 
 pub struct CloudScanner {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
     concurrency: usize,
 }
 

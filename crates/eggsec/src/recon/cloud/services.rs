@@ -37,7 +37,7 @@ const SERVICE_ENDPOINTS: &[(&str, &str, &str)] = &[
 ];
 
 pub struct CloudServiceEnumerator {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl CloudServiceEnumerator {

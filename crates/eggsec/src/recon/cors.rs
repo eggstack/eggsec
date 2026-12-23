@@ -28,7 +28,7 @@ pub struct CorsFinding {
 }
 
 pub struct CorsAnalyzer {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl CorsAnalyzer {

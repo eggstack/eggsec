@@ -586,6 +586,7 @@ pub async fn run_full_recon_from_request(
     let threat_target = domain.as_ref().or(resolved_ip.as_ref());
     let ssl_host = domain.as_ref().or(resolved_ip.as_ref());
 
+    let shared_http = crate::recon::http::shared_client_for_recon(30);
     let (
         reverse_dns_result,
         geolocation_result,
@@ -600,32 +601,35 @@ pub async fn run_full_recon_from_request(
         content_result,
         cors_result,
         email_result,
-    ) = tokio::join!(
-        run_reverse_dns(resolved_ip.as_ref(), request.no_dns),
-        run_geo_lookup(
-            resolved_ip.as_ref(),
-            request.no_geo,
-            ipapi_key,
-            maxmind_settings
-        ),
-        run_threat_intel(
-            threat_target,
-            request.no_threat,
-            virustotal_key,
-            alienvault_key,
-            shodan_key
-        ),
-        run_ssl_recon(ssl_host, port, request.no_ssl),
-        run_whois_lookup(domain.as_ref(), request.no_whois),
-        run_subdomain_enum(domain.as_ref(), concurrency, request.no_subdomains),
-        run_dns_records(domain.as_ref(), request.no_dns_records),
-        run_tech_detection(&url, request.no_tech),
-        run_js_analysis(&url, request.no_js),
-        run_wayback_check(domain.as_ref(), request.no_wayback, wayback_key),
-        run_content_analysis(&url, concurrency, request.no_content),
-        run_cors_check(&url, request.no_cors),
-        run_email_security(&url, request.no_email),
-    );
+    ) = crate::recon::http::with_shared_client(shared_http, async {
+        tokio::join!(
+            run_reverse_dns(resolved_ip.as_ref(), request.no_dns),
+            run_geo_lookup(
+                resolved_ip.as_ref(),
+                request.no_geo,
+                ipapi_key,
+                maxmind_settings
+            ),
+            run_threat_intel(
+                threat_target,
+                request.no_threat,
+                virustotal_key,
+                alienvault_key,
+                shodan_key
+            ),
+            run_ssl_recon(ssl_host, port, request.no_ssl),
+            run_whois_lookup(domain.as_ref(), request.no_whois),
+            run_subdomain_enum(domain.as_ref(), concurrency, request.no_subdomains),
+            run_dns_records(domain.as_ref(), request.no_dns_records),
+            run_tech_detection(&url, request.no_tech),
+            run_js_analysis(&url, request.no_js),
+            run_wayback_check(domain.as_ref(), request.no_wayback, wayback_key),
+            run_content_analysis(&url, concurrency, request.no_content),
+            run_cors_check(&url, request.no_cors),
+            run_email_security(&url, request.no_email),
+        )
+    })
+    .await;
 
     let reverse_dns_failed = reverse_dns_result.is_failed();
     let geo_failed = geolocation_result.is_failed();

@@ -262,7 +262,7 @@ static FINGERPRINTS: LazyLock<Vec<TakeoverFingerprint>> = LazyLock::new(|| {
 });
 
 pub struct TakeoverDetector {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl TakeoverDetector {

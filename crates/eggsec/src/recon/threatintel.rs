@@ -1,10 +1,10 @@
 use crate::error::{EggsecError, Result};
+use crate::recon::http::Client;
 use crate::types::SensitiveString;
-use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use urlencoding;
 
-use crate::utils::create_http_client;
+use crate::recon::http::create_http_client;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ThreatIntel {

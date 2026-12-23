@@ -31,7 +31,7 @@ pub struct SensitiveFile {
 }
 
 pub struct ContentScanner {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
     concurrency: usize,
 }
 

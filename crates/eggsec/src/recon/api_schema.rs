@@ -43,7 +43,7 @@ pub enum SchemaType {
 }
 
 pub struct SchemaDiscovery {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl SchemaDiscovery {
@@ -107,7 +107,7 @@ impl SchemaDiscovery {
 
         let content_type = response
             .headers()
-            .get(reqwest::header::CONTENT_TYPE)
+            .get(crate::recon::http::header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_string();
