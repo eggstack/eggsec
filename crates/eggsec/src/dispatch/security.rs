@@ -682,13 +682,31 @@ pub async fn run_wireless_inventory_task(
 }
 
 #[cfg(feature = "wireless")]
+fn lan_discover_depth(
+    depth: eggsec_runtime::request::LanDiscoverDepth,
+) -> crate::wireless::LanDiscoverDepth {
+    match depth {
+        eggsec_runtime::request::LanDiscoverDepth::Quick => {
+            crate::wireless::LanDiscoverDepth::Quick
+        }
+        eggsec_runtime::request::LanDiscoverDepth::Enriched => {
+            crate::wireless::LanDiscoverDepth::Enriched
+        }
+    }
+}
+
 pub async fn run_lan_discover_task(
     interface: Option<String>,
     dry_run: bool,
+    depth: eggsec_runtime::request::LanDiscoverDepth,
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
 ) -> anyhow::Result<TaskResult> {
     send_progress(&progress_tx, 0, 2).await;
-    let opts = crate::wireless::LanDiscoverOptions { interface, dry_run };
+    let opts = crate::wireless::LanDiscoverOptions {
+        interface,
+        dry_run,
+        depth: lan_discover_depth(depth),
+    };
     let res = tokio::time::timeout(
         std::time::Duration::from_secs(60),
         crate::wireless::discover_lan_devices(opts),
@@ -699,6 +717,80 @@ pub async fn run_lan_discover_task(
     send_progress(&progress_tx, 2, 2).await;
     match res {
         Ok(r) => Ok(TaskResult::LanDiscover(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
+pub async fn run_dhcp_rogue_check_task(
+    interface: Option<String>,
+    dry_run: bool,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 2).await;
+    let opts = crate::wireless::HygieneCheckOptions { interface, dry_run };
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        crate::wireless::run_dhcp_rogue_check(opts),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("DHCP rogue check timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 2, 2).await;
+    match res {
+        Ok(r) => Ok(TaskResult::DhcpRogueCheck(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
+pub async fn run_dns_trust_check_task(
+    dry_run: bool,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 2).await;
+    let opts = crate::wireless::HygieneCheckOptions {
+        interface: None,
+        dry_run,
+    };
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        crate::wireless::run_dns_trust_check(opts),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("DNS trust check timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 2, 2).await;
+    match res {
+        Ok(r) => Ok(TaskResult::DnsTrustCheck(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
+pub async fn run_lan_exposed_services_task(
+    params: eggsec_runtime::request::LanExposedServicesParams,
+    scope: Option<crate::config::Scope>,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 2).await;
+    let opts = crate::wireless::LanExposedServicesOptions {
+        subnet: params.subnet,
+        max_hosts: params.max_hosts.unwrap_or(32),
+        concurrency: params.concurrency.unwrap_or(8),
+        dry_run: params.dry_run,
+    };
+    let scope_ref = scope.as_ref();
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(120),
+        crate::wireless::run_lan_exposed_services(opts, scope_ref),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("LAN exposed-services sweep timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 2, 2).await;
+    match res {
+        Ok(r) => Ok(TaskResult::LanExposedServices(r)),
         Err(e) => Ok(TaskResult::Error(e.to_string())),
     }
 }

@@ -560,6 +560,21 @@ impl super::App {
                 None
             }
             #[cfg(feature = "wireless")]
+            TaskResult::DhcpRogueCheck(r) => {
+                self.tabs.wireless.set_dhcp_results(r);
+                None
+            }
+            #[cfg(feature = "wireless")]
+            TaskResult::DnsTrustCheck(r) => {
+                self.tabs.wireless.set_dns_results(r);
+                None
+            }
+            #[cfg(feature = "wireless")]
+            TaskResult::LanExposedServices(r) => {
+                self.tabs.wireless.set_exposed_results(r);
+                None
+            }
+            #[cfg(feature = "wireless")]
             TaskResult::WirelessInventory(r) => {
                 self.tabs.wireless.set_inventory_results(r);
                 None

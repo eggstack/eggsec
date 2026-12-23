@@ -48,6 +48,27 @@ pub fn ble_demo_active() -> bool {
             .unwrap_or(false)
 }
 
+/// Canned LAN hygiene checks (`EGGSEC_LAN_FIXTURE=1` plus master demo switch).
+#[cfg(feature = "wireless")]
+pub fn lan_hygiene_fixture_active() -> bool {
+    demo_fixture_enabled()
+        && std::env::var("EGGSEC_LAN_FIXTURE")
+            .map(|v| v == "1")
+            .unwrap_or(false)
+}
+
+/// Canned LAN enrichment (`EGGSEC_LAN_FIXTURE=1` plus master demo switch).
+#[cfg(feature = "wireless")]
+pub fn lan_enrichment_fixture_active() -> bool {
+    lan_hygiene_fixture_active()
+}
+
+/// Canned LAN exposed-services sweep (`EGGSEC_LAN_FIXTURE=1`).
+#[cfg(feature = "wireless")]
+pub fn lan_exposed_fixture_active() -> bool {
+    lan_hygiene_fixture_active()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

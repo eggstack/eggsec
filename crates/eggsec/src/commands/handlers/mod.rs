@@ -557,6 +557,14 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::WirelessInventory(args)) => {
             wireless_inventory::handle_wireless_inventory(ctx, args.json, args.output).await
         }
+        #[cfg(feature = "wireless")]
+        Some(Commands::DhcpRogueCheck(args)) => lan::handle_dhcp_rogue_check(ctx, args).await,
+        #[cfg(feature = "wireless")]
+        Some(Commands::DnsTrustCheck(args)) => lan::handle_dns_trust_check(ctx, args).await,
+        #[cfg(feature = "wireless")]
+        Some(Commands::LanExposedServices(args)) => {
+            lan::handle_lan_exposed_services(ctx, args).await
+        }
         #[cfg(feature = "evasion")]
         Some(Commands::Evasion(args)) => handle_evasion(ctx, args).await,
         #[cfg(feature = "postex")]

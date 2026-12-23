@@ -657,6 +657,13 @@ fn wireless_matrix() -> DomainPrerequisites {
         "linux",
         "sudo apt-get install iw; inventory falls back to /sys/class/net without it",
     );
+    let avahi = os_scoped_binary_prereq(
+        "bin-avahi-browse",
+        "avahi-browse (enriched LAN mDNS)",
+        "avahi-browse",
+        "linux",
+        "sudo apt-get install avahi-utils; enriched LAN discovery skips mDNS without it",
+    );
     let bluetoothctl = os_scoped_binary_prereq(
         "bin-bluetoothctl",
         "bluetoothctl (BLE scan)",
@@ -702,6 +709,7 @@ fn wireless_matrix() -> DomainPrerequisites {
             feature,
             iwlist,
             iw,
+            avahi,
             bluetoothctl,
             networksetup,
             system_profiler,

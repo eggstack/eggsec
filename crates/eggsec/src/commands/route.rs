@@ -189,6 +189,21 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
             command_id: "wireless-inventory",
             operation_id: "wireless-inventory",
         },
+        #[cfg(feature = "wireless")]
+        Commands::DhcpRogueCheck(_) => CommandRoute::Operation {
+            command_id: "dhcp-rogue-check",
+            operation_id: "dhcp-rogue-check",
+        },
+        #[cfg(feature = "wireless")]
+        Commands::DnsTrustCheck(_) => CommandRoute::Operation {
+            command_id: "dns-trust-check",
+            operation_id: "dns-trust-check",
+        },
+        #[cfg(feature = "wireless")]
+        Commands::LanExposedServices(_) => CommandRoute::Operation {
+            command_id: "lan-exposed-services",
+            operation_id: "lan-exposed-services",
+        },
         #[cfg(feature = "headless-browser")]
         Commands::Browser(_) => CommandRoute::Operation {
             command_id: "browser",

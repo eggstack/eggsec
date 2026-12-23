@@ -12,13 +12,26 @@ pub mod ble;
 pub mod fixture;
 pub mod inventory;
 pub mod lan;
+pub mod lan_enrichment;
+pub mod lan_exposed_services;
+pub mod lan_hygiene;
 pub mod scan_backend;
 
 pub use ble::{scan_ble_devices, BleDevice, BleScanOptions, BleScanResult};
 pub use inventory::{
     collect_wireless_inventory, parse_airport_scan, WirelessAdapter, WirelessInventoryResult,
 };
-pub use lan::{discover_lan_devices, LanDevice, LanDiscoverOptions, LanDiscoverResult};
+pub use lan::{
+    discover_lan_devices, LanDevice, LanDeviceKind, LanDiscoverOptions, LanDiscoverResult,
+};
+pub use lan_enrichment::LanDiscoverDepth;
+pub use lan_exposed_services::{
+    run_lan_exposed_services, LanExposedServicesOptions, LanExposedServicesResult,
+};
+pub use lan_hygiene::{
+    run_dhcp_rogue_check, run_dns_trust_check, DhcpRogueCheckResult, DnsTrustCheckResult,
+    HygieneCheckOptions,
+};
 
 use crate::error::{EggsecError, Result};
 use crate::types::Severity;

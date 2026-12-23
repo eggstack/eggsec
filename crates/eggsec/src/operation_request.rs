@@ -524,6 +524,9 @@ mod tests {
             }),
             TaskKind::WirelessInventory(WirelessInventoryParams::default()),
             TaskKind::LanDiscover(LanDiscoverParams::default()),
+            TaskKind::DhcpRogueCheck(DhcpRogueCheckParams::default()),
+            TaskKind::DnsTrustCheck(DnsTrustCheckParams::default()),
+            TaskKind::LanExposedServices(LanExposedServicesParams::default()),
             TaskKind::BleScan(BleScanParams::default()),
             TaskKind::DbPentest(DbPentestParams {
                 db_type: "postgres".into(),
@@ -541,7 +544,7 @@ mod tests {
             // Target extraction must not panic for any variant.
             let _ = target_for_task_kind(kind);
         }
-        assert_eq!(kinds.len(), 32);
+        assert_eq!(kinds.len(), 35);
     }
 
     #[cfg(feature = "cli")]

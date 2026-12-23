@@ -453,6 +453,24 @@ pub enum Commands {
         about = "List local Wi-Fi adapters and link state (Linux/macOS)"
     )]
     WirelessInventory(wireless::WirelessInventoryArgs),
+    #[cfg(feature = "wireless")]
+    #[command(
+        name = "dhcp-rogue-check",
+        about = "Detect multiple or suspicious DHCP servers on the joined LAN"
+    )]
+    DhcpRogueCheck(lan::DhcpRogueCheckArgs),
+    #[cfg(feature = "wireless")]
+    #[command(
+        name = "dns-trust-check",
+        about = "Compare system DNS answers against a reference resolver"
+    )]
+    DnsTrustCheck(lan::DnsTrustCheckArgs),
+    #[cfg(feature = "wireless")]
+    #[command(
+        name = "lan-exposed-services",
+        about = "Scoped read-only sweep of common risky LAN services"
+    )]
+    LanExposedServices(lan::LanExposedServicesArgs),
 
     // --- Browser operations ---
     #[cfg(feature = "headless-browser")]
@@ -561,6 +579,9 @@ impl Commands {
             Self::Ble(_) => "ble",
             #[cfg(feature = "wireless")]
             Self::WirelessInventory(_) => "wireless-inventory",
+            Self::DhcpRogueCheck(_) => "dhcp-rogue-check",
+            Self::DnsTrustCheck(_) => "dns-trust-check",
+            Self::LanExposedServices(_) => "lan-exposed-services",
             #[cfg(feature = "headless-browser")]
             Self::Browser(_) => "browser",
             #[cfg(feature = "mobile")]

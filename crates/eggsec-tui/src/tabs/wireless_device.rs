@@ -41,6 +41,7 @@ pub fn lan_discover_request(interface: Option<String>) -> RunRequest {
         task_kind: TaskKind::LanDiscover(LanDiscoverParams {
             interface,
             dry_run: false,
+            depth: eggsec_runtime::request::LanDiscoverDepth::Quick,
         }),
         requested_by: None,
         surface: RuntimeSurface::TuiManual,

@@ -415,6 +415,9 @@ pub fn summarize_request(kind: &TaskKind) -> String {
         TaskKind::WirelessActive(_) => "wireless-active".into(),
         TaskKind::WirelessInventory(_) => "wireless-inventory".into(),
         TaskKind::LanDiscover(_) => "lan-discover".into(),
+        TaskKind::DhcpRogueCheck(_) => "dhcp-rogue-check".into(),
+        TaskKind::DnsTrustCheck(_) => "dns-trust-check".into(),
+        TaskKind::LanExposedServices(_) => "lan-exposed-services".into(),
         TaskKind::BleScan(_) => "ble-scan".into(),
         TaskKind::DbPentest(p) => format!("db-pentest: {} {}", p.db_type, p.target),
         TaskKind::Intercept(p) => {
