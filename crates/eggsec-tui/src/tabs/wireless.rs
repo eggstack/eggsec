@@ -103,6 +103,33 @@ impl WirelessTab {
         }
     }
 
+    /// Catalog operation id for the active surface (Wireless tab multiplexer).
+    pub fn canonical_operation_id(&self) -> &'static str {
+        #[cfg(feature = "wireless-advanced")]
+        if self.active_mode {
+            return "wireless-deauth";
+        }
+        match self.surface {
+            WirelessSurface::WifiScan => "wireless",
+            WirelessSurface::LanDiscover => "lan-discover",
+            WirelessSurface::AdapterInventory => "wireless-inventory",
+            WirelessSurface::BleScan => "ble-scan",
+        }
+    }
+
+    fn can_start(&self) -> bool {
+        #[cfg(feature = "wireless-advanced")]
+        if self.active_mode {
+            return self.active_attack_config().is_some();
+        }
+        match self.surface {
+            WirelessSurface::WifiScan => !self.interface().is_empty(),
+            WirelessSurface::LanDiscover
+            | WirelessSurface::AdapterInventory
+            | WirelessSurface::BleScan => true,
+        }
+    }
+
     pub fn cycle_surface(&mut self) {
         self.surface = match self.surface {
             WirelessSurface::WifiScan => WirelessSurface::LanDiscover,
@@ -431,12 +458,26 @@ impl WirelessTab {
     }
 
     pub fn start(&mut self) {
-        if !self.interface().is_empty() {
-            self.state = AppState::Running;
-            self.progress.current = 0;
-            self.results = None;
-            self.results_view.clear();
-            self.error = None;
+        if !self.can_start() {
+            return;
+        }
+        self.state = AppState::Running;
+        self.progress.current = 0;
+        self.results_view.clear();
+        self.error = None;
+        match self.surface {
+            WirelessSurface::WifiScan => {
+                self.results = None;
+            }
+            WirelessSurface::LanDiscover => {
+                self.lan_results = None;
+            }
+            WirelessSurface::AdapterInventory => {
+                self.inventory_results = None;
+            }
+            WirelessSurface::BleScan => {
+                self.ble_results = None;
+            }
         }
     }
 
@@ -497,6 +538,9 @@ impl TabState for WirelessTab {
     fn reset(&mut self) {
         self.state = AppState::Idle;
         self.results = None;
+        self.lan_results = None;
+        self.inventory_results = None;
+        self.ble_results = None;
         self.progress.current = 0;
         self.progress.total = 0;
         self.results_view.clear();
@@ -542,20 +586,29 @@ impl TabRender for WirelessTab {
         let input_area = chunks.get(0).copied().unwrap_or(area);
         let results_area = chunks.get(1).copied().unwrap_or_default();
 
+        let surface_title = format!(
+            " {} [m] next mode · {}",
+            self.surface_label(),
+            match self.surface {
+                WirelessSurface::WifiScan => "interface required",
+                WirelessSurface::LanDiscover => "interface optional",
+                WirelessSurface::AdapterInventory | WirelessSurface::BleScan => "no interface needed",
+            }
+        );
         let input_block = Block::default()
             .borders(Borders::ALL)
             .title({
                 #[cfg(feature = "wireless-advanced")]
                 {
                     if self.active_mode {
-                        " Wireless Scan + Active Attack Configuration "
+                        format!(" Wireless + Active Attack ·{surface_title} ")
                     } else {
-                        " Wireless Scan Configuration "
+                        format!(" Wireless ·{surface_title} ")
                     }
                 }
                 #[cfg(not(feature = "wireless-advanced"))]
                 {
-                    " Wireless Scan Configuration "
+                    format!(" Wireless ·{surface_title} ")
                 }
             })
             .border_style(
@@ -727,12 +780,13 @@ impl TabInput for WirelessTab {
         if self.is_running() {
             return;
         }
+        if c == 'm' {
+            self.inputs.blur();
+            self.cycle_surface();
+            return;
+        }
         match self.focus_area {
             WirelessFocusArea::Inputs => {
-                if c == 'm' && !self.inputs.is_focused() {
-                    self.cycle_surface();
-                    return;
-                }
                 #[cfg(feature = "wireless-advanced")]
                 if c == 'a' && !self.inputs.is_focused() {
                     self.toggle_active_mode();
@@ -1003,6 +1057,40 @@ impl TabInput for WirelessTab {
 
     fn primary_target(&self) -> Option<String> {
         Some(self.interface().to_string())
+    }
+}
+
+#[cfg(all(test, feature = "wireless"))]
+mod surface_tests {
+    use super::*;
+
+    #[test]
+    fn start_ble_surface_without_interface_enters_running() {
+        let mut tab = WirelessTab::new();
+        tab.surface = WirelessSurface::BleScan;
+        tab.start();
+        assert_eq!(tab.state, AppState::Running);
+    }
+
+    #[test]
+    fn start_wifi_surface_requires_interface() {
+        let mut tab = WirelessTab::new();
+        tab.surface = WirelessSurface::WifiScan;
+        tab.start();
+        assert_eq!(tab.state, AppState::Idle);
+        tab.inputs.fields[0].value = "wlan0".to_string();
+        tab.start();
+        assert_eq!(tab.state, AppState::Running);
+    }
+
+    #[test]
+    fn canonical_operation_id_tracks_surface() {
+        let mut tab = WirelessTab::new();
+        assert_eq!(tab.canonical_operation_id(), "wireless");
+        tab.surface = WirelessSurface::BleScan;
+        assert_eq!(tab.canonical_operation_id(), "ble-scan");
+        tab.surface = WirelessSurface::AdapterInventory;
+        assert_eq!(tab.canonical_operation_id(), "wireless-inventory");
     }
 }
 

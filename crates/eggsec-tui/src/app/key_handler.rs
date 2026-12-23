@@ -311,6 +311,12 @@ impl KeyHandler {
                 }
             }
             (KeyModifiers::NONE, KeyCode::Char('e')) => vec![UiAction::ExportResults],
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('m'))
+                if app.current_tab == Tab::Wireless && !app.has_active_task() =>
+            {
+                vec![UiAction::InputChar('m')]
+            }
             // Tab jump: 1-9 maps to visible indices 0-8; 0 maps to visible index 9 (10th tab)
             (KeyModifiers::NONE, KeyCode::Char(c @ '1'..='9')) => {
                 let idx = c.to_digit(10).unwrap() as usize - 1;

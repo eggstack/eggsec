@@ -440,6 +440,12 @@ pub enum Commands {
     #[cfg(feature = "wireless")]
     #[command(subcommand, about = "Bluetooth Low Energy device discovery")]
     Ble(ble::BleCommand),
+    #[cfg(feature = "wireless")]
+    #[command(
+        name = "wireless-inventory",
+        about = "List local Wi-Fi adapters and link state (Linux/macOS)"
+    )]
+    WirelessInventory(wireless::WirelessInventoryArgs),
 
     // --- Browser operations ---
     #[cfg(feature = "headless-browser")]
@@ -545,6 +551,8 @@ impl Commands {
             Self::Lan(_) => "lan",
             #[cfg(feature = "wireless")]
             Self::Ble(_) => "ble",
+            #[cfg(feature = "wireless")]
+            Self::WirelessInventory(_) => "wireless-inventory",
             #[cfg(feature = "headless-browser")]
             Self::Browser(_) => "browser",
             #[cfg(feature = "mobile")]

@@ -549,6 +549,10 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::Ble(cmd)) => match cmd {
             crate::cli::ble::BleCommand::Scan(args) => ble::handle_ble_scan(ctx, args).await,
         },
+        #[cfg(feature = "wireless")]
+        Some(Commands::WirelessInventory(args)) => {
+            wireless_inventory::handle_wireless_inventory(ctx, args.json, args.output).await
+        }
         #[cfg(feature = "evasion")]
         Some(Commands::Evasion(args)) => handle_evasion(ctx, args).await,
         #[cfg(feature = "postex")]

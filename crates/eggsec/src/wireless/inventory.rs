@@ -33,18 +33,25 @@ pub async fn collect_wireless_inventory() -> Result<WirelessInventoryResult> {
 async fn collect_linux() -> Result<WirelessInventoryResult> {
     use tokio::process::Command;
 
-    let output = Command::new("iw")
-        .arg("dev")
-        .output()
-        .await
-        .map_err(|e| EggsecError::Network(format!("iw dev failed: {e}")))?;
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let mut adapters = parse_iw_dev(&stdout);
+    let mut adapters = match Command::new("iw").arg("dev").output().await {
+        Ok(output) => {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            parse_iw_dev(&stdout)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(EggsecError::Network(format!("iw dev failed: {e}"))),
+    };
 
     if adapters.is_empty() {
         // Fallback: glob common wlan names from /sys/class/net
         adapters = parse_sys_class_net_wireless();
+    }
+
+    if adapters.is_empty() {
+        return Err(EggsecError::Config(
+            "no wireless adapters found (install `iw` and wireless-tools, or ensure wlan interfaces exist)"
+                .to_string(),
+        ));
     }
 
     Ok(WirelessInventoryResult {
