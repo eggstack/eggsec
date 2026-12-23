@@ -409,6 +409,149 @@ select option {
   margin-bottom: 0.5rem;
 }
 
+.visual-block {
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 85%, var(--bg));
+}
+
+.visual-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.visual-caption {
+  font-size: 0.85rem;
+  margin: 0.35rem 0 0;
+}
+
+.rssi-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rssi-bars li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 8rem) 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem;
+}
+
+.rssi-bar-track {
+  display: flex;
+  gap: 2px;
+  height: 0.65rem;
+}
+
+.rssi-bar-fill,
+.rssi-bar-empty {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.rssi-bar-empty {
+  opacity: 0.25;
+}
+
+.wifi-spectrum {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 4.5rem;
+}
+
+.wifi-spectrum-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.wifi-spectrum-bar {
+  width: 100%;
+  max-width: 1.25rem;
+  background: var(--primary);
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+
+.wifi-spectrum-ch {
+  font-size: 0.65rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+.port-map-track {
+  display: flex;
+  gap: 1px;
+  height: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.port-map-glyph {
+  flex: 1;
+  border-radius: 2px;
+  min-width: 2px;
+}
+
+.port-open {
+  background: var(--ok);
+}
+
+.port-filtered {
+  background: var(--warning);
+}
+
+.port-closed {
+  background: var(--muted);
+  opacity: 0.45;
+}
+
+.port-gap {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.proto-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.proto-bars li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.proto-track {
+  height: 0.55rem;
+  background: color-mix(in srgb, var(--border) 35%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.proto-fill {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 4px;
+}
+
 @media (max-width: 800px) {
   .app {
     grid-template-columns: 1fr;

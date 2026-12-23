@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 import { CollapsibleJson } from "./CollapsibleJson";
+import { PortRangeMap } from "./visual/PortRangeMap";
+import { ProtocolBars } from "./visual/ProtocolBars";
+import { RssiBars } from "./visual/RssiBars";
+import { WifiChannelSpectrum } from "./visual/WifiChannelSpectrum";
 
 type OutcomeEnvelope = {
   kind?: string;
@@ -60,9 +64,14 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
 
   if (env.kind === "port-scan" && env.payload) {
     const open = (env.payload.open_ports as Array<Record<string, unknown>>) ?? [];
+    const mapRows = open.map((row) => ({
+      port: Number(row.port),
+      status: String(row.status ?? "unknown"),
+    }));
     return (
       <div>
         <p>{env.summary}</p>
+        <PortRangeMap ports={mapRows.filter((r) => !Number.isNaN(r.port))} />
         {open.length === 0 ? (
           <p className="muted">No open ports reported.</p>
         ) : (
@@ -84,6 +93,88 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
               ))}
             </tbody>
           </table>
+        )}
+      </div>
+    );
+  }
+
+  if (env.kind === "wireless" && env.payload) {
+    const networks =
+      (env.payload.networks as Array<{
+        ssid?: string;
+        channel?: number;
+        signal_strength?: number;
+      }>) ?? [];
+    const mapped = networks
+      .filter((n) => typeof n.channel === "number" && typeof n.signal_strength === "number")
+      .map((n) => ({
+        channel: n.channel as number,
+        signal_strength: n.signal_strength as number,
+      }));
+    return (
+      <div>
+        <p>{env.summary}</p>
+        <WifiChannelSpectrum networks={mapped} />
+        {networks.length > 0 ? (
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "0.75rem" }}>
+            <thead>
+              <tr>
+                <th align="left">SSID</th>
+                <th align="left">Channel</th>
+                <th align="left">RSSI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {networks.map((n, i) => (
+                <tr key={`${n.ssid ?? i}-${n.channel}`}>
+                  <td>{String(n.ssid ?? "—")}</td>
+                  <td>{String(n.channel ?? "—")}</td>
+                  <td>{n.signal_strength != null ? `${n.signal_strength} dBm` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (env.kind === "ble-scan" && env.payload) {
+    const devices =
+      (env.payload.devices as Array<{ address?: string; name?: string | null; rssi?: number }>) ??
+      [];
+    const bars = devices.map((d) => ({
+      label: d.name?.trim() ? d.name : (d.address ?? "device"),
+      rssi: d.rssi,
+    }));
+    return (
+      <div>
+        <p>{env.summary}</p>
+        <RssiBars title="BLE signal strength" devices={bars} />
+        {devices.length > 0 ? (
+          <ul className="muted" style={{ marginTop: "0.75rem", paddingLeft: "1.2rem" }}>
+            {devices.map((d) => (
+              <li key={d.address}>
+                {d.address}
+                {d.name ? ` · ${d.name}` : ""}
+                {d.rssi != null ? ` · ${d.rssi} dBm` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (env.kind === "packet-capture" && env.payload) {
+    const protocols = env.payload.protocols as Record<string, number> | undefined;
+    return (
+      <div>
+        <p>{env.summary}</p>
+        {protocols && Object.keys(protocols).length > 0 ? (
+          <ProtocolBars protocols={protocols} />
+        ) : (
+          <p className="muted">Captured {String(env.payload.packets_captured ?? "—")} packet(s).</p>
         )}
       </div>
     );
