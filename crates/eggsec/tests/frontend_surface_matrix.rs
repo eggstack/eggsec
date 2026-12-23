@@ -743,6 +743,9 @@ fn runtime_task_operation_ids_agree_between_owners() {
             target_bssid: None,
             ..Default::default()
         }),
+        TaskKind::WirelessInventory(WirelessInventoryParams::default()),
+        TaskKind::LanDiscover(LanDiscoverParams::default()),
+        TaskKind::BleScan(BleScanParams::default()),
         TaskKind::DbPentest(DbPentestParams {
             db_type: "postgres".into(),
             target: "localhost".into(),
@@ -753,7 +756,7 @@ fn runtime_task_operation_ids_agree_between_owners() {
     ];
     assert_eq!(
         kinds.len(),
-        29,
+        32,
         "TaskKind variant count changed — update both mapping owners"
     );
     for kind in &kinds {

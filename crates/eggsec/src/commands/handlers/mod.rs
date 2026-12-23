@@ -1,5 +1,7 @@
 pub mod audit;
 pub mod auth_test;
+#[cfg(feature = "wireless")]
+pub mod ble;
 #[cfg(feature = "headless-browser")]
 pub mod browser;
 #[cfg(feature = "c2")]
@@ -16,6 +18,8 @@ pub mod explain;
 pub mod fuzz;
 #[cfg(feature = "advanced-hunting")]
 pub mod hunt;
+#[cfg(feature = "wireless")]
+pub mod lan;
 pub mod load;
 #[cfg(feature = "mobile")]
 pub mod mobile;
@@ -37,6 +41,8 @@ pub mod vuln;
 pub mod web_proxy;
 #[cfg(feature = "wireless")]
 pub mod wireless;
+#[cfg(feature = "wireless")]
+pub mod wireless_inventory;
 pub use config::*;
 pub use doctor::*;
 pub use explain::*;
@@ -533,6 +539,16 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::AiAnalyze(args)) => handle_ai_analyze(ctx, args).await,
         #[cfg(feature = "wireless")]
         Some(Commands::Wireless(args)) => handle_wireless(ctx, args).await,
+        #[cfg(feature = "wireless")]
+        Some(Commands::Lan(cmd)) => match cmd {
+            crate::cli::lan::LanCommand::Discover(args) => {
+                lan::handle_lan_discover(ctx, args).await
+            }
+        },
+        #[cfg(feature = "wireless")]
+        Some(Commands::Ble(cmd)) => match cmd {
+            crate::cli::ble::BleCommand::Scan(args) => ble::handle_ble_scan(ctx, args).await,
+        },
         #[cfg(feature = "evasion")]
         Some(Commands::Evasion(args)) => handle_evasion(ctx, args).await,
         #[cfg(feature = "postex")]

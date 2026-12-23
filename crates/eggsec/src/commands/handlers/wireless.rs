@@ -10,6 +10,9 @@ pub async fn handle_wireless(ctx: &CommandContext, args: crate::cli::WirelessArg
         Some(crate::cli::WirelessSubcommand::Scan(scan_args)) => {
             handle_scan(ctx, args.interface, scan_args).await
         }
+        Some(crate::cli::WirelessSubcommand::Inventory(inv)) => {
+            super::wireless_inventory::handle_wireless_inventory(ctx, inv.json, inv.output).await
+        }
         None => handle_scan(ctx, args.interface, crate::cli::WirelessScanArgs::default()).await,
         #[cfg(not(feature = "wireless-advanced"))]
         Some(crate::cli::WirelessSubcommand::Deauth(_)) => {

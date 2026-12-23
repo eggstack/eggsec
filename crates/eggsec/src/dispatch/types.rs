@@ -146,6 +146,12 @@ pub enum TaskResult {
     Wireless(crate::wireless::WirelessScanResult),
     #[cfg(feature = "wireless-advanced")]
     WirelessActive(crate::wireless::active::ActiveWirelessAttackResult),
+    #[cfg(feature = "wireless")]
+    WirelessInventory(crate::wireless::WirelessInventoryResult),
+    #[cfg(feature = "wireless")]
+    LanDiscover(crate::wireless::LanDiscoverResult),
+    #[cfg(feature = "wireless")]
+    BleScan(crate::wireless::BleScanResult),
     Auth(crate::auth::AuthTestReport),
     #[cfg(feature = "db-pentest")]
     DbPentest(crate::db_pentest::DbPentestReport),

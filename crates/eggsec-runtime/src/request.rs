@@ -89,6 +89,9 @@ pub enum TaskKind {
     Vuln(VulnParams),
     Wireless(WirelessParams),
     WirelessActive(WirelessActiveParams),
+    WirelessInventory(WirelessInventoryParams),
+    LanDiscover(LanDiscoverParams),
+    BleScan(BleScanParams),
     DbPentest(DbPentestParams),
     Intercept(InterceptParams),
     C2(C2Params),
@@ -420,6 +423,28 @@ pub struct WirelessParams {
     pub duration_secs: Option<u32>,
 }
 
+/// Local Wi-Fi adapter inventory (no RF scan).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WirelessInventoryParams {}
+
+/// LAN neighbor / ARP table inventory.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LanDiscoverParams {
+    #[serde(default)]
+    pub interface: Option<String>,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// Passive BLE discovery parameters.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BleScanParams {
+    #[serde(default)]
+    pub duration_secs: Option<u32>,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
 /// Default attack mode for an unconfigured active wireless request.
 fn default_wireless_attack_type() -> String {
     "deauth".to_string()
@@ -553,6 +578,9 @@ impl TaskKind {
             TaskKind::Vuln(_) => "vuln",
             TaskKind::Wireless(_) => "wireless",
             TaskKind::WirelessActive(_) => "wireless-active",
+            TaskKind::WirelessInventory(_) => "wireless-inventory",
+            TaskKind::LanDiscover(_) => "lan-discover",
+            TaskKind::BleScan(_) => "ble-scan",
             TaskKind::DbPentest(_) => "db-pentest",
             TaskKind::Intercept(_) => "intercept",
             TaskKind::C2(_) => "c2",
@@ -613,6 +641,9 @@ impl TaskKind {
             TaskKind::Vuln(_) => "vuln",
             TaskKind::Wireless(_) => "wireless",
             TaskKind::WirelessActive(_) => "wireless",
+            TaskKind::WirelessInventory(_) => "wireless-inventory",
+            TaskKind::LanDiscover(_) => "lan-discover",
+            TaskKind::BleScan(_) => "ble-scan",
             TaskKind::DbPentest(_) => "db-pentest",
             TaskKind::Intercept(_) => "proxy-intercept",
             TaskKind::C2(_) => "c2",
@@ -659,6 +690,9 @@ impl TaskKind {
             TaskKind::Vuln(p) => Some(p.target.clone()),
             TaskKind::Wireless(_) => None,
             TaskKind::WirelessActive(_) => None,
+            TaskKind::WirelessInventory(_) => None,
+            TaskKind::LanDiscover(_) => None,
+            TaskKind::BleScan(_) => None,
             TaskKind::DbPentest(p) => Some(p.target.clone()),
             TaskKind::Intercept(p) => p.target.clone(),
             TaskKind::C2(p) => p.target.clone(),

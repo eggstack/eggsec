@@ -19,6 +19,9 @@ tests and the `active/` submodule for advanced primitives)
 
 ## Key Types
 
+- `WirelessInventoryResult` / `WirelessAdapter` - Local adapter inventory (Linux `iw`, macOS `networksetup`)
+- `LanDiscoverResult` / `LanDevice` - ARP/neighbor table inventory
+- `BleScanResult` / `BleDevice` - Passive BLE discovery
 - `WirelessNetwork` - Discovered network entry
 - `SecurityType` - Encryption classification (`as_str()` for display)
 - `WirelessScanResult` - Aggregated scan output
@@ -28,6 +31,8 @@ tests and the `active/` submodule for advanced primitives)
 
 ## CLI Integration
 
+- Commands (feature-gated): `eggsec wireless …`, `eggsec lan discover`, `eggsec ble scan`
+- Operations: `wireless`, `wireless-inventory`, `lan-discover`, `ble-scan` (MCP when built with `wireless`)
 - Command: `eggsec wireless <args>` (feature-gated)
 - Handler: `commands/handlers/wireless.rs`
 - CLI args: `cli/wireless.rs`

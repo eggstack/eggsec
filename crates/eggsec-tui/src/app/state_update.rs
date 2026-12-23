@@ -542,6 +542,21 @@ impl super::App {
                 self.tabs.wireless.set_results(r);
                 None
             }
+            #[cfg(feature = "wireless")]
+            TaskResult::LanDiscover(r) => {
+                self.tabs.wireless.set_lan_results(r);
+                None
+            }
+            #[cfg(feature = "wireless")]
+            TaskResult::WirelessInventory(r) => {
+                self.tabs.wireless.set_inventory_results(r);
+                None
+            }
+            #[cfg(feature = "wireless")]
+            TaskResult::BleScan(r) => {
+                self.tabs.wireless.set_ble_results(r);
+                None
+            }
             #[cfg(all(feature = "wireless", feature = "wireless-advanced"))]
             TaskResult::WirelessActive(r) => {
                 self.tabs.wireless.set_active_results(r);

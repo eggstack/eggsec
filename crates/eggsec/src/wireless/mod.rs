@@ -8,7 +8,17 @@
 
 #[cfg(feature = "wireless-advanced")]
 pub mod active;
+pub mod ble;
 pub mod fixture;
+pub mod inventory;
+pub mod lan;
+pub mod scan_backend;
+
+pub use ble::{scan_ble_devices, BleDevice, BleScanOptions, BleScanResult};
+pub use inventory::{
+    collect_wireless_inventory, parse_airport_scan, WirelessAdapter, WirelessInventoryResult,
+};
+pub use lan::{discover_lan_devices, LanDevice, LanDiscoverOptions, LanDiscoverResult};
 
 use crate::error::{EggsecError, Result};
 use crate::types::Severity;
@@ -87,8 +97,6 @@ impl WirelessScanner {
 
     #[cfg(feature = "wireless")]
     pub async fn scan(&self, duration_secs: u64) -> Result<WirelessScanResult> {
-        use tokio::process::Command;
-
         let interface = self
             .interface
             .as_ref()
@@ -96,45 +104,15 @@ impl WirelessScanner {
 
         let start = std::time::Instant::now();
 
-        let output = Command::new("iwlist")
-            .args([interface, "scan"])
-            .output()
-            .await
-            .map_err(|e| {
-                let msg = if e.to_string().contains("not found")
-                    || e.to_string().contains("No such file")
-                {
-                    "iwlist command not found (install wireless-tools package and ensure in PATH)"
-                        .to_string()
-                } else {
-                    format!("iwlist scan failed: {}", e)
-                };
-                EggsecError::Network(msg)
-            })?;
-
+        let stdout = scan_backend::fetch_wifi_scan_output(interface).await?;
         let elapsed_secs = start.elapsed().as_secs();
 
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            let stderr_l = stderr.to_lowercase();
-            let msg = if stderr_l.contains("operation not permitted")
-                || stderr_l.contains("permission denied")
-                || stderr_l.contains("not permitted")
-            {
-                "iwlist scan failed: Operation not permitted. run as root or grant CAP_NET_ADMIN (setcap cap_net_admin+ep /sbin/iwlist or use sudo)".to_string()
-            } else if stderr.trim().is_empty() {
-                format!(
-                    "iwlist scan failed with exit code {}",
-                    output.status.code().unwrap_or(-1)
-                )
-            } else {
-                format!("iwlist scan failed: {}", stderr.trim())
-            };
-            return Err(EggsecError::Network(msg));
-        }
-
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let mut networks = self.parse_scan_output(&stdout);
+        let mut networks = match scan_backend::wifi_scan_backend() {
+            Some(scan_backend::WifiScanBackend::MacOsAirport) => {
+                inventory::parse_airport_scan(&stdout)
+            }
+            _ => self.parse_scan_output(&stdout),
+        };
         let scan_time = chrono::Utc::now().to_rfc3339();
         for network in &mut networks {
             network.last_seen = scan_time.clone();
