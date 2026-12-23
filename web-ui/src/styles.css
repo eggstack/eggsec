@@ -115,8 +115,21 @@ textarea {
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--bg);
+  background-color: var(--bg);
   color: var(--text);
   margin-bottom: 0.75rem;
+  color-scheme: dark;
+}
+
+/* WebKitGTK (Tauri webview) paints native selects with a light menulist unless
+   color-scheme and option colors are set explicitly. */
+select {
+  -webkit-appearance: menulist;
+}
+
+select option {
+  background-color: var(--panel);
+  color: var(--text);
 }
 
 .row {

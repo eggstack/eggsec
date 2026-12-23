@@ -485,12 +485,15 @@ function OperationView(props: {
               ) : field.type === "select" ? (
                 <select
                   id={field.key}
-                  value={String(formValues[field.key] ?? "")}
+                  value={String(
+                    formValues[field.key] ??
+                      field.options?.[0]?.value ??
+                      "",
+                  )}
                   onChange={(e) =>
                     setFormValues({ ...formValues, [field.key]: e.target.value })
                   }
                 >
-                  <option value="">—</option>
                   {field.options?.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
