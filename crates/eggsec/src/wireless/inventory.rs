@@ -240,6 +240,221 @@ pub fn parse_airport_scan(output: &str) -> Vec<super::WirelessNetwork> {
     networks
 }
 
+/// Parse macOS `system_profiler SPAirPortDataType` (Current + Other Local Wi‑Fi Networks).
+pub fn parse_system_profiler_wifi_scan(
+    output: &str,
+    interface: &str,
+) -> Vec<super::WirelessNetwork> {
+    let Some(section) = extract_system_profiler_interface_section(output, interface) else {
+        return Vec::new();
+    };
+
+    let mut networks = Vec::new();
+    let mut section_kind: Option<SystemProfilerWifiSection> = None;
+    let mut current: Option<SystemProfilerNetworkFields> = None;
+
+    let flush = |section_kind: &Option<SystemProfilerWifiSection>,
+                 current: &mut Option<SystemProfilerNetworkFields>,
+                 networks: &mut Vec<super::WirelessNetwork>| {
+        if let (Some(kind), Some(fields)) = (section_kind, current.take()) {
+            if let Some(net) = fields.into_wireless_network(*kind) {
+                networks.push(net);
+            }
+        }
+    };
+
+    for line in section.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed == "Current Network Information:" {
+            flush(&section_kind, &mut current, &mut networks);
+            section_kind = Some(SystemProfilerWifiSection::Current);
+            continue;
+        }
+        if trimmed == "Other Local Wi-Fi Networks:" {
+            flush(&section_kind, &mut current, &mut networks);
+            section_kind = Some(SystemProfilerWifiSection::Other);
+            continue;
+        }
+        if section_kind.is_none() {
+            continue;
+        }
+        if let Some((key, value)) = split_profiler_key_value(trimmed) {
+            if system_profiler_network_property_key(key) {
+                if let Some(fields) = current.as_mut() {
+                    fields.apply_property(key, value);
+                }
+            }
+            continue;
+        }
+        if trimmed.ends_with(':') {
+            let name = trimmed.trim_end_matches(':').trim();
+            if name.is_empty() || system_profiler_network_property_key(name) {
+                continue;
+            }
+            flush(&section_kind, &mut current, &mut networks);
+            current = Some(SystemProfilerNetworkFields::new(name));
+        }
+    }
+    flush(&section_kind, &mut current, &mut networks);
+    networks
+}
+
+#[derive(Clone, Copy)]
+enum SystemProfilerWifiSection {
+    Current,
+    Other,
+}
+
+struct SystemProfilerNetworkFields {
+    ssid: String,
+    bssid: Option<String>,
+    channel: u8,
+    security_raw: String,
+    signal_strength: i32,
+}
+
+impl SystemProfilerNetworkFields {
+    fn new(ssid: impl Into<String>) -> Self {
+        Self {
+            ssid: ssid.into(),
+            bssid: None,
+            channel: 0,
+            security_raw: String::new(),
+            signal_strength: -100,
+        }
+    }
+
+    fn apply_property(&mut self, key: &str, value: &str) {
+        match key {
+            "BSSID" => self.bssid = Some(value.to_string()),
+            "Channel" => self.channel = parse_profiler_channel(value),
+            "Security" => self.security_raw = value.to_string(),
+            "Signal / Noise" => self.signal_strength = parse_profiler_signal(value),
+            _ => {}
+        }
+    }
+
+    fn into_wireless_network(
+        self,
+        _section: SystemProfilerWifiSection,
+    ) -> Option<super::WirelessNetwork> {
+        let is_redacted = self.ssid.eq_ignore_ascii_case("<redacted>");
+        let is_hidden = self.ssid.eq_ignore_ascii_case("<hidden>");
+        if self.ssid.is_empty() {
+            return None;
+        }
+        let bssid = self
+            .bssid
+            .filter(|m| m.contains(':'))
+            .unwrap_or_else(|| synthetic_bssid_for_ssid(&self.ssid, self.channel));
+        let security_type = map_airport_security(&self.security_raw);
+        let security_upper = self.security_raw.to_uppercase();
+        Some(super::WirelessNetwork {
+            ssid: if is_redacted {
+                "<redacted>".to_string()
+            } else {
+                self.ssid
+            },
+            bssid,
+            channel: self.channel,
+            security_type,
+            signal_strength: self.signal_strength,
+            last_seen: String::new(),
+            wps_enabled: false,
+            is_hidden,
+            transition_mode: security_upper.contains("WPA3") && security_upper.contains("WPA2"),
+        })
+    }
+}
+
+fn split_profiler_key_value(line: &str) -> Option<(&str, &str)> {
+    let (key, value) = line.split_once(':')?;
+    let key = key.trim();
+    let value = value.trim();
+    if key.is_empty() || value.is_empty() {
+        return None;
+    }
+    Some((key, value))
+}
+
+fn system_profiler_network_property_key(key: &str) -> bool {
+    matches!(
+        key,
+        "PHY Mode"
+            | "Channel"
+            | "BSSID"
+            | "Country Code"
+            | "Network Type"
+            | "Security"
+            | "Signal / Noise"
+            | "Transmit Rate"
+            | "MCS Index"
+    )
+}
+
+fn parse_profiler_channel(raw: &str) -> u8 {
+    raw.split_whitespace()
+        .next()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(0)
+}
+
+fn parse_profiler_signal(raw: &str) -> i32 {
+    raw.split_whitespace()
+        .next()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(-100)
+}
+
+fn synthetic_bssid_for_ssid(ssid: &str, channel: u8) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    ssid.hash(&mut hasher);
+    channel.hash(&mut hasher);
+    let hash = hasher.finish();
+    format!(
+        "02:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
+        (hash >> 40) as u8,
+        (hash >> 32) as u8,
+        (hash >> 24) as u8,
+        (hash >> 16) as u8,
+        (hash >> 8) as u8
+    )
+}
+
+fn extract_system_profiler_interface_section(output: &str, interface: &str) -> Option<String> {
+    let iface_header = format!("{interface}:");
+    let mut in_section = false;
+    let mut base_indent: Option<usize> = None;
+    let mut section_lines: Vec<&str> = Vec::new();
+
+    for line in output.lines() {
+        let trimmed = line.trim();
+        let indent = line.len().saturating_sub(line.trim_start().len());
+        if !in_section {
+            if trimmed == iface_header {
+                in_section = true;
+                base_indent = Some(indent);
+                section_lines.push(line);
+            }
+            continue;
+        }
+        if indent == base_indent.unwrap_or(0) && trimmed.ends_with(':') && trimmed != iface_header {
+            break;
+        }
+        section_lines.push(line);
+    }
+
+    if in_section {
+        Some(section_lines.join("\n"))
+    } else {
+        None
+    }
+}
+
 fn map_airport_security(raw: &str) -> super::SecurityType {
     let u = raw.to_uppercase();
     if u.contains("NONE") || u.contains("OPEN") {
@@ -282,5 +497,45 @@ mod tests {
         let nets = parse_airport_scan(sample);
         assert_eq!(nets.len(), 1);
         assert_eq!(nets[0].ssid, "LabNet");
+    }
+
+    #[test]
+    fn parse_system_profiler_wifi_fixture() {
+        let sample = r#"Wi-Fi:
+  Interfaces:
+    en0:
+      MAC Address: aa:bb:cc:dd:ee:ff
+      Current Network Information:
+        HomeNet:
+          PHY Mode: 802.11ac
+          Channel: 48 (5GHz, 80MHz)
+          Security: WPA2 Personal
+          Signal / Noise: -58 dBm / -90 dBm
+      Other Local Wi-Fi Networks:
+        Bravo:
+          PHY Mode: 802.11
+          Channel: 11 (2GHz, 20MHz)
+          Security: WPA2 Personal
+          Signal / Noise: -65 dBm / -91 dBm
+        CafeGuest:
+          PHY Mode: 802.11n
+          BSSID: 11:22:33:44:55:66
+          Channel: 6
+          Security: WPA3 Personal
+          Signal / Noise: -72 dBm / -94 dBm
+    awdl0:
+      Status: Inactive
+"#;
+        let nets = parse_system_profiler_wifi_scan(sample, "en0");
+        assert_eq!(nets.len(), 3);
+        assert_eq!(nets[0].ssid, "HomeNet");
+        assert_eq!(nets[0].channel, 48);
+        assert_eq!(nets[1].ssid, "Bravo");
+        assert_eq!(nets[1].signal_strength, -65);
+        assert_eq!(nets[2].bssid, "11:22:33:44:55:66");
+        assert!(matches!(
+            nets[2].security_type,
+            crate::wireless::SecurityType::WPA3
+        ));
     }
 }

@@ -27,7 +27,7 @@ Runtime requirements:
 - `wireless-tools` package providing `iwlist` (e.g. `sudo apt-get install wireless-tools`)
 - Wireless interface in managed mode and up (e.g. `wlan0`)
 
-**macOS (Wi-Fi scan):** uses the private `airport` helper; Terminal needs Wi-Fi/location privileges as configured by the host.
+**macOS (Wi-Fi scan):** prefers the private `airport` helper when present; otherwise uses `system_profiler SPAirPortDataType` (same stock tool as BLE inventory). Terminal may need Wi-Fi/Location privileges when SSIDs are redacted.
 
 **Linux/macOS inventory (no new attack primitives):**
 - `eggsec wireless inventory` / `wireless-inventory` — `iw dev` or `networksetup -listallhardwareports`

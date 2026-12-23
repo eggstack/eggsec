@@ -673,10 +673,10 @@ fn wireless_matrix() -> DomainPrerequisites {
     );
     let system_profiler = os_scoped_binary_prereq(
         "bin-system-profiler",
-        "system_profiler (macOS BLE scan)",
+        "system_profiler (macOS BLE + Wi‑Fi scan fallback)",
         "system_profiler",
         "macos",
-        "stock macOS; BLE tab passive scan backend",
+        "stock macOS; BLE scan and Wi‑Fi scan when `airport` is absent",
     );
     let airport = macos_airport_prereq();
     let priv_admin = privilege_prereq(
