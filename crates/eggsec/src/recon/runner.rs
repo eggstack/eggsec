@@ -540,6 +540,23 @@ pub async fn run_full_recon_from_request(
     stage: Arc<Mutex<String>>,
     verbose: bool,
 ) -> Result<FullReconResult> {
+    // Isolate the Eggfetch-heavy parallel recon graph in a spawned task so TUI/daemon
+    // dispatch futures stay within the compiler's Send/overflow bounds.
+    let request = request.clone();
+    let config = config.clone();
+    tokio::spawn(async move {
+        run_full_recon_from_request_inner(&request, &config, stage, verbose).await
+    })
+    .await
+    .map_err(|e| crate::error::EggsecError::Internal(format!("recon task join failed: {e}")))?
+}
+
+async fn run_full_recon_from_request_inner(
+    request: &ReconRequest,
+    config: &EggsecConfig,
+    stage: Arc<Mutex<String>>,
+    verbose: bool,
+) -> Result<FullReconResult> {
     let target = &request.target;
     let concurrency = request
         .concurrency
