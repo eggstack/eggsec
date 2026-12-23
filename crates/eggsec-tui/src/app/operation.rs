@@ -393,10 +393,9 @@ impl App {
                 }
                 Some(argv)
             }
-            WirelessSurface::AdapterInventory => Some(vec![
-                "eggsec".to_string(),
-                "wireless-inventory".to_string(),
-            ]),
+            WirelessSurface::AdapterInventory => {
+                Some(vec!["eggsec".to_string(), "wireless-inventory".to_string()])
+            }
         }
     }
 

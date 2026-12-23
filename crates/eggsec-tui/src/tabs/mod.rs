@@ -2,6 +2,8 @@ pub mod core;
 mod macros;
 
 mod auth;
+#[cfg(feature = "wireless")]
+pub mod ble;
 #[cfg(feature = "c2")]
 mod c2;
 mod cluster;
@@ -42,8 +44,6 @@ mod waf_stress;
 pub mod wireless;
 #[cfg(feature = "wireless")]
 pub mod wireless_device;
-#[cfg(feature = "wireless")]
-pub mod ble;
 
 #[cfg(feature = "db-pentest")]
 pub mod db_pentest;
@@ -113,13 +113,13 @@ pub use storage::StorageTab;
 pub use stress::StressTab;
 // `StressType` is the return type of `StressTab::stress_type`, so it has to be
 // nameable from outside the module (e.g. the request builder).
+#[cfg(feature = "wireless")]
+pub use ble::BleTab;
 pub use stress::StressType;
 #[cfg(feature = "vuln-management")]
 pub use vuln::VulnTab;
 pub use waf::WafTab;
 pub use waf_stress::WafStressTab;
-#[cfg(feature = "wireless")]
-pub use ble::BleTab;
 #[cfg(feature = "wireless")]
 pub use wireless::WirelessTab;
 #[cfg(feature = "finding-workflow")]
@@ -309,6 +309,8 @@ impl Tab {
             Tab::Wireless => "  Enter            - Scan wireless networks",
             #[cfg(feature = "wireless")]
             Tab::Ble => "  Enter            - BLE passive scan",
+            #[cfg(not(feature = "wireless"))]
+            Tab::Ble => "  Enter            - BLE (feature not enabled)",
             Tab::Intercept => "  Enter            - Start/stop interactive proxy intercept",
             #[cfg(feature = "db-pentest")]
             Tab::DbPentest => {

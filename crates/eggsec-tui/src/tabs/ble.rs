@@ -3,8 +3,7 @@
 use crate::app::tab_error::TabError;
 use crate::components::{empty_state_paragraph, ProgressGauge, ScrollableText};
 use crate::tabs::wireless_device::{
-    ble_scan_request, packet_filter_for_ble_address, packet_handoff_for_interface,
-    PacketHandoff,
+    ble_scan_request, packet_filter_for_ble_address, packet_handoff_for_interface, PacketHandoff,
 };
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
 use crate::tc;
@@ -76,13 +75,10 @@ impl BleTab {
         if self.device_count == 0 {
             return;
         }
-        let prev = self.selected_device.map(|i| {
-            if i == 0 {
-                self.device_count - 1
-            } else {
-                i - 1
-            }
-        }).unwrap_or(0);
+        let prev = self
+            .selected_device
+            .map(|i| if i == 0 { self.device_count - 1 } else { i - 1 })
+            .unwrap_or(0);
         self.selected_device = Some(prev);
         self.rebuild_results_view();
     }
@@ -122,9 +118,8 @@ impl BleTab {
             result.devices.len(),
             result.platform
         )));
-        self.results_view.add_line(Line::from(
-            "j/k select · Enter rescan · p packet capture",
-        ));
+        self.results_view
+            .add_line(Line::from("j/k select · Enter rescan · p packet capture"));
         for (i, d) in result.devices.iter().enumerate() {
             let name = d.name.as_deref().unwrap_or("<unknown>");
             let selected = self.selected_device == Some(i);
@@ -205,8 +200,7 @@ impl TabRender for BleTab {
                 .style(Style::default().fg(tc!(error)));
             f.render_widget(p, inner);
         } else if !self.results_view.is_empty() {
-            self.results_view
-                .render(f, inner, Some(tc!(success)));
+            self.results_view.render(f, inner, Some(tc!(success)));
         } else {
             let placeholder = empty_state_paragraph(
                 "BLE",

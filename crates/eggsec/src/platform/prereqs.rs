@@ -594,7 +594,10 @@ fn os_scoped_binary_prereq(
         return Prerequisite::unsupported(
             id,
             label,
-            format!("{label} applies on {os_name} only (this host: {})", current_os()),
+            format!(
+                "{label} applies on {os_name} only (this host: {})",
+                current_os()
+            ),
             String::new(),
         );
     }

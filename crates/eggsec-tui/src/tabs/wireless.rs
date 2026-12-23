@@ -2,14 +2,14 @@ use crate::app::tab_error::TabError;
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
 };
-use crate::tabs::{AppState, TabInput, TabRender, TabState};
-use crate::tc;
-#[cfg(feature = "wireless-advanced")]
-use eggsec::wireless::active::ActiveWirelessAttackResult;
 use crate::tabs::wireless_device::{
     packet_filter_for_lan_ip, packet_filter_for_wifi_bssid, packet_handoff_for_interface,
     port_scan_device_request, wireless_scan_request, PacketHandoff,
 };
+use crate::tabs::{AppState, TabInput, TabRender, TabState};
+use crate::tc;
+#[cfg(feature = "wireless-advanced")]
+use eggsec::wireless::active::ActiveWirelessAttackResult;
 use eggsec::wireless::{LanDiscoverResult, WirelessInventoryResult, WirelessScanResult};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
@@ -140,15 +140,17 @@ impl WirelessTab {
     pub fn set_lan_results(&mut self, result: LanDiscoverResult) {
         self.lan_results = Some(result);
         self.state = AppState::Completed;
-        self.device_count = self.lan_results.as_ref().map(|r| r.devices.len()).unwrap_or(0);
+        self.device_count = self
+            .lan_results
+            .as_ref()
+            .map(|r| r.devices.len())
+            .unwrap_or(0);
         if self.selected_device.is_none() && self.device_count > 0 {
             self.selected_device = Some(0);
         }
         self.results_view.clear();
-        self.results_view.add_line(Line::from(format!(
-            "LAN: {} device(s)",
-            self.device_count
-        )));
+        self.results_view
+            .add_line(Line::from(format!("LAN: {} device(s)", self.device_count)));
         self.results_view.add_line(Line::from(
             "j/k select · Enter scan host · p packet capture",
         ));
@@ -157,10 +159,8 @@ impl WirelessTab {
                 let mac = d.mac_address.as_deref().unwrap_or("-");
                 let selected = self.selected_device == Some(i);
                 let prefix = if selected { "> " } else { "  " };
-                self.results_view.add_line(Line::from(format!(
-                    "{prefix}{} {}",
-                    d.ip_address, mac
-                )));
+                self.results_view
+                    .add_line(Line::from(format!("{prefix}{} {}", d.ip_address, mac)));
             }
         }
     }
@@ -177,10 +177,8 @@ impl WirelessTab {
             self.selected_device = Some(0);
         }
         self.results_view.clear();
-        self.results_view.add_line(Line::from(format!(
-            "Adapters: {}",
-            self.device_count
-        )));
+        self.results_view
+            .add_line(Line::from(format!("Adapters: {}", self.device_count)));
         self.results_view.add_line(Line::from(
             "j/k select · Enter Wi‑Fi scan on adapter · p packet capture",
         ));
@@ -217,13 +215,10 @@ impl WirelessTab {
         if self.device_count == 0 {
             return;
         }
-        let prev = self.selected_device.map(|i| {
-            if i == 0 {
-                self.device_count - 1
-            } else {
-                i - 1
-            }
-        }).unwrap_or(0);
+        let prev = self
+            .selected_device
+            .map(|i| if i == 0 { self.device_count - 1 } else { i - 1 })
+            .unwrap_or(0);
         self.selected_device = Some(prev);
         self.refresh_device_list_display();
     }

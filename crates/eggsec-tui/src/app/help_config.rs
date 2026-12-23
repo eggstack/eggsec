@@ -626,8 +626,9 @@ pub fn get_static_help_data() -> StaticHelpData {
         Tab::Ble,
         HelpSection {
             title: "BLE discovery".to_string(),
-            content: "Passive Bluetooth Low Energy device discovery (bluetoothctl / system_profiler)."
-                .to_string(),
+            content:
+                "Passive Bluetooth Low Energy device discovery (bluetoothctl / system_profiler)."
+                    .to_string(),
             commands: vec![
                 HelpCommand {
                     key: "Enter".to_string(),

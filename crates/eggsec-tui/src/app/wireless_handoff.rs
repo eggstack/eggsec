@@ -79,8 +79,7 @@ impl App {
                     handoff.interface, handoff.filter
                 )
             };
-            self.overlay.notification =
-                Some(Notification::new(detail, NotificationSeverity::Info));
+            self.overlay.notification = Some(Notification::new(detail, NotificationSeverity::Info));
             self.needs_redraw = true;
         }
     }
