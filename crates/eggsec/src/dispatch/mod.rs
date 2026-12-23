@@ -54,6 +54,7 @@ pub use canonical_execution::{
 /// `dispatch` (e.g. the `scan-ports` CLI handler) route through the same code
 /// as the TUI, daemon, REST and MCP surfaces instead of a parallel path.
 pub use scanner::run_port_scan;
+pub(crate) use types::send_progress;
 pub use types::{
     GraphQlResults, NseResults, OAuthResults, ReconOptions, TaskResult, TracerouteHopResult,
 };

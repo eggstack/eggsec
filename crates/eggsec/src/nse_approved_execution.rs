@@ -13,7 +13,7 @@ use eggsec_transport_eggfetch::EggfetchTransport;
 
 use crate::config::Scope;
 use crate::dispatch::scope_binding::ScopeExecutionBinding;
-use crate::dispatch::types::TaskResult;
+use crate::dispatch::{send_progress, NseResults, TaskResult};
 use crate::nse::{
     execute_nse_run, NativeDnsProvider, NativeTcpSocketProvider, NativeUdpSocketProvider,
     NseDnsAnswer, NseDnsProvider, NseDnsQuery, NseHostServices, NseHttpProvider, NseIpAddress,
@@ -21,6 +21,13 @@ use crate::nse::{
     NseTcpConnection, NseTcpSocketProvider, NseUdpSocket, NseUdpSocketProvider,
     ResolvedNseExecutionProfile,
 };
+
+fn nse_ip_to_std(addr: NseIpAddress) -> IpAddr {
+    match addr {
+        NseIpAddress::V4(o) => IpAddr::V4(std::net::Ipv4Addr::from(o)),
+        NseIpAddress::V6(o) => IpAddr::V6(std::net::Ipv6Addr::from(o)),
+    }
+}
 use crate::nse_http_provider::NseHttpTransportProvider;
 use crate::policy_bridge::OwnedScopeAuthority;
 use eggsec_runtime::request::NseParams;
@@ -42,11 +49,7 @@ impl ScopedNseDnsProvider {
 impl NseDnsProvider for ScopedNseDnsProvider {
     fn lookup(&self, query: &NseDnsQuery) -> Result<NseDnsAnswer, NseProviderError> {
         let answer = self.inner.lookup(query)?;
-        let candidates: Vec<IpAddr> = answer
-            .addresses()
-            .into_iter()
-            .map(|ip| ip.to_std())
-            .collect();
+        let candidates: Vec<IpAddr> = answer.addresses().into_iter().map(nse_ip_to_std).collect();
         if !candidates.is_empty() {
             self.authority
                 .authorize_resolved(&query.name, &candidates)
@@ -105,7 +108,11 @@ impl NseTcpSocketProvider for ScopedNseTcpProvider {
         timeout: std::time::Duration,
     ) -> Result<Box<dyn NseTcpConnection>, NseProviderError> {
         self.authority
-            .authorize_socket(&endpoint.hostname, endpoint.address.to_std(), endpoint.port)
+            .authorize_socket(
+                &endpoint.hostname,
+                nse_ip_to_std(endpoint.address),
+                endpoint.port,
+            )
             .map_err(|e| NseProviderError::new("tcp", format!("{e}")))?;
         let conn = self.inner.connect(endpoint, timeout)?;
         Ok(Box::new(ScopedTcpConnection { inner: conn }))
@@ -161,7 +168,11 @@ impl NseUdpSocketProvider for ScopedNseUdpProvider {
         timeout: std::time::Duration,
     ) -> Result<Box<dyn NseUdpSocket>, NseProviderError> {
         self.authority
-            .authorize_socket(&endpoint.hostname, endpoint.address.to_std(), endpoint.port)
+            .authorize_socket(
+                &endpoint.hostname,
+                nse_ip_to_std(endpoint.address),
+                endpoint.port,
+            )
             .map_err(|e| NseProviderError::new("udp", format!("{e}")))?;
         let sock = self.inner.connect(endpoint, timeout)?;
         Ok(Box::new(ScopedUdpSocket { inner: sock }))
@@ -227,9 +238,10 @@ pub(crate) fn nse_profile_for_strict_binding(
             Ok(resolved)
         }
         ExecutionProfile::CiStrict => Ok(ResolvedNseExecutionProfile::ci_safe()),
-        ExecutionProfile::ManualGuarded => {
-            Ok(ResolvedNseExecutionProfile::manual_strict(target, &[]))
-        }
+        ExecutionProfile::ManualGuarded => Ok(ResolvedNseExecutionProfile::manual_strict(
+            Some(target),
+            &[],
+        )),
         ExecutionProfile::ManualPermissive => {
             Err("ManualPermissive cannot be selected for strict approved NSE execution".into())
         }
@@ -251,7 +263,7 @@ pub async fn run_nse_approved_execution(
         return Err("nse target and script must not be empty".into());
     }
 
-    crate::dispatch::types::send_progress(&progress_tx, 0, 100).await;
+    send_progress(&progress_tx, 0, 100).await;
 
     let profile = nse_profile_for_strict_binding(binding, &params.target)?;
     let services = compose_scoped_nse_host_services(binding)?;
@@ -277,9 +289,9 @@ pub async fn run_nse_approved_execution(
     .await
     .map_err(|e| format!("NSE task join failed: {e}"))??;
 
-    crate::dispatch::types::send_progress(&progress_tx, 100, 100).await;
+    send_progress(&progress_tx, 100, 100).await;
 
-    Ok(TaskResult::Nse(crate::dispatch::types::NseResults {
+    Ok(TaskResult::Nse(NseResults {
         target: params.target,
         script: params.script,
         output,

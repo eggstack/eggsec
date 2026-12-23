@@ -58,6 +58,7 @@ default = [
     "pdf",
     "mobile",
     "daemon-client",
+    "nse",
 ]
 tui = ["dep:eggsec-tui"]
 daemon-client = ["dep:eggsec-daemon", "dep:eggsec-daemon-protocol", "dep:tokio-util", "eggsec/daemon-client"]
