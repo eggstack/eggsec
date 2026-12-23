@@ -385,11 +385,11 @@ impl CanonicalOperationRequest {
             Self::LanExposedServices(p) => p
                 .subnet
                 .clone()
-                .or_else(|| Some("local /24 (route-inferred)".to_string())),
+                .or_else(|| Some("local-subnet".to_string())),
             Self::LanScan(p) => p
                 .subnet
                 .clone()
-                .or_else(|| Some("local /24 (route-inferred)".to_string())),
+                .or_else(|| Some("local-subnet".to_string())),
             Self::BleScan(_) => None,
             Self::Intercept(p) => p.target.clone(),
             Self::C2(p) => p.target.clone(),

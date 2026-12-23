@@ -4,6 +4,13 @@ export interface ProgressSummary {
   eventCount: number;
 }
 
+/** User-facing dispatch target labels (enforcement still uses `local-subnet`). */
+export function formatProgressMessage(raw: string): string {
+  return raw
+    .replaceAll("(target: local-subnet)", "(target: local /24, route-inferred)")
+    .replaceAll("target: local-subnet", "target: local /24, route-inferred");
+}
+
 function parseEventLine(line: string): Record<string, unknown> | null {
   try {
     const ev = JSON.parse(line) as Record<string, unknown>;
@@ -31,7 +38,7 @@ export function summarizeProgressLines(lines: string[]): ProgressSummary {
     const prog = ev.progress as Record<string, unknown> | undefined;
     if (prog && typeof prog.completed === "number") completed = prog.completed;
     if (prog && typeof prog.total === "number") total = prog.total;
-    if (typeof ev.message === "string") message = ev.message;
+    if (typeof ev.message === "string") message = formatProgressMessage(ev.message);
   }
 
   if (latestType === "TaskCancelled") {
@@ -54,7 +61,18 @@ export function summarizeProgressLines(lines: string[]): ProgressSummary {
     };
   }
   if (latestType === "TaskProgress") {
-    return { headline: "Task in progress…", eventCount: lines.length };
+    return {
+      headline: "Task in progress…",
+      detail: message,
+      eventCount: lines.length,
+    };
+  }
+  if (message) {
+    return {
+      headline: latestType === "TaskLog" ? "Runtime log" : `${lines.length} event(s)`,
+      detail: message,
+      eventCount: lines.length,
+    };
   }
 
   return {

@@ -28,6 +28,7 @@ pub use lan::{
 pub use lan_enrichment::LanDiscoverDepth;
 pub use lan_exposed_services::{
     run_lan_exposed_services, LanExposedServicesOptions, LanExposedServicesResult,
+    EXPOSED_SERVICE_PORTS,
 };
 pub use lan_hygiene::{
     run_dhcp_rogue_check, run_dns_trust_check, DhcpRogueCheckResult, DnsTrustCheckResult,

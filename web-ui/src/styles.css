@@ -523,6 +523,40 @@ select option {
   border: 1px dashed color-mix(in srgb, var(--border) 60%, transparent);
 }
 
+.port-sweep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.port-sweep-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  background: color-mix(in srgb, var(--panel) 90%, var(--bg));
+}
+
+.port-sweep-glyph {
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.port-sweep-port {
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+
+.port-sweep-state {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 .proto-bars {
   list-style: none;
   margin: 0;

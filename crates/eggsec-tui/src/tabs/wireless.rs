@@ -1,6 +1,6 @@
 use crate::app::tab_error::TabError;
 use crate::components::visual::{
-    aggregate_wifi_channels, port_map_lines, wifi_channel_spectrum_lines, PortMapEntry,
+    aggregate_wifi_channels, port_sweep_grid_lines, wifi_channel_spectrum_lines,
 };
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
@@ -11,12 +11,11 @@ use crate::tabs::wireless_device::{
 };
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
 use crate::tc;
-use eggsec::scanner::ports::PortStatus;
 #[cfg(feature = "wireless-advanced")]
 use eggsec::wireless::active::ActiveWirelessAttackResult;
 use eggsec::wireless::{
     DhcpRogueCheckResult, DnsTrustCheckResult, LanDiscoverResult, LanExposedServicesResult,
-    LanScanResult, WirelessInventoryResult, WirelessScanResult,
+    LanScanResult, WirelessInventoryResult, WirelessScanResult, EXPOSED_SERVICE_PORTS,
 };
 use eggsec_runtime::request::LanDiscoverDepth;
 use ratatui::{
@@ -1160,7 +1159,7 @@ impl TabRender for WirelessTab {
                 && self
                     .lan_scan_results
                     .as_ref()
-                    .is_some_and(|r| r.hosts.iter().any(|h| !h.open_ports.is_empty()));
+                    .is_some_and(|r| !r.hosts.is_empty());
             if show_spectrum {
                 let chunks = Layout::default()
                     .direction(Direction::Vertical)
@@ -1187,21 +1186,33 @@ impl TabRender for WirelessTab {
             } else if show_lan_port_map {
                 let chunks = Layout::default()
                     .direction(Direction::Vertical)
-                    .constraints([Constraint::Length(8), Constraint::Min(0)])
+                    .constraints([Constraint::Length(11), Constraint::Min(0)])
                     .split(results_area);
                 let chart_area = chunks.first().copied().unwrap_or(results_area);
                 let list_area = chunks.get(1).copied().unwrap_or(results_area);
                 if let Some(ref scan) = self.lan_scan_results {
-                    let mut entries: Vec<PortMapEntry> = Vec::new();
-                    for h in &scan.hosts {
-                        for p in &h.open_ports {
-                            entries.push(PortMapEntry {
-                                port: p.port,
-                                status: PortStatus::Open,
-                            });
-                        }
-                    }
-                    let lines = port_map_lines(&entries, chart_area.width);
+                    let open_ports: std::collections::HashSet<u16> =
+                        if let Some(idx) = self.selected_device {
+                            scan.hosts
+                                .get(idx)
+                                .map(|h| h.open_ports.iter().map(|p| p.port).collect())
+                                .unwrap_or_default()
+                        } else {
+                            scan.hosts
+                                .iter()
+                                .flat_map(|h| h.open_ports.iter().map(|p| p.port))
+                                .collect()
+                        };
+                    let subtitle = if let Some(idx) = self.selected_device {
+                        scan.hosts
+                            .get(idx)
+                            .map(|h| format!("Host {} (selected)", h.ip_address))
+                            .unwrap_or_else(|| "All live hosts (any open)".to_string())
+                    } else {
+                        "All live hosts (any open)".to_string()
+                    };
+                    let lines =
+                        port_sweep_grid_lines(EXPOSED_SERVICE_PORTS, &open_ports, &subtitle);
                     let chart = Paragraph::new(lines).block(
                         Block::default()
                             .borders(Borders::BOTTOM)

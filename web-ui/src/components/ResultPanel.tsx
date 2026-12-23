@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CollapsibleJson } from "./CollapsibleJson";
 import { PortRangeMap } from "./visual/PortRangeMap";
+import { PortSweepGrid } from "./visual/PortSweepGrid";
 import { ProtocolBars } from "./visual/ProtocolBars";
 import { RssiBars } from "./visual/RssiBars";
 import { WifiChannelSpectrum } from "./visual/WifiChannelSpectrum";
@@ -152,11 +153,8 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
           product?: string | null;
         }>;
       }>) ?? [];
-    const mapRows = hosts.flatMap((h) =>
-      (h.open_ports ?? []).map((p) => ({
-        port: Number(p.port),
-        status: "open",
-      })),
+    const openPorts = hosts.flatMap((h) =>
+      (h.open_ports ?? []).map((p) => Number(p.port)).filter((n) => !Number.isNaN(n)),
     );
     const serviceCounts: Record<string, number> = {};
     for (const h of hosts) {
@@ -168,7 +166,10 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
     return (
       <div>
         <p>{env.summary}</p>
-        <PortRangeMap ports={mapRows.filter((r) => !Number.isNaN(r.port))} />
+        <PortSweepGrid
+          openPorts={openPorts}
+          caption={`Subnet: ${String(env.payload.subnet ?? "—")} · ${String(env.payload.hosts_alive ?? "—")} live host(s)`}
+        />
         {Object.keys(serviceCounts).length > 0 ? (
           <ProtocolBars protocols={serviceCounts} />
         ) : null}
