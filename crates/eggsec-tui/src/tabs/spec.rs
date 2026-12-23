@@ -719,6 +719,24 @@ pub static TAB_SPECS: &[TabSpec] = &[
         supports_help: true,
         has_settings: true,
     },
+    TabSpec {
+        tab: Tab::Ble,
+        stable_id: "ble",
+        title: "BLE",
+        cli_command: "eggsec ble scan",
+        description: "Bluetooth Low Energy passive device discovery",
+        help_text: "BLE - Passive Bluetooth Low Energy discovery.",
+        category: TabCategory::Assessment,
+        risk_group: TabRiskGroup::Passive,
+        feature: Some("wireless"),
+        breadcrumb_label: "BLE",
+        operation: Some("ble-scan"),
+        direct_launch: true,
+        supports_run: true,
+        supports_export: false,
+        supports_help: true,
+        has_settings: false,
+    },
 ];
 
 pub fn tab_specs() -> &'static [TabSpec] {
@@ -799,8 +817,8 @@ impl TabSpec {
                 "wireless-deauth",
                 "wireless-inventory",
                 "lan-discover",
-                "ble-scan",
             ],
+            Tab::Ble => &["ble", "ble-scan"],
             Tab::Auth => &["auth", "auth-test"],
             Tab::DbPentest => &["db-pentest", "db_pentest", "db"],
             Tab::Intercept => &["intercept", "proxy-intercept", "proxy-intercept-start"],
@@ -843,6 +861,7 @@ impl TabSpec {
             Tab::Workflow => "workflow",
             Tab::Vuln => "vuln",
             Tab::Wireless => "wireless",
+            Tab::Ble => "ble",
             Tab::Auth => "auth-test",
             Tab::DbPentest => "db-pentest",
             Tab::Intercept => "intercept",
@@ -1069,6 +1088,10 @@ pub fn visible_tab_specs() -> Vec<&'static TabSpec> {
             {
                 spec_for(Tab::Wireless).unwrap()
             },
+            #[cfg(feature = "wireless")]
+            {
+                spec_for(Tab::Ble).unwrap()
+            },
             #[cfg(feature = "db-pentest")]
             {
                 spec_for(Tab::DbPentest).unwrap()
@@ -1146,7 +1169,7 @@ mod tests {
 
     #[test]
     fn test_tab_spec_count_matches_all_tab_variants() {
-        let all_variants: Vec<Tab> = (0..=32).filter_map(|i| Tab::from_discriminant(i)).collect();
+        let all_variants: Vec<Tab> = (0..=33).filter_map(|i| Tab::from_discriminant(i)).collect();
         assert_eq!(tab_specs().len(), all_variants.len());
     }
 
@@ -1190,13 +1213,13 @@ mod tests {
 
     // ─── Work item 5: Feature-gated tab visibility tests ───────────────
 
-    /// tab_specs() always returns all 33 specs regardless of compiled features.
+    /// tab_specs() always returns all specs regardless of compiled features.
     #[test]
     fn test_tab_specs_returns_all_33() {
         assert_eq!(
             tab_specs().len(),
-            33,
-            "tab_specs() should return all 33 tab specs"
+            34,
+            "tab_specs() should return all tab specs"
         );
     }
 

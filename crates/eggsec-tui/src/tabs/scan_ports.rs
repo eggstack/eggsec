@@ -20,6 +20,13 @@ pub struct ScanPortsTab {
     pub focus_area: StandardFocusArea,
 }
 
+fn is_common_iot_port(port: u16) -> bool {
+    matches!(
+        port,
+        23 | 80 | 443 | 1883 | 5683 | 1900 | 554 | 8554 | 502 | 47808 | 8883 | 8080 | 8443
+    )
+}
+
 impl ScanPortsTab {
     pub fn new() -> Self {
         let inputs = InputGroup::new()
@@ -149,6 +156,12 @@ impl ScanPortsTab {
         }
 
         self.core.results_view.add_line(Line::from(""));
+        self.core
+            .results_view
+            .add_line(Line::from(vec![Span::styled(
+                "Device map (nmap/amap-style)",
+                Style::default().fg(tc!(accent)),
+            )]));
         self.core.results_view.add_line(Line::from(vec![
             Span::styled(format!("{:<11}", "PORT"), Style::default().fg(tc!(accent))),
             Span::styled(
@@ -156,9 +169,10 @@ impl ScanPortsTab {
                 Style::default().fg(tc!(accent)),
             ),
             Span::styled(
-                format!("{:<15}", "SERVICE"),
+                format!("{:<18}", "PROTOCOL"),
                 Style::default().fg(tc!(accent)),
             ),
+            Span::styled("NOTES", Style::default().fg(tc!(accent))),
         ]));
 
         for p in &results.open_ports {
@@ -172,10 +186,23 @@ impl ScanPortsTab {
                 }
             };
             let label = format!("{}/{}", p.port, p.protocol);
+            let catalog = eggsec::scanner::service_data::get_service_name(p.port);
             let service = if p.service.is_empty() {
-                "-"
+                catalog
             } else {
                 p.service.as_str()
+            };
+            let mut notes = Vec::new();
+            if is_common_iot_port(p.port) {
+                notes.push("IoT");
+            }
+            if p.status == PortStatus::Open && service != "-" {
+                notes.push("proto");
+            }
+            let notes_txt = if notes.is_empty() {
+                "-".to_string()
+            } else {
+                notes.join(",")
             };
             self.core.results_view.add_line(Line::from(vec![
                 Span::styled(
@@ -186,7 +213,8 @@ impl ScanPortsTab {
                     format!("{:<15}", p.status),
                     Style::default().fg(status_color).add_modifier(modifier),
                 ),
-                Span::raw(format!("{:<15}", service)),
+                Span::raw(format!("{:<18}", service)),
+                Span::styled(notes_txt, Style::default().fg(tc!(warning))),
             ]));
         }
 
@@ -224,7 +252,12 @@ impl ScanPortsTab {
                     let target_validation = target_field.validate_ip();
                     target_field.value = old_target;
 
-                    if !target_validation.valid && !t.contains('.') && !t.contains(':') {
+                    let fixture_target = eggsec::scanner::ports::is_fixture_target(&t);
+                    if !fixture_target
+                        && !target_validation.valid
+                        && !t.contains('.')
+                        && !t.contains(':')
+                    {
                         self.core.state = AppState::Error(format!(
                             "Invalid target: {} - {}",
                             t, target_validation.message
@@ -271,8 +304,12 @@ impl ScanPortsTab {
 
     fn update_field_validation(&mut self) {
         if let Some(ref mut target_field) = self.core.inputs.fields.get_mut(0) {
-            let validation = if target_field.value.contains('.') || target_field.value.contains(':')
-            {
+            let validation = if eggsec::scanner::ports::is_fixture_target(&target_field.value) {
+                ValidationResult {
+                    valid: true,
+                    message: String::new(),
+                }
+            } else if target_field.value.contains('.') || target_field.value.contains(':') {
                 target_field.validate_ip()
             } else {
                 ValidationResult {

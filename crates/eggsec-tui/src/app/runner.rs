@@ -59,7 +59,7 @@ fn tab_for_task_kind(kind: &TaskKind) -> Tab {
         TaskKind::WirelessActive(_) => Tab::Wireless,
         TaskKind::WirelessInventory(_) => Tab::Wireless,
         TaskKind::LanDiscover(_) => Tab::Wireless,
-        TaskKind::BleScan(_) => Tab::Wireless,
+        TaskKind::BleScan(_) => Tab::Ble,
         TaskKind::DbPentest(_) => Tab::DbPentest,
         TaskKind::Intercept(_) => Tab::Intercept,
         TaskKind::C2(_) => Tab::C2,

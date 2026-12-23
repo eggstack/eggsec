@@ -165,4 +165,11 @@ pub enum UiAction {
 
     // Enforcement posture toggle
     ToggleEnforcementPosture,
+
+    /// Jump to Packet capture with interface/filter prefilled from Wireless/BLE selection.
+    OpenPacketCaptureHandoff,
+
+    /// Dispatch an existing scan against the Wireless LAN selection.
+    #[cfg(feature = "wireless")]
+    DispatchDeviceScan(crate::tabs::wireless_device::DeviceScanKind),
 }

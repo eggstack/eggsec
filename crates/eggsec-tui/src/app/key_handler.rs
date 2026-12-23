@@ -270,6 +270,46 @@ impl KeyHandler {
             (KeyModifiers::SHIFT, KeyCode::Char('B')) => vec![UiAction::MoveWordBackward],
             (KeyModifiers::NONE, KeyCode::Char('n')) => vec![UiAction::NextTab],
             (KeyModifiers::NONE, KeyCode::Char('N')) => vec![UiAction::PrevTab],
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('p'))
+                if matches!(app.current_tab, Tab::Wireless | Tab::Ble)
+                    && !app.has_active_task() =>
+            {
+                vec![UiAction::OpenPacketCaptureHandoff]
+            }
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('f'))
+                if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
+                    && !app.has_active_task()
+                    && app.tabs.wireless.focus_area
+                        == crate::tabs::wireless::WirelessFocusArea::Results =>
+            {
+                use crate::tabs::wireless_device::DeviceScanKind;
+                vec![UiAction::DispatchDeviceScan(DeviceScanKind::Fingerprint)]
+            }
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::SHIFT, KeyCode::Char('S'))
+                if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
+                    && !app.has_active_task()
+                    && app.tabs.wireless.focus_area
+                        == crate::tabs::wireless::WirelessFocusArea::Results =>
+            {
+                use crate::tabs::wireless_device::DeviceScanKind;
+                vec![UiAction::DispatchDeviceScan(DeviceScanKind::PortScanFull)]
+            }
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::SHIFT, KeyCode::Char('R'))
+                if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
+                    && !app.has_active_task()
+                    && app.tabs.wireless.focus_area
+                        == crate::tabs::wireless::WirelessFocusArea::Results =>
+            {
+                use crate::tabs::wireless_device::DeviceScanKind;
+                vec![UiAction::DispatchDeviceScan(DeviceScanKind::Recon)]
+            }
             (KeyModifiers::NONE, KeyCode::Char('p')) => vec![UiAction::PrevTab],
             (KeyModifiers::SHIFT, KeyCode::Char('H')) => vec![UiAction::PrevTab],
             (KeyModifiers::SHIFT, KeyCode::Char('L')) => vec![UiAction::NextTab],
@@ -311,6 +351,12 @@ impl KeyHandler {
                 }
             }
             (KeyModifiers::NONE, KeyCode::Char('e')) => vec![UiAction::ExportResults],
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('m'))
+                if app.current_tab == Tab::Wireless && !app.has_active_task() =>
+            {
+                vec![UiAction::InputChar('m')]
+            }
             // Tab jump: 1-9 maps to visible indices 0-8; 0 maps to visible index 9 (10th tab)
             (KeyModifiers::NONE, KeyCode::Char(c @ '1'..='9')) => {
                 let idx = c.to_digit(10).unwrap() as usize - 1;

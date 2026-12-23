@@ -108,6 +108,7 @@ pub mod domain;
 pub mod error;
 pub mod execution_ledger;
 pub mod findings;
+pub mod fixture_gate;
 pub mod fuzzer;
 #[cfg(feature = "advanced-hunting")]
 pub mod hunt;

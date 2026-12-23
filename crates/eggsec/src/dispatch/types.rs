@@ -100,6 +100,9 @@ pub enum TaskResult {
     PacketCapture {
         packets_captured: usize,
         output_file: Option<String>,
+        /// Parsed packets for TUI/JSON consumers (bounded by capture max).
+        #[cfg(any(feature = "packet-inspection", feature = "stress-testing"))]
+        packets: Vec<crate::packet::PacketInfo>,
     },
     PacketTraceroute {
         hops: Vec<TracerouteHopResult>,

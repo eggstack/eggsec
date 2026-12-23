@@ -18,6 +18,13 @@ impl App {
         let tab = self.current_tab;
         let spec = crate::tabs::spec_for(tab).filter(|s| s.operation.is_some())?;
         let target = self.current_tab_target();
+        #[cfg(feature = "wireless")]
+        let op_id = if tab == Tab::Wireless {
+            self.tabs.wireless.canonical_operation_id()
+        } else {
+            spec.operation.unwrap()
+        };
+        #[cfg(not(feature = "wireless"))]
         let op_id = spec.operation.unwrap();
 
         if let Some(metadata) = eggsec::config::metadata_for_tool_id(op_id) {
@@ -132,6 +139,8 @@ impl App {
             Tab::Compliance => self.tabs.compliance.primary_target(),
             #[cfg(feature = "wireless")]
             Tab::Wireless => self.tabs.wireless.primary_target(),
+            #[cfg(feature = "wireless")]
+            Tab::Ble => self.tabs.ble.primary_target(),
             #[cfg(feature = "db-pentest")]
             Tab::DbPentest => self.tabs.db_pentest.primary_target(),
             #[cfg(feature = "web-proxy")]
@@ -162,6 +171,19 @@ impl App {
         if !cmd.starts_with("eggsec ") {
             return None;
         }
+        #[cfg(feature = "wireless")]
+        if tab == Tab::Wireless {
+            return self.wireless_cli_argv();
+        }
+        #[cfg(feature = "wireless")]
+        if tab == Tab::Ble {
+            return Some(vec![
+                "eggsec".to_string(),
+                "ble".to_string(),
+                "scan".to_string(),
+            ]);
+        }
+
         let sub = cmd.strip_prefix("eggsec ").unwrap_or("");
         if sub.is_empty() {
             return None;
@@ -308,6 +330,75 @@ impl App {
         Some(argv)
     }
 
+    #[cfg(feature = "wireless")]
+    fn wireless_cli_argv(&self) -> Option<Vec<String>> {
+        use crate::tabs::wireless::WirelessSurface;
+        #[cfg(feature = "wireless-advanced")]
+        if self.tabs.wireless.active_mode {
+            let mut argv = vec!["eggsec".to_string(), "wireless".to_string()];
+            let iface = self.tabs.wireless.interface();
+            if iface.is_empty() {
+                return None;
+            }
+            argv.push(iface.to_string());
+            argv.push("deauth".to_string());
+            if let Some((_, _, bssid, client, frame_count, rate_limit, dry_run)) =
+                self.tabs.wireless.active_attack_config()
+            {
+                if let Some(bssid) = bssid {
+                    argv.push("--bssid".to_string());
+                    argv.push(bssid);
+                }
+                if let Some(client) = client {
+                    argv.push("--client".to_string());
+                    argv.push(client);
+                }
+                if frame_count != 100 {
+                    argv.push("--count".to_string());
+                    argv.push(frame_count.to_string());
+                }
+                if rate_limit != 10 {
+                    argv.push("--fps".to_string());
+                    argv.push(rate_limit.to_string());
+                }
+                if dry_run {
+                    argv.push("--dry-run".to_string());
+                }
+            }
+            return Some(argv);
+        }
+
+        match self.tabs.wireless.surface {
+            WirelessSurface::WifiScan => {
+                let iface = self.tabs.wireless.interface();
+                if iface.is_empty() {
+                    return None;
+                }
+                Some(vec![
+                    "eggsec".to_string(),
+                    "wireless".to_string(),
+                    iface.to_string(),
+                ])
+            }
+            WirelessSurface::LanDiscover => {
+                let mut argv = vec![
+                    "eggsec".to_string(),
+                    "lan".to_string(),
+                    "discover".to_string(),
+                ];
+                let iface = self.tabs.wireless.interface();
+                if !iface.is_empty() {
+                    argv.push("--interface".to_string());
+                    argv.push(iface.to_string());
+                }
+                Some(argv)
+            }
+            WirelessSurface::AdapterInventory => {
+                Some(vec!["eggsec".to_string(), "wireless-inventory".to_string()])
+            }
+        }
+    }
+
     /// Produce a safe, minimal CLI equivalent for the current tab state.
     /// Returns None for non-executable tabs (Settings, History, Dashboard, Report, etc.).
     /// Never emits broad bypass flags (--yes, --allow-*, --insecure-tls, etc.).
@@ -366,6 +457,8 @@ impl App {
             Tab::Vuln => self.tabs.vuln.build_run_request(),
             #[cfg(feature = "wireless")]
             Tab::Wireless => self.tabs.wireless.build_run_request(),
+            #[cfg(feature = "wireless")]
+            Tab::Ble => self.tabs.ble.build_run_request(),
             #[cfg(feature = "db-pentest")]
             Tab::DbPentest => self.tabs.db_pentest.build_run_request(),
             #[cfg(feature = "web-proxy")]

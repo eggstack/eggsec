@@ -13,6 +13,7 @@ pub mod ci;
 pub mod cluster;
 #[cfg(feature = "db-pentest")]
 pub mod db_pentest;
+pub mod device;
 #[cfg(feature = "evasion")]
 pub mod evasion;
 pub mod explain;
@@ -31,6 +32,7 @@ pub mod plan;
 pub mod postex;
 pub mod preflight;
 pub mod scan;
+pub use device::*;
 pub mod storage;
 pub mod stress;
 pub(crate) mod timeout;
@@ -284,6 +286,11 @@ pub enum Commands {
     Fingerprint(FingerprintArgs),
     #[command(about = "Run chained security assessment pipeline", long_about = SCAN_ABOUT)]
     Scan(ScanArgs),
+    #[command(
+        subcommand,
+        about = "Authorized LAN/WAN device probes (existing scan operations)"
+    )]
+    Device(device::DeviceCommand),
     #[command(about = "Resume a previous scan from session file", long_about = RESUME_ABOUT)]
     Resume(ResumeArgs),
 
@@ -440,6 +447,12 @@ pub enum Commands {
     #[cfg(feature = "wireless")]
     #[command(subcommand, about = "Bluetooth Low Energy device discovery")]
     Ble(ble::BleCommand),
+    #[cfg(feature = "wireless")]
+    #[command(
+        name = "wireless-inventory",
+        about = "List local Wi-Fi adapters and link state (Linux/macOS)"
+    )]
+    WirelessInventory(wireless::WirelessInventoryArgs),
 
     // --- Browser operations ---
     #[cfg(feature = "headless-browser")]
@@ -499,6 +512,7 @@ impl Commands {
             Self::ScanEndpoints(_) => "scan-endpoints",
             Self::Fingerprint(_) => "fingerprint",
             Self::Scan(_) => "scan",
+            Self::Device(_) => "device",
             Self::Resume(_) => "resume",
             Self::Recon(_) => "recon",
             Self::Plan(_) => "plan",
@@ -545,6 +559,8 @@ impl Commands {
             Self::Lan(_) => "lan",
             #[cfg(feature = "wireless")]
             Self::Ble(_) => "ble",
+            #[cfg(feature = "wireless")]
+            Self::WirelessInventory(_) => "wireless-inventory",
             #[cfg(feature = "headless-browser")]
             Self::Browser(_) => "browser",
             #[cfg(feature = "mobile")]
@@ -749,6 +765,23 @@ mod tests {
     /// remote, exec) whose help text promised "Skip confirmation prompt".
     #[test]
     fn global_yes_flag_is_reachable_on_a_subcommand() {
+        #[cfg(feature = "wireless")]
+        {
+            let parsed =
+                Cli::try_parse_from(["eggsec", "wireless", "en0", "scan", "--json", "--dry-run"])
+                    .expect("wireless scan subcommand should accept --json");
+            match parsed.command {
+                Commands::Wireless(crate::cli::WirelessArgs {
+                    command: Some(crate::cli::WirelessSubcommand::Scan(scan)),
+                    ..
+                }) => {
+                    assert!(scan.json);
+                    assert!(scan.dry_run);
+                }
+                other => panic!("unexpected wireless parse: {other:?}"),
+            }
+        }
+
         let parsed = Cli::try_parse_from(["eggsec", "scan-ports", "127.0.0.1", "-y"])
             .expect("-y must reach the scan-ports subcommand via the global arg");
         assert!(

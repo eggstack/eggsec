@@ -12,6 +12,29 @@ use std::time::Duration;
 ///
 /// Built by hand (not transmitted) so parser/filter/hexdump tests are
 /// hermetic on every OS.
+/// True when the operator selected the demo interface name (gated separately).
+pub fn capture_fixture_requested(interface: &str) -> bool {
+    interface.eq_ignore_ascii_case("fixture")
+}
+
+/// Parsed demo packets for list/decode UI (hermetic).
+pub fn demo_packet_infos(max: usize) -> Vec<crate::packet::PacketInfo> {
+    use crate::packet::capture::PacketCapture;
+    let mut out = Vec::new();
+    let mut push = |bytes: Vec<u8>| {
+        if out.len() < max {
+            out.push(crate::packet::truncate_packet_info_for_transport(
+                PacketCapture::packet_info_from_bytes(&bytes),
+            ));
+        }
+    };
+    push(canned_loopback_tcp_bytes());
+    push(canned_loopback_udp_dns_bytes());
+    push(canned_loopback_tcp_bytes());
+    out.truncate(max.max(1));
+    out
+}
+
 pub fn canned_loopback_tcp_bytes() -> Vec<u8> {
     vec![
         // Ethernet (dst, src, ethertype IPv4)
@@ -21,6 +44,16 @@ pub fn canned_loopback_tcp_bytes() -> Vec<u8> {
         0x01, 0x7f, 0x00, 0x00, 0x01, // TCP (src 1234, dst 80, SYN)
         0x04, 0xd2, 0x00, 0x50, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x50, 0x02, 0x20,
         0x00, 0x00, 0x00, 0x00, 0x00,
+    ]
+}
+
+/// Ethernet/IPv4/UDP stub (53/5353) for decode-pane variety in demos.
+pub fn canned_loopback_udp_dns_bytes() -> Vec<u8> {
+    vec![
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0x08, 0x00, 0x45,
+        0x00, 0x00, 0x24, 0x00, 0x02, 0x40, 0x00, 0x40, 0x11, 0x00, 0x00, 0x7f, 0x00, 0x00, 0x01,
+        0x7f, 0x00, 0x00, 0x01, 0x12, 0x34, 0x14, 0xe9, 0x00, 0x10, 0x00, 0x00, 0xde, 0xad, 0xbe,
+        0xef, 0x00, 0x01, 0x00, 0x00,
     ]
 }
 

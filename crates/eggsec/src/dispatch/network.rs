@@ -205,7 +205,19 @@ pub async fn run_packet_capture(
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
 ) -> anyhow::Result<TaskResult> {
     use crate::packet::capture::CaptureBuilder;
+    use crate::packet::fixture;
     use pnet::datalink;
+
+    if crate::fixture_gate::packet_capture_demo_active(&interface) {
+        let packets = fixture::demo_packet_infos(max_packets);
+        let captured = packets.len();
+        send_progress(&progress_tx, captured as u64, max_packets as u64).await;
+        return Ok(TaskResult::PacketCapture {
+            packets_captured: captured,
+            output_file,
+            packets,
+        });
+    }
 
     let interfaces = datalink::interfaces();
     let iface = interfaces
@@ -228,6 +240,7 @@ pub async fn run_packet_capture(
     let capture = builder.build();
 
     let mut captured = 0;
+    let mut packets: Vec<crate::packet::PacketInfo> = Vec::with_capacity(max_packets.min(256));
     send_progress(&progress_tx, 0, max_packets as u64).await;
 
     let mut capture = capture;
@@ -241,8 +254,13 @@ pub async fn run_packet_capture(
         tokio::select! {
             packet = pkt_rx.recv() => {
                 match packet {
-                    Some(_packet) => {
+                    Some(packet) => {
                         captured += 1;
+                        if packets.len() < max_packets {
+                            packets.push(crate::packet::truncate_packet_info_for_transport(
+                                packet,
+                            ));
+                        }
                         send_progress(&progress_tx, captured as u64, max_packets as u64).await;
                         if captured >= max_packets {
                             break;
@@ -286,6 +304,7 @@ pub async fn run_packet_capture(
     Ok(TaskResult::PacketCapture {
         packets_captured: captured,
         output_file,
+        packets,
     })
 }
 

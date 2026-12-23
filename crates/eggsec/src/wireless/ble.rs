@@ -26,7 +26,40 @@ pub struct BleScanOptions {
     pub dry_run: bool,
 }
 
+pub fn demo_ble_scan_result() -> BleScanResult {
+    BleScanResult {
+        platform: "fixture".to_string(),
+        devices: vec![
+            BleDevice {
+                address: "AA:BB:CC:11:22:33".to_string(),
+                name: Some("LabSensor".to_string()),
+                rssi: Some(-58),
+                tx_power: None,
+                connectable: Some(true),
+            },
+            BleDevice {
+                address: "DD:EE:FF:44:55:66".to_string(),
+                name: Some("IoT-Hub".to_string()),
+                rssi: Some(-72),
+                tx_power: Some(-8),
+                connectable: Some(false),
+            },
+            BleDevice {
+                address: "12:34:56:78:9A:BC".to_string(),
+                name: None,
+                rssi: Some(-65),
+                tx_power: None,
+                connectable: None,
+            },
+        ],
+        scan_duration_secs: 1,
+    }
+}
+
 pub async fn scan_ble_devices(opts: BleScanOptions) -> Result<BleScanResult> {
+    if crate::fixture_gate::ble_demo_active() {
+        return Ok(demo_ble_scan_result());
+    }
     if opts.dry_run {
         return Ok(BleScanResult {
             platform: "dry-run".to_string(),

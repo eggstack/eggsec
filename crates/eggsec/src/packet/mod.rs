@@ -35,6 +35,84 @@ pub struct PacketInfo {
     pub hex_dump: String,
 }
 
+/// Cap hex payload size in wire/task results so TUI and JSON stay bounded.
+pub fn truncate_packet_info_for_transport(mut info: PacketInfo) -> PacketInfo {
+    const HEX_CAP: usize = 512;
+    if info.hex_dump.len() > HEX_CAP {
+        info.hex_dump.truncate(HEX_CAP);
+        info.hex_dump.push_str("\n… (truncated)");
+    }
+    info
+}
+
+/// Layer-oriented decode lines for CLI/TUI (Wireshark-style summary).
+pub fn format_decoded_lines(info: &PacketInfo) -> Vec<String> {
+    let mut lines = Vec::new();
+    lines.push(format!(
+        "Frame: {} bytes · {}",
+        info.raw_size,
+        info.timestamp.format("%H:%M:%S%.3f")
+    ));
+    lines.push(info.summary());
+    if let Some(ref eth) = info.ethernet {
+        lines.push(format!("Ethernet: {} → {}", eth.src_mac, eth.dst_mac));
+    }
+    if let Some(ref ip) = info.ip {
+        lines.push(format!(
+            "{}: {} → {} (ttl {})",
+            ip.protocol_name,
+            ip.src_ip(),
+            ip.dst_ip(),
+            ip.ttl
+        ));
+    }
+    if let Some(ref trans) = info.transport {
+        use types::TransportProtocol;
+        match trans {
+            TransportProtocol::Tcp(tcp) => {
+                lines.push(format!(
+                    "TCP: {} → {} seq={} ack={} flags=[{}]",
+                    tcp.src_port,
+                    tcp.dst_port,
+                    tcp.seq_num,
+                    tcp.ack_num,
+                    tcp.flags.to_string()
+                ));
+            }
+            TransportProtocol::Udp(udp) => {
+                lines.push(format!("UDP: {} → {}", udp.src_port, udp.dst_port));
+            }
+            TransportProtocol::Icmp(icmp) => {
+                lines.push(format!(
+                    "ICMP: type={} code={}",
+                    icmp.icmp_type, icmp.icmp_code
+                ));
+            }
+            TransportProtocol::Unknown(_) => {}
+        }
+    }
+    if let Some(ref app) = info.app {
+        use types::AppLayer;
+        match app {
+            AppLayer::Http(req) => {
+                lines.push(format!("HTTP: {} {} {}", req.method, req.uri, req.version));
+            }
+            AppLayer::Dns(dns) => {
+                lines.push(format!("DNS: id={} {}", dns.transaction_id, dns.query_type));
+            }
+            AppLayer::Tls(tls) => {
+                lines.push(format!("TLS: {} {}", tls.handshake_type, tls.version));
+            }
+            AppLayer::Unknown => {}
+        }
+    }
+    if !info.hex_dump.is_empty() {
+        lines.push(String::new());
+        lines.extend(info.hex_dump.lines().map(str::to_string));
+    }
+    lines
+}
+
 impl PacketInfo {
     pub fn summary(&self) -> String {
         let mut parts = Vec::new();

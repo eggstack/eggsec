@@ -597,6 +597,8 @@ fn envelope_kinds_are_stable_wire_discriminators() {
             TaskResult::PacketCapture {
                 packets_captured: 42,
                 output_file: None,
+                #[cfg(any(feature = "packet-inspection", feature = "stress-testing"))]
+                packets: vec![],
             },
             "packet-capture",
         ),

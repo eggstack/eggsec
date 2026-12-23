@@ -8,6 +8,7 @@ header inspection, and traceroute functionality.
 For protocol edge validation on owned systems only.
 NOTE: Live packet capture requires building with --features packet-inspection
 Requires root/sudo for live packet capture.
+On macOS the loopback interface is lo0; -i lo is accepted as an alias for lo0.
 
 Examples:
   eggsec packet capture -i lo

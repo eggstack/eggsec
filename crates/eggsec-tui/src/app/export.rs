@@ -188,6 +188,7 @@ impl super::App {
             super::tabs::Tab::Workflow => "workflow_results",
             super::tabs::Tab::Vuln => "vuln_results",
             super::tabs::Tab::Wireless => "wireless_results",
+            super::tabs::Tab::Ble => "ble_results",
             super::tabs::Tab::Intercept => "intercept_results",
         };
 
@@ -396,6 +397,12 @@ impl super::App {
             }
             super::tabs::Tab::Wireless => {
                 let msg = "Wireless tab: no exportable data available".to_string();
+                self.overlay.notification =
+                    Some(Notification::new(msg, NotificationSeverity::Warning));
+                ExportOutcome::Skipped
+            }
+            super::tabs::Tab::Ble => {
+                let msg = "BLE tab: no exportable data available".to_string();
                 self.overlay.notification =
                     Some(Notification::new(msg, NotificationSeverity::Warning));
                 ExportOutcome::Skipped

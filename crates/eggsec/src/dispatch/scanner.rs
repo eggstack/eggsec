@@ -13,6 +13,13 @@ pub async fn run_port_scan(
 
     send_progress(&progress_tx, 0, 100).await;
 
+    if crate::fixture_gate::port_scan_demo_active(&target) {
+        send_progress(&progress_tx, 100, 100).await;
+        return Ok(TaskResult::PortScan(
+            crate::scanner::ports::demo_port_scan_results(),
+        ));
+    }
+
     if udp {
         #[cfg(feature = "udp-scan")]
         {

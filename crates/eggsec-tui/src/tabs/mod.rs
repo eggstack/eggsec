@@ -2,6 +2,8 @@ pub mod core;
 mod macros;
 
 mod auth;
+#[cfg(feature = "wireless")]
+pub mod ble;
 #[cfg(feature = "c2")]
 mod c2;
 mod cluster;
@@ -40,6 +42,8 @@ mod waf;
 mod waf_stress;
 #[cfg(feature = "wireless")]
 pub mod wireless;
+#[cfg(feature = "wireless")]
+pub mod wireless_device;
 
 #[cfg(feature = "db-pentest")]
 pub mod db_pentest;
@@ -109,6 +113,8 @@ pub use storage::StorageTab;
 pub use stress::StressTab;
 // `StressType` is the return type of `StressTab::stress_type`, so it has to be
 // nameable from outside the module (e.g. the request builder).
+#[cfg(feature = "wireless")]
+pub use ble::BleTab;
 pub use stress::StressType;
 #[cfg(feature = "vuln-management")]
 pub use vuln::VulnTab;
@@ -185,6 +191,7 @@ pub enum Tab {
     DbPentest = 30,
     Intercept = 31,
     C2 = 32,
+    Ble = 33,
 }
 
 impl Tab {
@@ -222,6 +229,7 @@ impl Tab {
                     #[cfg(feature = "nse")]                  Tab::Nse,
                     #[cfg(feature = "headless-browser")]     Tab::Browser,
                     #[cfg(feature = "wireless")]             Tab::Wireless,
+                    #[cfg(feature = "wireless")]             Tab::Ble,
                     #[cfg(feature = "db-pentest")]           Tab::DbPentest,
                     #[cfg(feature = "c2")]                   Tab::C2,
                     #[cfg(feature = "web-proxy")]            Tab::Intercept,
@@ -299,6 +307,10 @@ impl Tab {
             Tab::Wireless => "  Enter            - Scan / launch active attack (in active mode)",
             #[cfg(not(feature = "wireless-advanced"))]
             Tab::Wireless => "  Enter            - Scan wireless networks",
+            #[cfg(feature = "wireless")]
+            Tab::Ble => "  Enter            - BLE passive scan",
+            #[cfg(not(feature = "wireless"))]
+            Tab::Ble => "  Enter            - BLE (feature not enabled)",
             Tab::Intercept => "  Enter            - Start/stop interactive proxy intercept",
             #[cfg(feature = "db-pentest")]
             Tab::DbPentest => {
@@ -563,6 +575,8 @@ tab_dispatch! {
     #[cfg(not(feature = "vuln-management"))] Tab::Vuln => dashboard,
     #[cfg(feature = "wireless")]    Tab::Wireless => wireless,
     #[cfg(not(feature = "wireless"))] Tab::Wireless => dashboard,
+    #[cfg(feature = "wireless")]    Tab::Ble => ble,
+    #[cfg(not(feature = "wireless"))] Tab::Ble => dashboard,
     Tab::Auth => auth,
     #[cfg(feature = "db-pentest")]    Tab::DbPentest => db_pentest,
     #[cfg(not(feature = "db-pentest"))] Tab::DbPentest => dashboard,
@@ -992,19 +1006,19 @@ mod tests {
 
     #[test]
     fn from_discriminant_covers_all_variants() {
-        for disc in 0..=32 {
+        for disc in 0..=33 {
             let tab = Tab::from_discriminant(disc)
                 .unwrap_or_else(|| panic!("from_discriminant({}) returned None", disc));
             assert_eq!(tab as usize, disc, "discriminant mismatch for {}", disc);
         }
-        assert!(Tab::from_discriminant(33).is_none());
+        assert!(Tab::from_discriminant(34).is_none());
         assert!(Tab::from_discriminant(100).is_none());
     }
 
     #[test]
     fn tab_specs_order_matches_enum_discriminants() {
         let specs = tab_specs();
-        assert_eq!(specs.len(), 33, "TAB_SPECS should have exactly 33 entries");
+        assert_eq!(specs.len(), 34, "TAB_SPECS should have exactly 34 entries");
         for (i, spec) in specs.iter().enumerate() {
             assert_eq!(
                 spec.tab as usize, i,

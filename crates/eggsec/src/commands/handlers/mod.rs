@@ -11,6 +11,7 @@ pub mod cluster;
 pub mod config;
 #[cfg(feature = "db-pentest")]
 pub mod db_pentest;
+pub mod device;
 pub mod doctor;
 #[cfg(feature = "evasion")]
 pub mod evasion;
@@ -482,6 +483,9 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::WafStress(args)) => handle_waf_stress(ctx, args).await,
         Some(Commands::Waf(args)) => handle_waf(ctx, args).await,
         Some(Commands::Scan(args)) => handle_scan(ctx, args).await,
+        Some(Commands::Device(cmd)) => match cmd {
+            crate::cli::DeviceCommand::Probe(args) => device::handle_device_probe(ctx, args).await,
+        },
         Some(Commands::Resume(args)) => handle_resume(ctx, args).await,
         Some(Commands::Recon(args)) => handle_recon(ctx, args).await,
         Some(Commands::Plan(args)) => handle_plan(ctx, args).await,
@@ -549,6 +553,10 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::Ble(cmd)) => match cmd {
             crate::cli::ble::BleCommand::Scan(args) => ble::handle_ble_scan(ctx, args).await,
         },
+        #[cfg(feature = "wireless")]
+        Some(Commands::WirelessInventory(args)) => {
+            wireless_inventory::handle_wireless_inventory(ctx, args.json, args.output).await
+        }
         #[cfg(feature = "evasion")]
         Some(Commands::Evasion(args)) => handle_evasion(ctx, args).await,
         #[cfg(feature = "postex")]

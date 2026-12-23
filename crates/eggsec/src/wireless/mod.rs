@@ -104,14 +104,17 @@ impl WirelessScanner {
 
         let start = std::time::Instant::now();
 
-        let stdout = scan_backend::fetch_wifi_scan_output(interface).await?;
+        let fetch = scan_backend::fetch_wifi_scan_output(interface).await?;
         let elapsed_secs = start.elapsed().as_secs();
 
-        let mut networks = match scan_backend::wifi_scan_backend() {
-            Some(scan_backend::WifiScanBackend::MacOsAirport) => {
-                inventory::parse_airport_scan(&stdout)
+        let mut networks = match fetch.backend {
+            scan_backend::WifiScanBackend::MacOsAirport => {
+                inventory::parse_airport_scan(&fetch.stdout)
             }
-            _ => self.parse_scan_output(&stdout),
+            scan_backend::WifiScanBackend::MacOsSystemProfiler => {
+                inventory::parse_system_profiler_wifi_scan(&fetch.stdout, interface)
+            }
+            scan_backend::WifiScanBackend::LinuxIwlist => self.parse_scan_output(&fetch.stdout),
         };
         let scan_time = chrono::Utc::now().to_rfc3339();
         for network in &mut networks {

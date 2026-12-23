@@ -184,6 +184,11 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
             command_id: "ble-scan",
             operation_id: "ble-scan",
         },
+        #[cfg(feature = "wireless")]
+        Commands::WirelessInventory(_) => CommandRoute::Operation {
+            command_id: "wireless-inventory",
+            operation_id: "wireless-inventory",
+        },
         #[cfg(feature = "headless-browser")]
         Commands::Browser(_) => CommandRoute::Operation {
             command_id: "browser",
@@ -220,6 +225,10 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
         // ── Multiplexers (branch-selected before approval) ──
         Commands::Scan(_) | Commands::Resume(_) => CommandRoute::Multiplexer {
             command_id: "scan",
+            operations: &["pipeline"],
+        },
+        Commands::Device(_) => CommandRoute::Multiplexer {
+            command_id: "device",
             operations: &["pipeline"],
         },
         #[cfg(feature = "packet-inspection")]

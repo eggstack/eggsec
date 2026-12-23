@@ -29,6 +29,8 @@ pub(crate) mod task_dispatcher;
 pub(crate) mod task_management;
 pub(crate) mod task_runtime;
 pub(crate) mod theme_runtime;
+#[cfg(feature = "wireless")]
+pub(crate) mod wireless_handoff;
 
 pub use crate::state::create_shared_history;
 pub use bookmarks::{get_bookmarked_tab_ids, is_bookmarked, toggle_bookmark};
@@ -469,6 +471,11 @@ impl App {
         // Dashboard Enter jumps to Recon tab (first scan tab)
         if self.current_tab == super::tabs::Tab::Dashboard {
             self.current_tab = super::tabs::Tab::Recon;
+            return;
+        }
+
+        #[cfg(feature = "wireless")]
+        if self.try_dispatch_wireless_selected_device_scan() {
             return;
         }
 

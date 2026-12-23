@@ -21,6 +21,12 @@ pub enum PacketView {
     Interfaces,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CaptureResultsFocus {
+    PacketList,
+    Decode,
+}
+
 pub struct PacketTab {
     pub view_selector: Selector,
     pub inputs: InputGroup,
@@ -28,8 +34,17 @@ pub struct PacketTab {
     pub current_view: PacketView,
     pub state: AppState,
     pub results_view: ScrollableText,
+    pub decode_view: ScrollableText,
     pub is_root: bool,
     pub error: Option<TabError>,
+    #[cfg(feature = "packet-inspection")]
+    pub capture_packets: Vec<eggsec::packet::PacketInfo>,
+    #[cfg(feature = "packet-inspection")]
+    pub selected_packet: Option<usize>,
+    #[cfg(feature = "packet-inspection")]
+    capture_focus: CaptureResultsFocus,
+    #[cfg(feature = "packet-inspection")]
+    capture_summary: Option<(usize, Option<String>)>,
 }
 
 impl PacketTab {
@@ -60,9 +75,18 @@ impl PacketTab {
             results: Vec::new(),
             current_view: PacketView::Capture,
             state: AppState::Idle,
-            results_view: ScrollableText::new("Results"),
+            results_view: ScrollableText::new("Packets"),
+            decode_view: ScrollableText::new("Decode"),
             is_root,
             error: None,
+            #[cfg(feature = "packet-inspection")]
+            capture_packets: Vec::new(),
+            #[cfg(feature = "packet-inspection")]
+            selected_packet: None,
+            #[cfg(feature = "packet-inspection")]
+            capture_focus: CaptureResultsFocus::PacketList,
+            #[cfg(feature = "packet-inspection")]
+            capture_summary: None,
         }
     }
 
@@ -70,7 +94,16 @@ impl PacketTab {
     /// interfaces reads nothing privileged, so `Interfaces` stays runnable as
     /// an unprivileged user.
     pub fn privileges_required(&self) -> bool {
-        !matches!(self.current_view, PacketView::Interfaces)
+        if matches!(self.current_view, PacketView::Interfaces) {
+            return false;
+        }
+        #[cfg(feature = "packet-inspection")]
+        if self.current_view == PacketView::Capture
+            && eggsec::fixture_gate::packet_capture_demo_active(self.target())
+        {
+            return false;
+        }
+        true
     }
 
     pub fn target(&self) -> &str {
@@ -109,6 +142,22 @@ impl PacketTab {
         } else {
             Some(v)
         }
+    }
+
+    /// Prefill capture view after Wireless/BLE device selection (`p` handoff).
+    #[cfg(feature = "packet-inspection")]
+    pub fn apply_capture_handoff(&mut self, interface: &str, filter: &str) {
+        self.current_view = PacketView::Capture;
+        self.view_selector.select_by_value("Capture");
+        if let Some(field) = self.inputs.fields.first_mut() {
+            field.value = interface.to_string();
+        }
+        if let Some(field) = self.inputs.fields.get_mut(1) {
+            field.value = filter.to_string();
+        }
+        self.state = AppState::Idle;
+        self.results_view.clear();
+        self.error = None;
     }
 
     pub fn run_interfaces(&mut self) {
@@ -170,31 +219,109 @@ impl PacketTab {
         self.state = AppState::Completed;
     }
 
+    #[cfg(feature = "packet-inspection")]
+    pub fn set_capture_results(
+        &mut self,
+        packets_captured: usize,
+        output_file: Option<String>,
+        packets: Vec<eggsec::packet::PacketInfo>,
+    ) {
+        use ratatui::style::{Modifier, Style};
+        use ratatui::text::{Line, Span};
+
+        #[cfg(feature = "packet-inspection")]
+        {
+            self.capture_packets = packets;
+            self.capture_summary = Some((packets_captured, output_file.clone()));
+            if self.selected_packet.is_none() && !self.capture_packets.is_empty() {
+                self.selected_packet = Some(0);
+            }
+            self.refresh_capture_list_view(packets_captured, output_file.as_deref());
+            self.refresh_decode_view();
+        }
+
+        self.state = AppState::Completed;
+    }
+
+    #[cfg(not(feature = "packet-inspection"))]
     pub fn set_capture_results(&mut self, packets_captured: usize, output_file: Option<String>) {
         use ratatui::style::Style;
         use ratatui::text::{Line, Span};
 
         self.results_view.clear();
-
         self.results_view.add_line(Line::from(vec![Span::styled(
             "Packet Capture Complete",
             Style::default().fg(tc!(accent)),
         )]));
-        self.results_view.add_line(Line::from(""));
-
         self.results_view.add_line(Line::from(vec![
             Span::styled("Packets captured: ", Style::default().fg(tc!(info))),
             Span::raw(packets_captured.to_string()),
         ]));
-
         if let Some(file) = output_file {
             self.results_view.add_line(Line::from(vec![
                 Span::styled("Output file: ", Style::default().fg(tc!(info))),
                 Span::raw(file),
             ]));
         }
-
         self.state = AppState::Completed;
+    }
+
+    #[cfg(feature = "packet-inspection")]
+    fn refresh_capture_list_view(&mut self, packets_captured: usize, output_file: Option<&str>) {
+        use ratatui::style::{Modifier, Style};
+        use ratatui::text::{Line, Span};
+
+        self.results_view.clear();
+        self.results_view.add_line(Line::from(vec![Span::styled(
+            format!(
+                "Capture · {} packet(s){}",
+                packets_captured,
+                output_file
+                    .map(|f| format!(" · saved {f}"))
+                    .unwrap_or_default()
+            ),
+            Style::default().fg(tc!(accent)),
+        )]));
+        self.results_view
+            .add_line(Line::from("j/k select · Tab list/decode · Enter inspect"));
+        self.results_view.add_line(Line::from(vec![
+            Span::styled(format!("{:>4}  ", "No."), Style::default().fg(tc!(warning))),
+            Span::styled("Summary", Style::default().fg(tc!(warning))),
+        ]));
+        for (i, pkt) in self.capture_packets.iter().enumerate() {
+            let selected = self.selected_packet == Some(i);
+            let prefix = if selected { "▸" } else { " " };
+            let style = if selected {
+                Style::default()
+                    .fg(tc!(selected_text))
+                    .add_modifier(Modifier::BOLD)
+            } else {
+                Style::default()
+            };
+            let ts = pkt.timestamp.format("%H:%M:%S");
+            self.results_view.add_line(Line::from(vec![
+                Span::styled(format!("{prefix}{:>3} {ts} ", i + 1), style),
+                Span::styled(pkt.summary(), style),
+            ]));
+        }
+    }
+
+    #[cfg(feature = "packet-inspection")]
+    fn refresh_decode_view(&mut self) {
+        use ratatui::text::Line;
+
+        self.decode_view.clear();
+        let Some(idx) = self.selected_packet else {
+            self.decode_view
+                .add_line(Line::from("Select a packet in the list"));
+            return;
+        };
+        let Some(pkt) = self.capture_packets.get(idx) else {
+            return;
+        };
+        for line in eggsec::packet::format_decoded_lines(pkt) {
+            self.decode_view.add_line(Line::from(line));
+        }
     }
 
     pub fn set_traceroute_results(&mut self, hops: Vec<eggsec::dispatch::TracerouteHopResult>) {
@@ -412,13 +539,15 @@ impl PacketTab {
         }
 
         match self.current_view {
-            PacketView::Capture => {
+            PacketView::Capture | PacketView::Send | PacketView::Traceroute => {
+                self.results_view.clear();
+                #[cfg(feature = "packet-inspection")]
+                {
+                    self.decode_view.clear();
+                    self.capture_packets.clear();
+                    self.selected_packet = None;
+                }
                 self.state = AppState::Running;
-                self.run_capture();
-            }
-            PacketView::Send => {
-                self.state = AppState::Running;
-                self.run_send();
             }
             PacketView::Dump => {
                 self.state = AppState::Running;
@@ -428,15 +557,31 @@ impl PacketTab {
                 self.state = AppState::Running;
                 self.run_icmp();
             }
-            PacketView::Traceroute => {
-                self.state = AppState::Running;
-                self.run_traceroute();
-            }
             PacketView::Interfaces => {
                 self.state = AppState::Running;
                 self.run_interfaces();
             }
         }
+    }
+
+    #[cfg(feature = "packet-inspection")]
+    fn has_capture_inspector(&self) -> bool {
+        self.current_view == PacketView::Capture && !self.capture_packets.is_empty()
+    }
+
+    #[cfg(feature = "packet-inspection")]
+    fn select_relative_packet(&mut self, delta: isize) {
+        if self.capture_packets.is_empty() {
+            return;
+        }
+        let len = self.capture_packets.len();
+        let idx = self.selected_packet.unwrap_or(0);
+        let next = (idx as isize + delta).rem_euclid(len as isize) as usize;
+        self.selected_packet = Some(next);
+        if let Some((count, ref file)) = self.capture_summary.clone() {
+            self.refresh_capture_list_view(count, file.as_deref());
+        }
+        self.refresh_decode_view();
     }
 
     pub fn can_run(&mut self) -> bool {
@@ -483,6 +628,13 @@ impl TabState for PacketTab {
         self.state = AppState::Idle;
         self.results.clear();
         self.results_view.clear();
+        self.decode_view.clear();
+        #[cfg(feature = "packet-inspection")]
+        {
+            self.capture_packets.clear();
+            self.selected_packet = None;
+            self.capture_focus = CaptureResultsFocus::PacketList;
+        }
         self.error = None;
         for field in &mut self.inputs.fields {
             field.clear();
@@ -575,6 +727,27 @@ impl TabRender for PacketTab {
             );
         }
 
+        #[cfg(feature = "packet-inspection")]
+        if self.has_capture_inspector() {
+            let cols = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Percentage(45), Constraint::Percentage(55)])
+                .split(results_area);
+            let list_area = cols.first().copied().unwrap_or(results_area);
+            let decode_area = cols.get(1).copied().unwrap_or(results_area);
+            self.results_view.render(f, list_area, None);
+            self.decode_view.render(f, decode_area, None);
+        } else if !self.results_view.is_empty() {
+            self.results_view.render(f, results_area, None);
+        } else {
+            let placeholder = empty_state_paragraph(
+                "Results",
+                "Select a tool, enter parameters, and press Enter to run",
+            );
+            f.render_widget(placeholder, results_area);
+        }
+
+        #[cfg(not(feature = "packet-inspection"))]
         if !self.results_view.is_empty() {
             self.results_view.render(f, results_area, None);
         } else {
@@ -623,6 +796,14 @@ impl TabInput for PacketTab {
 
     fn handle_focus_next(&mut self) {
         if self.is_running() {
+            return;
+        }
+        #[cfg(feature = "packet-inspection")]
+        if self.has_capture_inspector() {
+            self.capture_focus = match self.capture_focus {
+                CaptureResultsFocus::PacketList => CaptureResultsFocus::Decode,
+                CaptureResultsFocus::Decode => CaptureResultsFocus::PacketList,
+            };
             return;
         }
         if self.view_selector.is_focused() {
@@ -799,6 +980,18 @@ impl TabInput for PacketTab {
                 self.view_selector.move_prev();
             }
         } else if !self.inputs.is_focused() {
+            #[cfg(feature = "packet-inspection")]
+            if self.has_capture_inspector() && !self.capture_packets.is_empty() {
+                self.select_relative_packet(-1);
+                return;
+            }
+            #[cfg(feature = "packet-inspection")]
+            if self.capture_focus == CaptureResultsFocus::Decode {
+                self.decode_view.scroll_up(1);
+            } else {
+                self.results_view.scroll_up(1);
+            }
+            #[cfg(not(feature = "packet-inspection"))]
             self.results_view.scroll_up(1);
         } else {
             self.inputs.focus_prev();
@@ -814,6 +1007,18 @@ impl TabInput for PacketTab {
                 self.view_selector.move_next();
             }
         } else if !self.inputs.is_focused() {
+            #[cfg(feature = "packet-inspection")]
+            if self.has_capture_inspector() && !self.capture_packets.is_empty() {
+                self.select_relative_packet(1);
+                return;
+            }
+            #[cfg(feature = "packet-inspection")]
+            if self.capture_focus == CaptureResultsFocus::Decode {
+                self.decode_view.scroll_down(1);
+            } else {
+                self.results_view.scroll_down(1);
+            }
+            #[cfg(not(feature = "packet-inspection"))]
             self.results_view.scroll_down(1);
         } else {
             self.inputs.focus_next();

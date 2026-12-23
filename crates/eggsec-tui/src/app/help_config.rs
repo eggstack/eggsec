@@ -45,6 +45,8 @@ const TAB_PALETTE_COMMANDS: &[(&str, Tab)] = &[
     ("workflow", Tab::Workflow),
     ("vuln", Tab::Vuln),
     ("wireless", Tab::Wireless),
+    #[cfg(feature = "wireless")]
+    ("ble", Tab::Ble),
     ("db-pentest", Tab::DbPentest),
     ("intercept", Tab::Intercept),
     ("c2", Tab::C2),
@@ -609,9 +611,45 @@ pub fn get_static_help_data() -> StaticHelpData {
             title: "Wireless Scanning".to_string(),
             content: "Scan wireless networks for security issues. Detects Open, WEP, WPA, WPA2, WPA3, and Enterprise (802.1X) networks.".to_string(),
             commands: vec![
-                HelpCommand { key: "Enter".to_string(), description: "Start scan".to_string(), category: "Action".to_string() },
+                HelpCommand { key: "Enter".to_string(), description: "Start scan; on results, rescan or port-scan selection".to_string(), category: "Action".to_string() },
+                HelpCommand { key: "m".to_string(), description: "Cycle Wi‑Fi / LAN / adapter inventory".to_string(), category: "Navigation".to_string() },
+                HelpCommand { key: "j/k".to_string(), description: "Select network or LAN host in results".to_string(), category: "Navigation".to_string() },
+                HelpCommand { key: "p".to_string(), description: "Open Packet capture for selection".to_string(), category: "Navigation".to_string() },
                 HelpCommand { key: "Tab".to_string(), description: "Toggle focus".to_string(), category: "Navigation".to_string() },
                 HelpCommand { key: "Esc".to_string(), description: "Stop scan".to_string(), category: "Control".to_string() },
+            ],
+        },
+    );
+
+    #[cfg(feature = "wireless")]
+    sections.insert(
+        Tab::Ble,
+        HelpSection {
+            title: "BLE discovery".to_string(),
+            content:
+                "Passive Bluetooth Low Energy device discovery (bluetoothctl / system_profiler)."
+                    .to_string(),
+            commands: vec![
+                HelpCommand {
+                    key: "Enter".to_string(),
+                    description: "Start or repeat BLE scan".to_string(),
+                    category: "Action".to_string(),
+                },
+                HelpCommand {
+                    key: "j/k".to_string(),
+                    description: "Select device".to_string(),
+                    category: "Navigation".to_string(),
+                },
+                HelpCommand {
+                    key: "p".to_string(),
+                    description: "Open Packet capture with BLE filter".to_string(),
+                    category: "Navigation".to_string(),
+                },
+                HelpCommand {
+                    key: "Esc".to_string(),
+                    description: "Stop scan".to_string(),
+                    category: "Control".to_string(),
+                },
             ],
         },
     );
@@ -1029,6 +1067,13 @@ pub fn get_static_help_data() -> StaticHelpData {
         CommandPaletteResult {
             command: "wireless".to_string(),
             description: "Go to Wireless".to_string(),
+            category: "Tabs".to_string(),
+            shortcut: None,
+        },
+        #[cfg(feature = "wireless")]
+        CommandPaletteResult {
+            command: "ble".to_string(),
+            description: "Go to BLE discovery".to_string(),
             category: "Tabs".to_string(),
             shortcut: None,
         },

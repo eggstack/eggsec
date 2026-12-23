@@ -2,13 +2,15 @@ use crate::app::tab_error::TabError;
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
 };
+use crate::tabs::wireless_device::{
+    packet_filter_for_lan_ip, packet_filter_for_wifi_bssid, packet_handoff_for_interface,
+    port_scan_device_request, wireless_scan_request, PacketHandoff,
+};
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
 use crate::tc;
 #[cfg(feature = "wireless-advanced")]
 use eggsec::wireless::active::ActiveWirelessAttackResult;
-use eggsec::wireless::{
-    BleScanResult, LanDiscoverResult, WirelessInventoryResult, WirelessScanResult,
-};
+use eggsec::wireless::{LanDiscoverResult, WirelessInventoryResult, WirelessScanResult};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
@@ -22,7 +24,6 @@ pub enum WirelessSurface {
     WifiScan,
     LanDiscover,
     AdapterInventory,
-    BleScan,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -39,8 +40,9 @@ pub struct WirelessTab {
     pub results: Option<WirelessScanResult>,
     pub lan_results: Option<LanDiscoverResult>,
     pub inventory_results: Option<WirelessInventoryResult>,
-    pub ble_results: Option<BleScanResult>,
     pub progress: ProgressGauge,
+    pub selected_device: Option<usize>,
+    pub device_count: usize,
     pub state: AppState,
     pub results_view: ScrollableText,
     pub focus_area: WirelessFocusArea,
@@ -65,8 +67,9 @@ impl WirelessTab {
             results: None,
             lan_results: None,
             inventory_results: None,
-            ble_results: None,
             progress: ProgressGauge::new("Scanning..."),
+            selected_device: None,
+            device_count: 0,
             state: AppState::Idle,
             results_view: ScrollableText::new("Results"),
             focus_area: WirelessFocusArea::Inputs,
@@ -99,7 +102,30 @@ impl WirelessTab {
             WirelessSurface::WifiScan => "Wi-Fi scan",
             WirelessSurface::LanDiscover => "LAN devices",
             WirelessSurface::AdapterInventory => "Adapter inventory",
-            WirelessSurface::BleScan => "BLE scan",
+        }
+    }
+
+    /// Catalog operation id for the active surface (Wireless tab multiplexer).
+    pub fn canonical_operation_id(&self) -> &'static str {
+        #[cfg(feature = "wireless-advanced")]
+        if self.active_mode {
+            return "wireless-deauth";
+        }
+        match self.surface {
+            WirelessSurface::WifiScan => "wireless",
+            WirelessSurface::LanDiscover => "lan-discover",
+            WirelessSurface::AdapterInventory => "wireless-inventory",
+        }
+    }
+
+    fn can_start(&self) -> bool {
+        #[cfg(feature = "wireless-advanced")]
+        if self.active_mode {
+            return self.active_attack_config().is_some();
+        }
+        match self.surface {
+            WirelessSurface::WifiScan => !self.interface().is_empty(),
+            WirelessSurface::LanDiscover | WirelessSurface::AdapterInventory => true,
         }
     }
 
@@ -107,52 +133,199 @@ impl WirelessTab {
         self.surface = match self.surface {
             WirelessSurface::WifiScan => WirelessSurface::LanDiscover,
             WirelessSurface::LanDiscover => WirelessSurface::AdapterInventory,
-            WirelessSurface::AdapterInventory => WirelessSurface::BleScan,
-            WirelessSurface::BleScan => WirelessSurface::WifiScan,
+            WirelessSurface::AdapterInventory => WirelessSurface::WifiScan,
         };
     }
 
     pub fn set_lan_results(&mut self, result: LanDiscoverResult) {
-        self.results_view.clear();
-        self.results_view.add_line(Line::from(format!(
-            "LAN: {} device(s)",
-            result.devices.len()
-        )));
-        for d in &result.devices {
-            let mac = d.mac_address.as_deref().unwrap_or("-");
-            self.results_view
-                .add_line(Line::from(format!("  {} {}", d.ip_address, mac)));
-        }
         self.lan_results = Some(result);
         self.state = AppState::Completed;
+        self.device_count = self
+            .lan_results
+            .as_ref()
+            .map(|r| r.devices.len())
+            .unwrap_or(0);
+        if self.selected_device.is_none() && self.device_count > 0 {
+            self.selected_device = Some(0);
+        }
+        self.results_view.clear();
+        self.results_view
+            .add_line(Line::from(format!("LAN: {} device(s)", self.device_count)));
+        self.results_view.add_line(Line::from(
+            "j/k select · Enter quick port scan · f fingerprint · S full ports · R recon · p capture",
+        ));
+        if let Some(ref stored) = self.lan_results {
+            for (i, d) in stored.devices.iter().enumerate() {
+                let mac = d.mac_address.as_deref().unwrap_or("-");
+                let selected = self.selected_device == Some(i);
+                let prefix = if selected { "> " } else { "  " };
+                self.results_view
+                    .add_line(Line::from(format!("{prefix}{} {}", d.ip_address, mac)));
+            }
+        }
     }
 
     pub fn set_inventory_results(&mut self, result: WirelessInventoryResult) {
-        self.results_view.clear();
-        for a in &result.adapters {
-            self.results_view.add_line(Line::from(format!(
-                "  {} ({})",
-                a.name,
-                a.mac_address.as_deref().unwrap_or("-")
-            )));
-        }
         self.inventory_results = Some(result);
         self.state = AppState::Completed;
+        self.device_count = self
+            .inventory_results
+            .as_ref()
+            .map(|r| r.adapters.len())
+            .unwrap_or(0);
+        if self.selected_device.is_none() && self.device_count > 0 {
+            self.selected_device = Some(0);
+        }
+        self.results_view.clear();
+        self.results_view
+            .add_line(Line::from(format!("Adapters: {}", self.device_count)));
+        self.results_view.add_line(Line::from(
+            "j/k select · Enter Wi‑Fi scan on adapter · p packet capture",
+        ));
+        if let Some(ref stored) = self.inventory_results {
+            for (i, a) in stored.adapters.iter().enumerate() {
+                let selected = self.selected_device == Some(i);
+                let prefix = if selected { "> " } else { "  " };
+                self.results_view.add_line(Line::from(format!(
+                    "{prefix}{} ({})",
+                    a.name,
+                    a.mac_address.as_deref().unwrap_or("-")
+                )));
+            }
+        }
     }
 
-    pub fn set_ble_results(&mut self, result: BleScanResult) {
-        self.results_view.clear();
-        self.results_view.add_line(Line::from(format!(
-            "BLE: {} device(s)",
-            result.devices.len()
-        )));
-        for d in &result.devices {
-            let name = d.name.as_deref().unwrap_or("<unknown>");
-            self.results_view
-                .add_line(Line::from(format!("  {} {}", d.address, name)));
+    pub fn device_count(&self) -> usize {
+        self.device_count
+    }
+
+    pub fn select_next_device(&mut self) {
+        if self.device_count == 0 {
+            return;
         }
-        self.ble_results = Some(result);
-        self.state = AppState::Completed;
+        let next = self
+            .selected_device
+            .map(|i| (i + 1) % self.device_count)
+            .unwrap_or(0);
+        self.selected_device = Some(next);
+        self.refresh_device_list_display();
+    }
+
+    pub fn select_prev_device(&mut self) {
+        if self.device_count == 0 {
+            return;
+        }
+        let prev = self
+            .selected_device
+            .map(|i| if i == 0 { self.device_count - 1 } else { i - 1 })
+            .unwrap_or(0);
+        self.selected_device = Some(prev);
+        self.refresh_device_list_display();
+    }
+
+    fn refresh_device_list_display(&mut self) {
+        match self.surface {
+            WirelessSurface::WifiScan => {
+                if let Some(r) = self.results.clone() {
+                    self.update_results_view(&r);
+                }
+            }
+            WirelessSurface::LanDiscover => {
+                if let Some(ref r) = self.lan_results {
+                    self.set_lan_results(r.clone());
+                }
+            }
+            WirelessSurface::AdapterInventory => {
+                if let Some(ref r) = self.inventory_results {
+                    self.set_inventory_results(r.clone());
+                }
+            }
+        }
+    }
+
+    /// IP target for LAN-directed scans from the selected row.
+    pub fn selected_lan_ip(&self) -> Option<String> {
+        if self.surface != WirelessSurface::LanDiscover {
+            return None;
+        }
+        let idx = self.selected_device?;
+        Some(
+            self.lan_results
+                .as_ref()?
+                .devices
+                .get(idx)?
+                .ip_address
+                .clone(),
+        )
+    }
+
+    pub fn device_scan_run_request(
+        &self,
+        kind: super::wireless_device::DeviceScanKind,
+    ) -> Option<eggsec_runtime::RunRequest> {
+        if self.focus_area != WirelessFocusArea::Results {
+            return None;
+        }
+        if let Some(ip) = self.selected_lan_ip() {
+            return Some(super::wireless_device::device_scan_request(kind, &ip));
+        }
+        None
+    }
+
+    /// When Results are focused and a row is selected, dispatch a device-targeted scan.
+    pub fn device_target_run_request(&self) -> Option<eggsec_runtime::RunRequest> {
+        if self.focus_area != WirelessFocusArea::Results || self.selected_device.is_none() {
+            return None;
+        }
+        let idx = self.selected_device?;
+        match self.surface {
+            WirelessSurface::WifiScan => {
+                let net = self.results.as_ref()?.networks.get(idx)?;
+                let iface = self.interface();
+                if iface.is_empty() {
+                    return None;
+                }
+                // Refresh Wi‑Fi scan (existing passive wireless operation).
+                let _ = net;
+                Some(wireless_scan_request(iface))
+            }
+            WirelessSurface::LanDiscover => {
+                let dev = self.lan_results.as_ref()?.devices.get(idx)?;
+                Some(port_scan_device_request(&dev.ip_address))
+            }
+            WirelessSurface::AdapterInventory => {
+                let adapter = self.inventory_results.as_ref()?.adapters.get(idx)?;
+                Some(wireless_scan_request(&adapter.name))
+            }
+        }
+    }
+
+    pub fn packet_handoff(&self) -> Option<PacketHandoff> {
+        if self.focus_area != WirelessFocusArea::Results {
+            return None;
+        }
+        let idx = self.selected_device?;
+        let iface = self.interface();
+        match self.surface {
+            WirelessSurface::WifiScan => {
+                let net = self.results.as_ref()?.networks.get(idx)?;
+                Some(packet_handoff_for_interface(
+                    iface,
+                    &packet_filter_for_wifi_bssid(&net.bssid),
+                ))
+            }
+            WirelessSurface::LanDiscover => {
+                let dev = self.lan_results.as_ref()?.devices.get(idx)?;
+                Some(packet_handoff_for_interface(
+                    iface,
+                    &packet_filter_for_lan_ip(&dev.ip_address),
+                ))
+            }
+            WirelessSurface::AdapterInventory => {
+                let adapter = self.inventory_results.as_ref()?.adapters.get(idx)?;
+                Some(packet_handoff_for_interface(&adapter.name, ""))
+            }
+        }
     }
 
     #[cfg(feature = "wireless-advanced")]
@@ -328,6 +501,10 @@ impl WirelessTab {
     }
 
     pub fn set_results(&mut self, results: WirelessScanResult) {
+        self.device_count = results.networks.len();
+        if self.selected_device.is_none() && self.device_count > 0 {
+            self.selected_device = Some(0);
+        }
         self.update_results_view(&results);
         self.results = Some(results);
         self.state = AppState::Completed;
@@ -338,6 +515,7 @@ impl WirelessTab {
 
         let interface = results.interface.clone();
         let network_count = results.networks.len();
+        self.device_count = network_count;
 
         self.results_view.add_line(Line::from(vec![
             Span::styled("Interface: ", Style::default().fg(tc!(warning))),
@@ -349,7 +527,33 @@ impl WirelessTab {
             Span::raw(network_count.to_string()),
         ]));
 
+        if !results.networks.is_empty() {
+            let mut signals: Vec<i32> =
+                results.networks.iter().map(|n| n.signal_strength).collect();
+            signals.sort_unstable();
+            let min = signals.first().copied().unwrap_or(0);
+            let max = signals.last().copied().unwrap_or(0);
+            let avg = signals.iter().sum::<i32>() / signals.len() as i32;
+            let mut channels: Vec<u8> = results.networks.iter().map(|n| n.channel).collect();
+            channels.sort_unstable();
+            channels.dedup();
+            let ch_txt = channels
+                .iter()
+                .map(|c| c.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            self.results_view.add_line(Line::from(vec![
+                Span::styled("Signal summary: ", Style::default().fg(tc!(info))),
+                Span::raw(format!(
+                    "min {min} · max {max} · avg {avg} dBm · channels [{ch_txt}]"
+                )),
+            ]));
+        }
+
         self.results_view.add_line(Line::from(""));
+        self.results_view.add_line(Line::from(
+            "j/k select network · Enter refresh scan · p packet capture",
+        ));
         self.results_view.add_line(Line::from(vec![
             Span::styled(format!("{:<20}", "SSID"), Style::default().fg(tc!(warning))),
             Span::styled(
@@ -364,7 +568,9 @@ impl WirelessTab {
             Span::styled("SIGNAL", Style::default().fg(tc!(warning))),
         ]));
 
-        for network in &results.networks {
+        for (i, network) in results.networks.iter().enumerate() {
+            let selected = self.selected_device == Some(i);
+            let row_prefix = if selected { "> " } else { "  " };
             let ssid_display = if network.ssid.len() > 18 {
                 let truncate_pos = network
                     .ssid
@@ -378,6 +584,7 @@ impl WirelessTab {
                 network.ssid.clone()
             };
             self.results_view.add_line(Line::from(vec![
+                Span::raw(row_prefix.to_string()),
                 Span::styled(
                     format!("{:<20}", ssid_display),
                     Style::default().fg(tc!(success)),
@@ -431,12 +638,23 @@ impl WirelessTab {
     }
 
     pub fn start(&mut self) {
-        if !self.interface().is_empty() {
-            self.state = AppState::Running;
-            self.progress.current = 0;
-            self.results = None;
-            self.results_view.clear();
-            self.error = None;
+        if !self.can_start() {
+            return;
+        }
+        self.state = AppState::Running;
+        self.progress.current = 0;
+        self.results_view.clear();
+        self.error = None;
+        match self.surface {
+            WirelessSurface::WifiScan => {
+                self.results = None;
+            }
+            WirelessSurface::LanDiscover => {
+                self.lan_results = None;
+            }
+            WirelessSurface::AdapterInventory => {
+                self.inventory_results = None;
+            }
         }
     }
 
@@ -497,7 +715,11 @@ impl TabState for WirelessTab {
     fn reset(&mut self) {
         self.state = AppState::Idle;
         self.results = None;
+        self.lan_results = None;
+        self.inventory_results = None;
         self.progress.current = 0;
+        self.selected_device = None;
+        self.device_count = 0;
         self.progress.total = 0;
         self.results_view.clear();
         self.error = None;
@@ -542,20 +764,29 @@ impl TabRender for WirelessTab {
         let input_area = chunks.get(0).copied().unwrap_or(area);
         let results_area = chunks.get(1).copied().unwrap_or_default();
 
+        let surface_title = format!(
+            " {} [m] next mode · {}",
+            self.surface_label(),
+            match self.surface {
+                WirelessSurface::WifiScan => "interface required",
+                WirelessSurface::LanDiscover => "interface optional",
+                WirelessSurface::AdapterInventory => "no interface needed",
+            }
+        );
         let input_block = Block::default()
             .borders(Borders::ALL)
             .title({
                 #[cfg(feature = "wireless-advanced")]
                 {
                     if self.active_mode {
-                        " Wireless Scan + Active Attack Configuration "
+                        format!(" Wireless + Active Attack ·{surface_title} ")
                     } else {
-                        " Wireless Scan Configuration "
+                        format!(" Wireless ·{surface_title} ")
                     }
                 }
                 #[cfg(not(feature = "wireless-advanced"))]
                 {
-                    " Wireless Scan Configuration "
+                    format!(" Wireless ·{surface_title} ")
                 }
             })
             .border_style(
@@ -727,12 +958,13 @@ impl TabInput for WirelessTab {
         if self.is_running() {
             return;
         }
+        if c == 'm' {
+            self.inputs.blur();
+            self.cycle_surface();
+            return;
+        }
         match self.focus_area {
             WirelessFocusArea::Inputs => {
-                if c == 'm' && !self.inputs.is_focused() {
-                    self.cycle_surface();
-                    return;
-                }
                 #[cfg(feature = "wireless-advanced")]
                 if c == 'a' && !self.inputs.is_focused() {
                     self.toggle_active_mode();
@@ -823,7 +1055,11 @@ impl TabInput for WirelessTab {
             return;
         }
         if self.focus_area == WirelessFocusArea::Results {
-            self.scroll_results_up();
+            if self.device_count > 0 {
+                self.select_prev_device();
+            } else {
+                self.scroll_results_up();
+            }
         }
     }
 
@@ -832,7 +1068,11 @@ impl TabInput for WirelessTab {
             return;
         }
         if self.focus_area == WirelessFocusArea::Results {
-            self.scroll_results_down();
+            if self.device_count > 0 {
+                self.select_next_device();
+            } else {
+                self.scroll_results_down();
+            }
         }
     }
 
@@ -1003,6 +1243,30 @@ impl TabInput for WirelessTab {
 
     fn primary_target(&self) -> Option<String> {
         Some(self.interface().to_string())
+    }
+}
+
+#[cfg(all(test, feature = "wireless"))]
+mod surface_tests {
+    use super::*;
+
+    #[test]
+    fn start_wifi_surface_requires_interface() {
+        let mut tab = WirelessTab::new();
+        tab.surface = WirelessSurface::WifiScan;
+        tab.start();
+        assert_eq!(tab.state, AppState::Idle);
+        tab.inputs.fields[0].value = "wlan0".to_string();
+        tab.start();
+        assert_eq!(tab.state, AppState::Running);
+    }
+
+    #[test]
+    fn canonical_operation_id_tracks_surface() {
+        let mut tab = WirelessTab::new();
+        assert_eq!(tab.canonical_operation_id(), "wireless");
+        tab.surface = WirelessSurface::AdapterInventory;
+        assert_eq!(tab.canonical_operation_id(), "wireless-inventory");
     }
 }
 
