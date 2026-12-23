@@ -11,6 +11,8 @@ use eggsec_runtime::{ClientId, RuntimeSurface};
 pub enum ClientKind {
     Cli,
     Tui,
+    /// Browser graphical UI attached over daemon HTTP/SSE (loopback).
+    WebUi,
     DaemonInternal,
     Mcp,
     Rest,

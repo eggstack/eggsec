@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [features]
 default = []
-http-api = ["dep:axum", "dep:async-stream", "dep:futures"]
+http-api = ["dep:axum", "dep:async-stream", "dep:futures", "dep:tower-http"]
 # Full executor needs engine CLI types (`runtime_bridge` is cli-gated).
 # Phase E WS2: engine default is empty, so enable `cli` explicitly here.
 full-executor = ["dep:eggsec", "eggsec/cli"]
@@ -39,6 +39,7 @@ clap = { version = "4", features = ["derive"] }
 axum = { version = "0.8", optional = true }
 async-stream = { version = "0.3", optional = true }
 futures = { version = "0.3", optional = true }
+tower-http = { version = "0.6", optional = true, features = ["cors", "fs"] }
 
 [dev-dependencies]
 reqwest = { version = "0.13", features = ["json", "rustls-no-provider"], default-features = false }

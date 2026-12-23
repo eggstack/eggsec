@@ -1,4 +1,5 @@
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::extract::{FromRequestParts, Path, State};
@@ -26,6 +27,9 @@ pub struct HttpConfig {
     /// before the command is dispatched.
     pub require_auth: bool,
     pub allow_public_bind: bool,
+    /// Optional directory of built web UI static assets (e.g. `web-ui/dist`).
+    /// Served under `/ui/` on the same loopback listener as the API.
+    pub static_ui_dir: Option<PathBuf>,
 }
 
 impl Default for HttpConfig {
@@ -34,8 +38,75 @@ impl Default for HttpConfig {
             bind_addr: "127.0.0.1:9876".into(),
             require_auth: false,
             allow_public_bind: false,
+            static_ui_dir: None,
         }
     }
+}
+
+/// Build the API router (shared by production server and tests).
+pub(crate) fn api_router(state: Arc<HttpState>) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .route("/capabilities", get(capabilities))
+        .route("/clients/declare", post(declare_client))
+        .route("/sessions", get(list_sessions).post(create_session))
+        .route("/sessions/{session_id}/snapshot", get(get_snapshot))
+        .route("/sessions/{session_id}/tasks", post(submit_task))
+        .route(
+            "/sessions/{session_id}/tasks/{task_id}/cancel",
+            post(cancel_task),
+        )
+        .route(
+            "/sessions/{session_id}/tasks/{task_id}",
+            get(get_task_result),
+        )
+        .route("/sessions/{session_id}/cancel-active", post(cancel_active))
+        .route("/sessions/{session_id}/events", get(subscribe_events))
+        .route(
+            "/sessions/{session_id}/policy/approve",
+            post(approve_policy),
+        )
+        .route("/sessions/{session_id}", delete(close_session))
+        .route("/sessions/persisted", get(list_persisted_sessions))
+        .route(
+            "/sessions/persisted/{session_id}",
+            get(get_persisted_snapshot),
+        )
+        .with_state(state)
+}
+
+#[cfg(feature = "http-api")]
+fn loopback_cors_layer() -> tower_http::cors::CorsLayer {
+    use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, CorsLayer};
+
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::predicate(|origin, _| {
+            origin.to_str().ok().is_some_and(|s| {
+                s.starts_with("http://127.0.0.1:") || s.starts_with("http://localhost:")
+            })
+        }))
+        .allow_methods(AllowMethods::any())
+        .allow_headers(AllowHeaders::any())
+}
+
+#[cfg(feature = "http-api")]
+fn app_router(state: Arc<HttpState>, static_ui_dir: Option<PathBuf>) -> Router {
+    use tower_http::services::{ServeDir, ServeFile};
+
+    let api = api_router(state);
+    let Some(dir) = static_ui_dir.filter(|p| p.is_dir()) else {
+        return api.layer(loopback_cors_layer());
+    };
+
+    tracing::info!(path = %dir.display(), "Serving web UI static assets at /ui/");
+    let ui = Router::new()
+        .nest_service(
+            "/ui",
+            ServeDir::new(dir.clone()).not_found_service(ServeFile::new(dir.join("index.html"))),
+        )
+        .layer(loopback_cors_layer());
+
+    Router::new().merge(api).merge(ui)
 }
 
 struct HttpState {
@@ -605,34 +676,7 @@ pub async fn run_http_server(
         require_auth: config.require_auth,
     });
 
-    let app = Router::new()
-        .route("/health", get(health))
-        .route("/capabilities", get(capabilities))
-        .route("/clients/declare", post(declare_client))
-        .route("/sessions", get(list_sessions).post(create_session))
-        .route("/sessions/{session_id}/snapshot", get(get_snapshot))
-        .route("/sessions/{session_id}/tasks", post(submit_task))
-        .route(
-            "/sessions/{session_id}/tasks/{task_id}/cancel",
-            post(cancel_task),
-        )
-        .route(
-            "/sessions/{session_id}/tasks/{task_id}",
-            get(get_task_result),
-        )
-        .route("/sessions/{session_id}/cancel-active", post(cancel_active))
-        .route("/sessions/{session_id}/events", get(subscribe_events))
-        .route(
-            "/sessions/{session_id}/policy/approve",
-            post(approve_policy),
-        )
-        .route("/sessions/{session_id}", delete(close_session))
-        .route("/sessions/persisted", get(list_persisted_sessions))
-        .route(
-            "/sessions/persisted/{session_id}",
-            get(get_persisted_snapshot),
-        )
-        .with_state(state);
+    let app = app_router(state, config.static_ui_dir.clone());
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await
@@ -717,30 +761,7 @@ mod tests {
                 host: host_clone,
                 require_auth: false,
             });
-            let app = Router::new()
-                .route("/health", get(health))
-                .route("/capabilities", get(capabilities))
-                .route("/clients/declare", post(declare_client))
-                .route("/sessions", get(list_sessions).post(create_session))
-                .route("/sessions/{session_id}/snapshot", get(get_snapshot))
-                .route("/sessions/{session_id}/tasks", post(submit_task))
-                .route(
-                    "/sessions/{session_id}/tasks/{task_id}/cancel",
-                    post(cancel_task),
-                )
-                .route("/sessions/{session_id}/cancel-active", post(cancel_active))
-                .route("/sessions/{session_id}/events", get(subscribe_events))
-                .route(
-                    "/sessions/{session_id}/policy/approve",
-                    post(approve_policy),
-                )
-                .route("/sessions/{session_id}", delete(close_session))
-                .route("/sessions/persisted", get(list_persisted_sessions))
-                .route(
-                    "/sessions/persisted/{session_id}",
-                    get(get_persisted_snapshot),
-                )
-                .with_state(state);
+            let app = super::app_router(state, None);
 
             axum::serve(listener, app)
                 .with_graceful_shutdown(shutdown_static.cancelled())
