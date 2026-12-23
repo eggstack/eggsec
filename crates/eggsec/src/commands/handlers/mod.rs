@@ -565,6 +565,8 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
         Some(Commands::LanExposedServices(args)) => {
             lan::handle_lan_exposed_services(ctx, args).await
         }
+        #[cfg(feature = "wireless")]
+        Some(Commands::LanScan(args)) => lan::handle_lan_scan(ctx, args).await,
         #[cfg(feature = "evasion")]
         Some(Commands::Evasion(args)) => handle_evasion(ctx, args).await,
         #[cfg(feature = "postex")]

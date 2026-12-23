@@ -487,6 +487,18 @@ pub const REGISTERED_COMMANDS: &[CommandRegistration] = &[
         dispatch_mode: CommandDispatchMode::RegistryBacked,
     },
     CommandRegistration {
+        command_id: "lan-scan",
+        operation_id: Some("lan-scan"),
+        display_name: "LAN Network Scan",
+        category: CommandCategory::SideEffectingNetwork,
+        feature: Some("wireless"),
+        cli_visible: true,
+        tui_visible: true,
+        programmatic_visible: true,
+        cli_interactive_only: false,
+        dispatch_mode: CommandDispatchMode::RegistryBacked,
+    },
+    CommandRegistration {
         command_id: "ble-scan",
         operation_id: Some("ble-scan"),
         display_name: "BLE Device Discovery",

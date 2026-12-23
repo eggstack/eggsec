@@ -142,6 +142,62 @@ pub async fn handle_dns_trust_check(
     Ok(())
 }
 
+pub async fn handle_lan_scan(
+    ctx: &CommandContext,
+    args: crate::cli::lan::LanScanArgs,
+) -> Result<()> {
+    let descriptor = ctx
+        .describe_from_registry("lan-scan", None)
+        .expect("lan-scan should have registry metadata");
+    ctx.evaluate_and_enforce_operation(descriptor)?;
+    let result = crate::wireless::run_lan_scan(
+        crate::wireless::LanScanOptions {
+            subnet: args.subnet,
+            interface: args.interface,
+            max_hosts: args.max_hosts,
+            discovery_concurrency: args.discovery_concurrency,
+            port_concurrency: args.port_concurrency,
+            dry_run: args.dry_run,
+        },
+        Some(&ctx.scope),
+    )
+    .await?;
+    if args.json || ctx.json {
+        write_json_output(ctx, true, args.output, &result).await?;
+    } else {
+        println!(
+            "LAN scan on {}: {} probed, {} live, {} host(s) with ports",
+            result.subnet,
+            result.hosts_probed,
+            result.hosts_alive,
+            result
+                .hosts
+                .iter()
+                .filter(|h| !h.open_ports.is_empty())
+                .count()
+        );
+        for h in &result.hosts {
+            let mac = h.mac_address.as_deref().unwrap_or("-");
+            println!(
+                "  {} ({}) [{}] {} open port(s)",
+                h.ip_address,
+                mac,
+                h.discovery,
+                h.open_ports.len()
+            );
+            for p in &h.open_ports {
+                println!(
+                    "      {} {} {:?}",
+                    p.port,
+                    p.service,
+                    p.product.as_deref().unwrap_or("-")
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 pub async fn handle_lan_exposed_services(
     ctx: &CommandContext,
     args: crate::cli::lan::LanExposedServicesArgs,

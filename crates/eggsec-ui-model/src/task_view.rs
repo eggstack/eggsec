@@ -107,6 +107,7 @@ fn task_kind_label(kind: &TaskKind) -> &'static str {
         TaskKind::DhcpRogueCheck(_) => "Rogue DHCP Check",
         TaskKind::DnsTrustCheck(_) => "DNS Trust Check",
         TaskKind::LanExposedServices(_) => "LAN Exposed Services",
+        TaskKind::LanScan(_) => "LAN Network Scan",
         TaskKind::BleScan(_) => "BLE Scan",
         TaskKind::DbPentest(_) => "DB Pentest",
         TaskKind::Intercept(_) => "Intercept Proxy",

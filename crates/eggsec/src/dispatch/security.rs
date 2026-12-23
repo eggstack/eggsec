@@ -768,6 +768,36 @@ pub async fn run_dns_trust_check_task(
 }
 
 #[cfg(feature = "wireless")]
+pub async fn run_lan_scan_task(
+    params: eggsec_runtime::request::LanScanParams,
+    scope: Option<crate::config::Scope>,
+    progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
+) -> anyhow::Result<TaskResult> {
+    send_progress(&progress_tx, 0, 4).await;
+    let opts = crate::wireless::LanScanOptions {
+        subnet: params.subnet,
+        interface: params.interface,
+        max_hosts: params.max_hosts.unwrap_or(32),
+        discovery_concurrency: params.discovery_concurrency.unwrap_or(16),
+        port_concurrency: params.port_concurrency.unwrap_or(8),
+        dry_run: params.dry_run,
+    };
+    let scope_ref = scope.as_ref();
+    let res = tokio::time::timeout(
+        std::time::Duration::from_secs(300),
+        crate::wireless::run_lan_scan(opts, scope_ref),
+    )
+    .await
+    .map_err(|_| anyhow::anyhow!("LAN scan timed out"))?
+    .map_err(|e| anyhow::anyhow!("{e}"));
+    send_progress(&progress_tx, 4, 4).await;
+    match res {
+        Ok(r) => Ok(TaskResult::LanScan(r)),
+        Err(e) => Ok(TaskResult::Error(e.to_string())),
+    }
+}
+
+#[cfg(feature = "wireless")]
 pub async fn run_lan_exposed_services_task(
     params: eggsec_runtime::request::LanExposedServicesParams,
     scope: Option<crate::config::Scope>,

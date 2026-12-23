@@ -160,6 +160,8 @@ pub enum TaskResult {
     #[cfg(feature = "wireless")]
     LanExposedServices(crate::wireless::LanExposedServicesResult),
     #[cfg(feature = "wireless")]
+    LanScan(crate::wireless::LanScanResult),
+    #[cfg(feature = "wireless")]
     BleScan(crate::wireless::BleScanResult),
     Auth(crate::auth::AuthTestReport),
     #[cfg(feature = "db-pentest")]

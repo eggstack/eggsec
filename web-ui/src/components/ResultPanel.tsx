@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CollapsibleJson } from "./CollapsibleJson";
 import { PortRangeMap } from "./visual/PortRangeMap";
+import { PortSweepGrid } from "./visual/PortSweepGrid";
 import { ProtocolBars } from "./visual/ProtocolBars";
 import { RssiBars } from "./visual/RssiBars";
 import { WifiChannelSpectrum } from "./visual/WifiChannelSpectrum";
@@ -135,6 +136,71 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
             </tbody>
           </table>
         ) : null}
+      </div>
+    );
+  }
+
+  if (env.kind === "lan-scan" && env.payload) {
+    const hosts =
+      (env.payload.hosts as Array<{
+        ip_address?: string;
+        mac_address?: string | null;
+        discovery?: string;
+        open_ports?: Array<{
+          port?: number;
+          service?: string;
+          banner?: string | null;
+          product?: string | null;
+        }>;
+      }>) ?? [];
+    const openPorts = hosts.flatMap((h) =>
+      (h.open_ports ?? []).map((p) => Number(p.port)).filter((n) => !Number.isNaN(n)),
+    );
+    const serviceCounts: Record<string, number> = {};
+    for (const h of hosts) {
+      for (const p of h.open_ports ?? []) {
+        const key = p.service ?? "unknown";
+        serviceCounts[key] = (serviceCounts[key] ?? 0) + 1;
+      }
+    }
+    return (
+      <div>
+        <p>{env.summary}</p>
+        <PortSweepGrid
+          openPorts={openPorts}
+          caption={`Subnet: ${String(env.payload.subnet ?? "—")} · ${String(env.payload.hosts_alive ?? "—")} live host(s)`}
+        />
+        {Object.keys(serviceCounts).length > 0 ? (
+          <ProtocolBars protocols={serviceCounts} />
+        ) : null}
+        {hosts.length === 0 ? (
+          <p className="muted">No live hosts reported.</p>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "0.75rem" }}>
+            <thead>
+              <tr>
+                <th align="left">Host</th>
+                <th align="left">MAC</th>
+                <th align="left">Discovery</th>
+                <th align="left">Open ports</th>
+              </tr>
+            </thead>
+            <tbody>
+              {hosts.map((h) => (
+                <tr key={h.ip_address}>
+                  <td>{String(h.ip_address ?? "—")}</td>
+                  <td>{String(h.mac_address ?? "—")}</td>
+                  <td>{String(h.discovery ?? "—")}</td>
+                  <td>
+                    {(h.open_ports ?? [])
+                      .map((p) => `${p.port}/${p.service ?? "?"}`)
+                      .join(", ") || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     );
   }

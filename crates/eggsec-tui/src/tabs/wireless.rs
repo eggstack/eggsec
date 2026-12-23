@@ -1,5 +1,7 @@
 use crate::app::tab_error::TabError;
-use crate::components::visual::{aggregate_wifi_channels, wifi_channel_spectrum_lines};
+use crate::components::visual::{
+    aggregate_wifi_channels, port_sweep_grid_lines, wifi_channel_spectrum_lines,
+};
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
 };
@@ -13,7 +15,7 @@ use crate::tc;
 use eggsec::wireless::active::ActiveWirelessAttackResult;
 use eggsec::wireless::{
     DhcpRogueCheckResult, DnsTrustCheckResult, LanDiscoverResult, LanExposedServicesResult,
-    WirelessInventoryResult, WirelessScanResult,
+    LanScanResult, WirelessInventoryResult, WirelessScanResult, EXPOSED_SERVICE_PORTS,
 };
 use eggsec_runtime::request::LanDiscoverDepth;
 use ratatui::{
@@ -28,6 +30,7 @@ use ratatui::{
 pub enum WirelessSurface {
     WifiScan,
     LanDiscover,
+    LanScan,
     LocalLab,
     AdapterInventory,
 }
@@ -72,6 +75,7 @@ pub struct WirelessTab {
     pub inputs: InputGroup,
     pub results: Option<WirelessScanResult>,
     pub lan_results: Option<LanDiscoverResult>,
+    pub lan_scan_results: Option<LanScanResult>,
     pub dhcp_results: Option<DhcpRogueCheckResult>,
     pub dns_results: Option<DnsTrustCheckResult>,
     pub exposed_results: Option<LanExposedServicesResult>,
@@ -104,6 +108,7 @@ impl WirelessTab {
             inputs,
             results: None,
             lan_results: None,
+            lan_scan_results: None,
             dhcp_results: None,
             dns_results: None,
             exposed_results: None,
@@ -142,6 +147,7 @@ impl WirelessTab {
         match self.surface {
             WirelessSurface::WifiScan => "Wi-Fi scan",
             WirelessSurface::LanDiscover => "LAN devices",
+            WirelessSurface::LanScan => "LAN scan",
             WirelessSurface::LocalLab => "Local lab",
             WirelessSurface::AdapterInventory => "Adapter inventory",
         }
@@ -159,6 +165,10 @@ impl WirelessTab {
                 " {} [m] next mode · [e] depth {:?} · interface optional ",
                 self.surface_label(),
                 self.lan_depth
+            ),
+            WirelessSurface::LanScan => format!(
+                " {} [m] next mode · active discovery + ports · interface optional ",
+                self.surface_label()
             ),
             WirelessSurface::LocalLab => format!(
                 " {} [m] next mode · [n] {} · interface optional ",
@@ -183,6 +193,7 @@ impl WirelessTab {
         match self.surface {
             WirelessSurface::WifiScan => "wireless",
             WirelessSurface::LanDiscover => "lan-discover",
+            WirelessSurface::LanScan => "lan-scan",
             WirelessSurface::LocalLab => self.local_lab_check.label(),
             WirelessSurface::AdapterInventory => "wireless-inventory",
         }
@@ -196,6 +207,7 @@ impl WirelessTab {
         match self.surface {
             WirelessSurface::WifiScan => !self.interface().is_empty(),
             WirelessSurface::LanDiscover
+            | WirelessSurface::LanScan
             | WirelessSurface::LocalLab
             | WirelessSurface::AdapterInventory => true,
         }
@@ -204,7 +216,8 @@ impl WirelessTab {
     pub fn cycle_surface(&mut self) {
         self.surface = match self.surface {
             WirelessSurface::WifiScan => WirelessSurface::LanDiscover,
-            WirelessSurface::LanDiscover => WirelessSurface::LocalLab,
+            WirelessSurface::LanDiscover => WirelessSurface::LanScan,
+            WirelessSurface::LanScan => WirelessSurface::LocalLab,
             WirelessSurface::LocalLab => WirelessSurface::AdapterInventory,
             WirelessSurface::AdapterInventory => WirelessSurface::WifiScan,
         };
@@ -249,6 +262,36 @@ impl WirelessTab {
                     d.ip_address, mac
                 )));
             }
+        }
+    }
+
+    pub fn set_lan_scan_results(&mut self, result: LanScanResult) {
+        self.lan_scan_results = Some(result.clone());
+        self.state = AppState::Completed;
+        self.device_count = result.hosts.len();
+        if self.selected_device.is_none() && self.device_count > 0 {
+            self.selected_device = Some(0);
+        }
+        self.results_view.clear();
+        self.results_view.add_line(Line::from(format!(
+            "LAN scan on {} — {} live / {} probed",
+            result.subnet, result.hosts_alive, result.hosts_probed
+        )));
+        self.results_view.add_line(Line::from(
+            "j/k select host · Enter port scan · f fingerprint · S full ports · R recon · p capture",
+        ));
+        for (i, h) in result.hosts.iter().enumerate() {
+            let mac = h.mac_address.as_deref().unwrap_or("-");
+            let selected = self.selected_device == Some(i);
+            let prefix = if selected { "> " } else { "  " };
+            let ports: Vec<_> = h.open_ports.iter().map(|p| p.port.to_string()).collect();
+            self.results_view.add_line(Line::from(format!(
+                "{prefix}{} {} [{}] ports=[{}]",
+                h.ip_address,
+                mac,
+                h.discovery,
+                ports.join(",")
+            )));
         }
     }
 
@@ -401,6 +444,11 @@ impl WirelessTab {
                     self.set_lan_results(r.clone());
                 }
             }
+            WirelessSurface::LanScan => {
+                if let Some(ref r) = self.lan_scan_results {
+                    self.set_lan_scan_results(r.clone());
+                }
+            }
             WirelessSurface::AdapterInventory => {
                 if let Some(ref r) = self.inventory_results {
                     self.set_inventory_results(r.clone());
@@ -450,6 +498,14 @@ impl WirelessTab {
                     .ip_address
                     .clone(),
             ),
+            WirelessSurface::LanScan => Some(
+                self.lan_scan_results
+                    .as_ref()?
+                    .hosts
+                    .get(idx)?
+                    .ip_address
+                    .clone(),
+            ),
             WirelessSurface::LocalLab if self.local_lab_check == LocalLabCheck::ExposedServices => {
                 self.exposed_hosts().get(idx).cloned()
             }
@@ -491,6 +547,10 @@ impl WirelessTab {
                 let dev = self.lan_results.as_ref()?.devices.get(idx)?;
                 Some(port_scan_device_request(&dev.ip_address))
             }
+            WirelessSurface::LanScan => {
+                let host = self.lan_scan_results.as_ref()?.hosts.get(idx)?;
+                Some(port_scan_device_request(&host.ip_address))
+            }
             WirelessSurface::LocalLab => {
                 let ip = self.selected_lan_ip()?;
                 Some(port_scan_device_request(&ip))
@@ -521,6 +581,13 @@ impl WirelessTab {
                 Some(packet_handoff_for_interface(
                     iface,
                     &packet_filter_for_lan_ip(&dev.ip_address),
+                ))
+            }
+            WirelessSurface::LanScan => {
+                let host = self.lan_scan_results.as_ref()?.hosts.get(idx)?;
+                Some(packet_handoff_for_interface(
+                    iface,
+                    &packet_filter_for_lan_ip(&host.ip_address),
                 ))
             }
             WirelessSurface::AdapterInventory => {
@@ -861,6 +928,9 @@ impl WirelessTab {
             WirelessSurface::LanDiscover => {
                 self.lan_results = None;
             }
+            WirelessSurface::LanScan => {
+                self.lan_scan_results = None;
+            }
             WirelessSurface::LocalLab => match self.local_lab_check {
                 LocalLabCheck::DhcpRogue => self.dhcp_results = None,
                 LocalLabCheck::DnsTrust => self.dns_results = None,
@@ -930,6 +1000,7 @@ impl TabState for WirelessTab {
         self.state = AppState::Idle;
         self.results = None;
         self.lan_results = None;
+        self.lan_scan_results = None;
         self.dhcp_results = None;
         self.dns_results = None;
         self.exposed_results = None;
@@ -1084,6 +1155,11 @@ impl TabRender for WirelessTab {
                     .results
                     .as_ref()
                     .is_some_and(|r| !r.networks.is_empty());
+            let show_lan_port_map = matches!(self.surface, WirelessSurface::LanScan)
+                && self
+                    .lan_scan_results
+                    .as_ref()
+                    .is_some_and(|r| !r.hosts.is_empty());
             if show_spectrum {
                 let chunks = Layout::default()
                     .direction(Direction::Vertical)
@@ -1105,6 +1181,44 @@ impl TabRender for WirelessTab {
                             .border_style(Style::default().fg(tc!(border))),
                     );
                     f.render_widget(spectrum, spectrum_area);
+                }
+                self.results_view.render(f, list_area, Some(tc!(success)));
+            } else if show_lan_port_map {
+                let chunks = Layout::default()
+                    .direction(Direction::Vertical)
+                    .constraints([Constraint::Length(11), Constraint::Min(0)])
+                    .split(results_area);
+                let chart_area = chunks.first().copied().unwrap_or(results_area);
+                let list_area = chunks.get(1).copied().unwrap_or(results_area);
+                if let Some(ref scan) = self.lan_scan_results {
+                    let open_ports: std::collections::HashSet<u16> =
+                        if let Some(idx) = self.selected_device {
+                            scan.hosts
+                                .get(idx)
+                                .map(|h| h.open_ports.iter().map(|p| p.port).collect())
+                                .unwrap_or_default()
+                        } else {
+                            scan.hosts
+                                .iter()
+                                .flat_map(|h| h.open_ports.iter().map(|p| p.port))
+                                .collect()
+                        };
+                    let subtitle = if let Some(idx) = self.selected_device {
+                        scan.hosts
+                            .get(idx)
+                            .map(|h| format!("Host {} (selected)", h.ip_address))
+                            .unwrap_or_else(|| "All live hosts (any open)".to_string())
+                    } else {
+                        "All live hosts (any open)".to_string()
+                    };
+                    let lines =
+                        port_sweep_grid_lines(EXPOSED_SERVICE_PORTS, &open_ports, &subtitle);
+                    let chart = Paragraph::new(lines).block(
+                        Block::default()
+                            .borders(Borders::BOTTOM)
+                            .border_style(Style::default().fg(tc!(border))),
+                    );
+                    f.render_widget(chart, chart_area);
                 }
                 self.results_view.render(f, list_area, Some(tc!(success)));
             } else {

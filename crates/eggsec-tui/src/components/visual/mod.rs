@@ -9,7 +9,7 @@ mod rssi_bars;
 #[cfg(feature = "wireless")]
 mod wifi_channels;
 
-pub use port_map::{port_map_lines, PortMapEntry};
+pub use port_map::{port_map_lines, port_sweep_grid_lines, PortMapEntry};
 
 #[cfg(feature = "packet-inspection")]
 pub use protocol_mix::{protocol_counts_from_packet_infos, protocol_mix_lines};

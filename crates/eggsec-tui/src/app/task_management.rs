@@ -656,6 +656,29 @@ impl TaskBuilder for super::tabs::WirelessTab {
         }
         use super::tabs::wireless::WirelessSurface;
         match self.surface {
+            WirelessSurface::LanScan => {
+                let iface = {
+                    let i = self.interface();
+                    if i.is_empty() {
+                        None
+                    } else {
+                        Some(i.to_string())
+                    }
+                };
+                Some(RunRequest {
+                    task_kind: TaskKind::LanScan(eggsec_runtime::request::LanScanParams {
+                        subnet: None,
+                        interface: iface,
+                        max_hosts: Some(32),
+                        discovery_concurrency: Some(16),
+                        port_concurrency: Some(8),
+                        dry_run: false,
+                    }),
+                    requested_by: None,
+                    surface: RuntimeSurface::TuiManual,
+                    labels: vec![],
+                })
+            }
             WirelessSurface::LanDiscover => Some(RunRequest {
                 task_kind: TaskKind::LanDiscover(eggsec_runtime::request::LanDiscoverParams {
                     interface: {

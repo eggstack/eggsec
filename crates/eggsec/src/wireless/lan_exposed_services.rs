@@ -59,7 +59,7 @@ pub fn parse_default_route_subnet(route_table: &str) -> Option<String> {
     None
 }
 
-fn enumerate_hosts(cidr: &str, max_hosts: u32) -> Result<Vec<String>> {
+pub(crate) fn enumerate_hosts(cidr: &str, max_hosts: u32) -> Result<Vec<String>> {
     let (base, prefix) = cidr
         .split_once('/')
         .ok_or_else(|| EggsecError::Config(format!("invalid CIDR: {cidr}")))?;
@@ -91,7 +91,7 @@ pub fn filter_hosts_by_scope(hosts: &[String], scope: &Scope) -> Vec<String> {
         .collect()
 }
 
-fn service_label(port: u16) -> &'static str {
+pub(crate) fn service_label(port: u16) -> &'static str {
     match port {
         21 => "ftp",
         22 => "ssh",
@@ -109,7 +109,7 @@ fn service_label(port: u16) -> &'static str {
     }
 }
 
-async fn probe_port(host: &str, port: u16) -> Option<String> {
+pub(crate) async fn probe_tcp_port(host: &str, port: u16) -> Option<String> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpStream;
     let addr = format!("{host}:{port}");
@@ -220,7 +220,7 @@ pub async fn run_lan_exposed_services(
             let host = host.clone();
             tasks.push(tokio::spawn(async move {
                 let _permit = permit;
-                let banner = probe_port(&host, *port).await;
+                let banner = probe_tcp_port(&host, *port).await;
                 banner.map(|b| ExposedServiceFinding {
                     category: "lan-exposed".to_string(),
                     severity: if *port == 23 || *port == 6379 || *port == 9200 {

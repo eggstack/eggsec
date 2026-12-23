@@ -560,6 +560,11 @@ impl super::App {
                 None
             }
             #[cfg(feature = "wireless")]
+            TaskResult::LanScan(r) => {
+                self.tabs.wireless.set_lan_scan_results(r);
+                None
+            }
+            #[cfg(feature = "wireless")]
             TaskResult::DhcpRogueCheck(r) => {
                 self.tabs.wireless.set_dhcp_results(r);
                 None

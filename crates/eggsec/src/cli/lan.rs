@@ -63,6 +63,29 @@ pub struct DnsTrustCheckArgs {
 }
 
 #[derive(clap::Args, Clone)]
+pub struct LanScanArgs {
+    #[arg(
+        long,
+        help = "Subnet CIDR to scan (/24 only, default: inferred from route)"
+    )]
+    pub subnet: Option<String>,
+    #[arg(long, help = "Limit ARP MAC enrichment to this interface")]
+    pub interface: Option<String>,
+    #[arg(long, default_value_t = 32, help = "Maximum hosts to probe")]
+    pub max_hosts: u32,
+    #[arg(long, default_value_t = 16, help = "Concurrent host discovery probes")]
+    pub discovery_concurrency: usize,
+    #[arg(long, default_value_t = 8, help = "Concurrent port probes per host")]
+    pub port_concurrency: usize,
+    #[arg(long, help = "Plan mode only")]
+    pub dry_run: bool,
+    #[arg(long, help = "Output results as JSON")]
+    pub json: bool,
+    #[arg(long, short = 'o', help = "Output to file")]
+    pub output: Option<String>,
+}
+
+#[derive(clap::Args, Clone)]
 pub struct LanExposedServicesArgs {
     #[arg(
         long,

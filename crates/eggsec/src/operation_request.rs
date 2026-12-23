@@ -527,6 +527,7 @@ mod tests {
             TaskKind::DhcpRogueCheck(DhcpRogueCheckParams::default()),
             TaskKind::DnsTrustCheck(DnsTrustCheckParams::default()),
             TaskKind::LanExposedServices(LanExposedServicesParams::default()),
+            TaskKind::LanScan(LanScanParams::default()),
             TaskKind::BleScan(BleScanParams::default()),
             TaskKind::DbPentest(DbPentestParams {
                 db_type: "postgres".into(),
@@ -544,7 +545,7 @@ mod tests {
             // Target extraction must not panic for any variant.
             let _ = target_for_task_kind(kind);
         }
-        assert_eq!(kinds.len(), 35);
+        assert_eq!(kinds.len(), 36);
     }
 
     #[cfg(feature = "cli")]

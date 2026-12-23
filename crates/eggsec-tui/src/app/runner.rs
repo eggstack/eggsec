@@ -61,6 +61,7 @@ fn tab_for_task_kind(kind: &TaskKind) -> Tab {
         TaskKind::LanDiscover(_) => Tab::Wireless,
         TaskKind::DhcpRogueCheck(_) => Tab::Wireless,
         TaskKind::DnsTrustCheck(_) => Tab::Wireless,
+        TaskKind::LanScan(_) => Tab::Wireless,
         TaskKind::LanExposedServices(_) => Tab::Wireless,
         TaskKind::BleScan(_) => Tab::Ble,
         TaskKind::DbPentest(_) => Tab::DbPentest,
