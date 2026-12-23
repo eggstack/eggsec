@@ -95,6 +95,19 @@ async fn discover_linux(
 ) -> Result<LanDiscoverResult> {
     use tokio::process::Command;
 
+    if crate::fixture_gate::lan_hygiene_fixture_active() {
+        let mut result = LanDiscoverResult {
+            source: "fixture-lan-neighbors".to_string(),
+            interface: opts.interface,
+            depth: opts.depth,
+            devices: fixture_lan_devices(),
+            duration_secs: start.elapsed().as_secs(),
+        };
+        maybe_enrich(&mut result, opts.depth).await?;
+        result.duration_secs = start.elapsed().as_secs();
+        return Ok(result);
+    }
+
     let mut devices = parse_proc_net_arp(opts.interface.as_deref());
 
     if devices.is_empty() {
@@ -251,6 +264,42 @@ pub fn parse_ip_neigh(output: &str, interface_filter: Option<&str>) -> Vec<LanDe
         });
     }
     devices
+}
+
+/// Canned neighbors aligned with `tests/fixtures/wireless/*` enrichment records.
+fn fixture_lan_devices() -> Vec<LanDevice> {
+    vec![
+        LanDevice {
+            ip_address: "192.168.1.1".to_string(),
+            mac_address: Some("aa:bb:cc:dd:ee:ff".to_string()),
+            interface: Some("wlan0".to_string()),
+            state: "reachable".to_string(),
+            hostname: Some("gateway".to_string()),
+            device_kind: LanDeviceKind::Unknown,
+            friendly_name: None,
+            discovery_sources: Vec::new(),
+        },
+        LanDevice {
+            ip_address: "192.168.1.10".to_string(),
+            mac_address: Some("11:22:33:44:55:66".to_string()),
+            interface: Some("wlan0".to_string()),
+            state: "reachable".to_string(),
+            hostname: None,
+            device_kind: LanDeviceKind::Unknown,
+            friendly_name: None,
+            discovery_sources: Vec::new(),
+        },
+        LanDevice {
+            ip_address: "192.168.1.20".to_string(),
+            mac_address: Some("aa:11:22:33:44:55".to_string()),
+            interface: Some("wlan0".to_string()),
+            state: "reachable".to_string(),
+            hostname: None,
+            device_kind: LanDeviceKind::Unknown,
+            friendly_name: None,
+            discovery_sources: Vec::new(),
+        },
+    ]
 }
 
 pub fn parse_arp_a(output: &str, _interface_filter: Option<&str>) -> Vec<LanDevice> {

@@ -405,11 +405,23 @@ impl WirelessTab {
                     self.set_inventory_results(r.clone());
                 }
             }
-            WirelessSurface::LocalLab => {
-                if let Some(ref r) = self.exposed_results {
-                    self.set_exposed_results(r.clone());
+            WirelessSurface::LocalLab => match self.local_lab_check {
+                LocalLabCheck::DhcpRogue => {
+                    if let Some(ref r) = self.dhcp_results {
+                        self.set_dhcp_results(r.clone());
+                    }
                 }
-            }
+                LocalLabCheck::DnsTrust => {
+                    if let Some(ref r) = self.dns_results {
+                        self.set_dns_results(r.clone());
+                    }
+                }
+                LocalLabCheck::ExposedServices => {
+                    if let Some(ref r) = self.exposed_results {
+                        self.set_exposed_results(r.clone());
+                    }
+                }
+            },
         }
     }
 
@@ -848,11 +860,11 @@ impl WirelessTab {
             WirelessSurface::LanDiscover => {
                 self.lan_results = None;
             }
-            WirelessSurface::LocalLab => {
-                self.dhcp_results = None;
-                self.dns_results = None;
-                self.exposed_results = None;
-            }
+            WirelessSurface::LocalLab => match self.local_lab_check {
+                LocalLabCheck::DhcpRogue => self.dhcp_results = None,
+                LocalLabCheck::DnsTrust => self.dns_results = None,
+                LocalLabCheck::ExposedServices => self.exposed_results = None,
+            },
             WirelessSurface::AdapterInventory => {
                 self.inventory_results = None;
             }
@@ -1161,22 +1173,18 @@ impl TabInput for WirelessTab {
             self.cycle_surface();
             return;
         }
+        if !self.inputs.is_focused() {
+            if self.surface == WirelessSurface::LocalLab && c == 'n' {
+                self.cycle_local_lab_check();
+                return;
+            }
+            if self.surface == WirelessSurface::LanDiscover && c == 'e' {
+                self.toggle_lan_depth();
+                return;
+            }
+        }
         match self.focus_area {
             WirelessFocusArea::Inputs => {
-                if self.surface == WirelessSurface::LocalLab
-                    && c == 'n'
-                    && !self.inputs.is_focused()
-                {
-                    self.cycle_local_lab_check();
-                    return;
-                }
-                if self.surface == WirelessSurface::LanDiscover
-                    && c == 'e'
-                    && !self.inputs.is_focused()
-                {
-                    self.toggle_lan_depth();
-                    return;
-                }
                 #[cfg(feature = "wireless-advanced")]
                 if c == 'a' && !self.inputs.is_focused() {
                     self.toggle_active_mode();
