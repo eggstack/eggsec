@@ -726,7 +726,7 @@ macro_rules! tab_input_narea {
 /// );
 /// ```
 #[macro_export]
-macro_rules! tab_input_custom {
+macro_rules! tab_input_custom_delegates {
     (
         $tab:ty,
         core: $core:ident,
@@ -734,12 +734,6 @@ macro_rules! tab_input_custom {
         Inputs: $inputs_variant:expr,
         Results: $results_variant:expr
     ) => {
-        fn ensure_input_focus(&mut self) {
-            if self.$focus == $inputs_variant {
-                $crate::tabs::core::ensure_first_field_focused(&mut self.$core);
-            }
-        }
-
         fn handle_char(&mut self, c: char) {
             let running = self.is_running();
             let inputs = self.$focus == $inputs_variant;
@@ -826,6 +820,31 @@ macro_rules! tab_input_custom {
         fn is_at_right_edge(&self) -> bool {
             $crate::tabs::core::is_at_right_edge_simple(self.$focus, $inputs_variant, &self.$core)
         }
+    };
+}
+
+#[macro_export]
+macro_rules! tab_input_custom {
+    (
+        $tab:ty,
+        core: $core:ident,
+        focus: $focus:ident,
+        Inputs: $inputs_variant:expr,
+        Results: $results_variant:expr
+    ) => {
+        fn ensure_input_focus(&mut self) {
+            if self.$focus == $inputs_variant {
+                $crate::tabs::core::ensure_first_field_focused(&mut self.$core);
+            }
+        }
+
+        $crate::tab_input_custom_delegates!(
+            $tab,
+            core: $core,
+            focus: $focus,
+            Inputs: $inputs_variant,
+            Results: $results_variant
+        );
     };
 }
 

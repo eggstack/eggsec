@@ -1,7 +1,7 @@
 use crate::components::{empty_state_paragraph, InputField, Selector, SelectorItem};
 use crate::tabs::core::TabCore;
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
-use crate::{tab_input_custom, tab_state_boilerplate, tc};
+use crate::{tab_input_custom_delegates, tab_state_boilerplate, tc};
 use eggsec::vuln::{
     AssetCriticality, CvssScore, ExploitInfo, PrioritizedFinding, Remediation, TriageResult,
 };
@@ -480,7 +480,7 @@ impl TabInput for VulnTab {
         }
     }
 
-    tab_input_custom!(
+    tab_input_custom_delegates!(
         VulnTab,
         core: core,
         focus: focus_area,

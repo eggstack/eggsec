@@ -158,7 +158,10 @@ impl RequestBuilder {
             body,
             timeout,
         } = self;
-        client.inner.execute(method, url, headers, body, timeout).await
+        client
+            .inner
+            .execute(method, url, headers, body, timeout)
+            .await
     }
 }
 
@@ -203,10 +206,7 @@ impl ClientInner {
     ) -> Result<Response> {
         let url = Url::parse(&url)
             .map_err(|e| EggsecError::InvalidTarget(format!("invalid recon URL: {e}")))?;
-        let timeout_secs = request_timeout
-            .unwrap_or(self.timeout)
-            .as_secs()
-            .max(1);
+        let timeout_secs = request_timeout.unwrap_or(self.timeout).as_secs().max(1);
         let mut req = ScopedHttpRequest::new(method, url).map_err(transport_error)?;
         let header_map: HashMap<String, String> = headers.into_iter().collect();
         req = req.with_headers(&header_map).map_err(transport_error)?;
