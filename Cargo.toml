@@ -25,6 +25,7 @@ members = [
     "crates/eggsec-udp-scan",
     "crates/cve-feeds",
 ]
+exclude = ["desktop/src-tauri"]
 resolver = "2"
 
 [workspace.package]

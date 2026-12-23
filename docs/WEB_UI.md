@@ -58,6 +58,10 @@ Regenerate JSON metadata from TUI `TabSpec`:
 python3 scripts/export_web_ui_catalog.py
 ```
 
+## Desktop shell (Tauri)
+
+For a native window that starts or attaches to the loopback daemon and loads `/ui/`, see **`docs/DESKTOP.md`**.
+
 ## Security
 
 - Default HTTP bind is **loopback only** (`validate_bind_addr` in `http.rs`).

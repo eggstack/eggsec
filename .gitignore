@@ -3,6 +3,11 @@ web-ui/node_modules/
 web-ui/dist/
 web-ui/tsconfig.tsbuildinfo
 
+# Desktop (Tauri)
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
 # Build artifacts
 /target
 crates/*/target/
