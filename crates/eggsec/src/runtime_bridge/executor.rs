@@ -172,12 +172,18 @@ impl RuntimeTaskExecutor for EggsecRuntimeExecutor {
             })?;
 
             // Log the approved operation for audit.
+            let target_label = bundle
+                .approved()
+                .descriptor()
+                .target
+                .as_deref()
+                .unwrap_or("—");
             sink.log(
                 LogLevel::Info,
                 format!(
-                    "dispatching {} (target: {:?})",
+                    "dispatching {} (target: {})",
                     bundle.approved().descriptor().operation,
-                    bundle.approved().descriptor().target,
+                    target_label,
                 ),
             );
 

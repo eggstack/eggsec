@@ -767,11 +767,11 @@ impl TaskKind {
             TaskKind::LanExposedServices(p) => p
                 .subnet
                 .clone()
-                .or_else(|| Some("local-subnet".to_string())),
+                .or_else(|| Some("local /24 (route-inferred)".to_string())),
             TaskKind::LanScan(p) => p
                 .subnet
                 .clone()
-                .or_else(|| Some("local-subnet".to_string())),
+                .or_else(|| Some("local /24 (route-inferred)".to_string())),
             TaskKind::BleScan(_) => None,
             TaskKind::DbPentest(p) => Some(p.target.clone()),
             TaskKind::Intercept(p) => p.target.clone(),
