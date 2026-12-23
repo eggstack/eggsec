@@ -22,9 +22,16 @@ import {
   type OperationPage,
   type OperationVariant,
 } from "./catalog/operations";
+import { CollapsibleJson } from "./components/CollapsibleJson";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { ResultPanel } from "./components/ResultPanel";
 import { useGlobalKeybindings } from "./hooks/useGlobalKeybindings";
+import {
+  summarizeCapabilities,
+  summarizeProgressLines,
+  summarizeSessionsPayload,
+} from "./lib/eventSummaries";
+import { isTaskRunning, taskPillLabel, type TabTaskState } from "./lib/taskState";
 import { EGGSEC_WEB_KEYBINDINGS } from "./theme/keybindings";
 import { useTheme } from "./theme/ThemeProvider";
 
@@ -41,14 +48,6 @@ function emptyValues(fields: FormField[]): Record<string, string | boolean | num
   return v;
 }
 
-interface TabTaskState {
-  taskId: string | null;
-  progress: string[];
-  result: unknown;
-  failureReason: string | null;
-  runError: string | null;
-}
-
 const EMPTY_TAB_TASK: TabTaskState = {
   taskId: null,
   progress: [],
@@ -56,20 +55,6 @@ const EMPTY_TAB_TASK: TabTaskState = {
   failureReason: null,
   runError: null,
 };
-
-function taskPillLabel(tabTask: TabTaskState): string {
-  if (!tabTask.taskId) return "idle";
-  if (tabTask.failureReason) return "failed";
-  if (tabTask.result && typeof tabTask.result === "object") {
-    const status = String((tabTask.result as { status?: string }).status ?? "");
-    if (status === "Cancelled") return "cancelled";
-    if (status === "Failed") return "failed";
-    if (status === "Running" || status === "Pending") return "running";
-    if (status === "Completed") return "complete";
-  }
-  if (tabTask.result) return "complete";
-  return "running";
-}
 
 function contextKey(operationId: string, variantId: string) {
   return `${operationId}::${variantId}`;
@@ -510,6 +495,8 @@ function OperationView(props: {
   } = props;
 
   if (operation.id === "dashboard") {
+    const sessionSummary = summarizeSessionsPayload(sessions);
+    const capSummary = summarizeCapabilities(capabilities);
     return (
       <>
         <div className="card">
@@ -527,14 +514,33 @@ function OperationView(props: {
           <button type="button" className="btn secondary" onClick={() => void onNewSession()}>
             New session
           </button>
+          <CollapsibleJson label="Raw health JSON" data={health} />
         </div>
         <div className="card">
           <h3>Sessions</h3>
-          <pre className="log">{JSON.stringify(sessions, null, 2)}</pre>
+          <p>{sessionSummary.headline}</p>
+          {sessionSummary.rows.length > 0 && (
+            <ul className="summary-list">
+              {sessionSummary.rows.map((row) => (
+                <li key={row.label}>
+                  <code>{row.label}</code> — {row.value}
+                </li>
+              ))}
+            </ul>
+          )}
+          <CollapsibleJson label="Raw sessions JSON" data={sessions} />
         </div>
         <div className="card">
           <h3>Advertised capabilities</h3>
-          <pre className="log">{JSON.stringify(capabilities, null, 2)}</pre>
+          <p>{capSummary.headline}</p>
+          {capSummary.bullets.length > 0 && (
+            <ul className="summary-list">
+              {capSummary.bullets.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          )}
+          <CollapsibleJson label="Raw capabilities JSON" data={capabilities} />
         </div>
       </>
     );
@@ -651,23 +657,35 @@ function OperationView(props: {
           <button
             type="button"
             className="btn"
-            disabled={!variantOk}
+            disabled={!variantOk || isTaskRunning(tabTask)}
             onClick={() => void runTask()}
           >
             Run
           </button>
-          <button type="button" className="btn danger secondary" onClick={() => void onCancel()}>
-            Cancel active
-          </button>
+          {isTaskRunning(tabTask) && (
+            <button type="button" className="btn danger secondary" onClick={() => void onCancel()}>
+              Cancel active
+            </button>
+          )}
         </div>
         {tabTask.runError && <p className="status-err">{tabTask.runError}</p>}
       </div>
 
       <div className="card">
         <h3>Progress</h3>
-        <pre className="log">
-          {tabTask.progress.length ? tabTask.progress.join("\n") : "No events yet."}
-        </pre>
+        {(() => {
+          const summary = summarizeProgressLines(tabTask.progress);
+          return (
+            <>
+              <p className="progress-headline">{summary.headline}</p>
+              {summary.detail && <p className="muted">{summary.detail}</p>}
+              <p className="muted" style={{ fontSize: "0.85rem" }}>
+                {summary.eventCount} event{summary.eventCount === 1 ? "" : "s"} in stream
+              </p>
+              <CollapsibleJson label="Raw progress events" data={tabTask.progress} emptyText="No events yet." />
+            </>
+          );
+        })()}
       </div>
 
       <ResultPanel result={tabTask.result} failureReason={tabTask.failureReason} />
