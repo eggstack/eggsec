@@ -5,6 +5,7 @@ mod popup;
 mod progress;
 mod scrollable;
 pub mod selector;
+pub mod visual;
 
 pub use empty_state::empty_state_paragraph;
 pub use feature_unavailable::{

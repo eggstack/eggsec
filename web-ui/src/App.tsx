@@ -218,7 +218,15 @@ export function App() {
       });
       return;
     }
-    const task_kind = buildTaskKind(variant, formValues);
+    let task_kind: ReturnType<typeof buildTaskKind>;
+    try {
+      task_kind = buildTaskKind(variant, formValues);
+    } catch (e) {
+      patchTabTask(ctx, {
+        runError: e instanceof Error ? e.message : String(e),
+      });
+      return;
+    }
     pendingTaskContext.current = ctx;
     let tid: string | null = null;
     try {

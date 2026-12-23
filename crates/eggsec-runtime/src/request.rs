@@ -699,8 +699,9 @@ impl TaskKind {
         }
     }
 
-    /// Canonical target for this task kind (`None` for `NoTarget` or
-    /// interface-bound operations). Wire-compat accessor; engine adapters
+    /// Canonical target for this task kind (`None` for `NoTarget`; packet and
+    /// wireless use `interface` when present as the scope target). Wire-compat
+    /// accessor; engine adapters
     /// delegate to this method (see [`Self::operation_id`]).
     ///
     /// Exhaustive for the same compile-failure guarantee as
@@ -723,7 +724,7 @@ impl TaskKind {
             // target from the selected session in their own descriptor path.
             TaskKind::Resume(_) => None,
             TaskKind::Recon(p) => Some(p.target.clone()),
-            TaskKind::PacketCapture(_) => None,
+            TaskKind::PacketCapture(p) => p.interface.clone(),
             TaskKind::PacketTraceroute(p) => Some(p.target.clone()),
             TaskKind::PacketSend(p) => Some(p.target.clone()),
             TaskKind::GraphQl(p) => Some(p.target.clone()),
@@ -737,7 +738,7 @@ impl TaskKind {
             TaskKind::Integrations(_) => None,
             TaskKind::Workflow(_) => None,
             TaskKind::Vuln(p) => Some(p.target.clone()),
-            TaskKind::Wireless(_) => None,
+            TaskKind::Wireless(p) => p.interface.clone(),
             TaskKind::WirelessActive(_) => None,
             TaskKind::WirelessInventory(_) => None,
             TaskKind::LanDiscover(_) => None,

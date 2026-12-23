@@ -320,8 +320,16 @@ fn packet_family_shares_operation_with_explicit_wire_kinds() {
         assert_eq!(canonical.operation_id(), "packet");
         assert_eq!(executor_route_for(canonical.operation_id()), "network");
     }
-    // Interface-bound capture carries no target; traceroute/send do.
+    // Capture uses interface as scope target when set; traceroute/send use IP target.
     assert_eq!(cap.canonical_target(), None);
+    let cap_fixture = TaskKind::PacketCapture(PacketCaptureParams {
+        interface: Some("fixture".into()),
+        ..Default::default()
+    });
+    assert_eq!(
+        CanonicalOperationRequest::from_task_kind(&cap_fixture).canonical_target(),
+        Some("fixture".to_string())
+    );
     assert_eq!(trace.canonical_target(), Some("127.0.0.1".to_string()));
     assert_eq!(send.canonical_target(), Some("127.0.0.1".to_string()));
     // CLI multiplexers resolve to the packet family before approval.

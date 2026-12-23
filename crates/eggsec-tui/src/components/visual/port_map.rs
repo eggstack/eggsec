@@ -1,0 +1,86 @@
+use eggsec::scanner::ports::PortStatus;
+use ratatui::style::Style;
+use ratatui::text::{Line, Span};
+
+use crate::tc;
+
+#[derive(Debug, Clone, Copy)]
+pub struct PortMapEntry {
+    pub port: u16,
+    pub status: PortStatus,
+}
+
+fn status_glyph(status: PortStatus) -> (&'static str, ratatui::style::Color) {
+    match status {
+        PortStatus::Open => ("█", tc!(success)),
+        PortStatus::Filtered | PortStatus::OpenFiltered => ("▓", tc!(warning)),
+        PortStatus::Closed => ("░", tc!(muted)),
+    }
+}
+
+/// Compact horizontal port-range map (one row of glyphs + legend).
+pub fn port_map_lines(entries: &[PortMapEntry], width: u16) -> Vec<Line<'static>> {
+    let mut lines = Vec::new();
+    lines.push(Line::from(Span::styled(
+        "Port range map",
+        Style::default().fg(tc!(accent)),
+    )));
+
+    if entries.is_empty() {
+        lines.push(Line::from(Span::styled(
+            "  (no ports to plot)",
+            Style::default().fg(tc!(muted)),
+        )));
+        return lines;
+    }
+
+    let min_port = entries.iter().map(|e| e.port).min().unwrap_or(1);
+    let max_port = entries.iter().map(|e| e.port).max().unwrap_or(min_port);
+    let span = (max_port - min_port).max(1) as usize;
+    let bar_w = width.saturating_sub(4) as usize;
+    let bar_w = bar_w.max(20);
+
+    let mut glyphs: Vec<(char, ratatui::style::Color)> = vec![('·', tc!(border)); bar_w];
+
+    for entry in entries {
+        let pos = if span == 0 {
+            0
+        } else {
+            ((entry.port - min_port) as usize * (bar_w - 1)) / span
+        };
+        let (g, color) = status_glyph(entry.status);
+        glyphs[pos] = (g.chars().next().unwrap_or('█'), color);
+    }
+
+    let mut spans: Vec<Span> = Vec::new();
+    for (ch, color) in glyphs {
+        spans.push(Span::styled(ch.to_string(), Style::default().fg(color)));
+    }
+    lines.push(Line::from(spans));
+
+    let open_labels: Vec<String> = entries
+        .iter()
+        .filter(|e| e.status == PortStatus::Open)
+        .map(|e| e.port.to_string())
+        .collect();
+    lines.push(Line::from(vec![
+        Span::styled(
+            format!("{min_port}…{max_port}  "),
+            Style::default().fg(tc!(muted)),
+        ),
+        Span::styled(
+            if open_labels.is_empty() {
+                "open: —".to_string()
+            } else {
+                format!("open: {}", open_labels.join(", "))
+            },
+            Style::default().fg(tc!(success)),
+        ),
+    ]));
+    lines.push(Line::from(Span::styled(
+        "█ open  ▓ filtered  ░ closed  · gap",
+        Style::default().fg(tc!(muted)),
+    )));
+
+    lines
+}

@@ -1,6 +1,7 @@
 //! Dedicated BLE discovery tab (separate from the Wireless Wi‑Fi / LAN multiplexer).
 
 use crate::app::tab_error::TabError;
+use crate::components::visual::{rssi_bar_lines, RssiBarItem};
 use crate::components::{empty_state_paragraph, ProgressGauge, ScrollableText};
 use crate::tabs::wireless_device::{
     ble_scan_request, packet_filter_for_ble_address, packet_handoff_for_interface, PacketHandoff,
@@ -8,6 +9,7 @@ use crate::tabs::wireless_device::{
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
 use crate::tc;
 use eggsec::wireless::{BleDevice, BleScanResult};
+use ratatui::layout::{Constraint, Direction, Layout};
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
@@ -218,7 +220,34 @@ impl TabRender for BleTab {
                 .style(Style::default().fg(tc!(error)));
             f.render_widget(p, inner);
         } else if !self.results_view.is_empty() {
-            self.results_view.render(f, inner, Some(tc!(success)));
+            let chunks = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Length(12), Constraint::Min(0)])
+                .split(inner);
+            let chart_area = chunks.first().copied().unwrap_or(inner);
+            let list_area = chunks.get(1).copied().unwrap_or(inner);
+
+            if let Some(ref result) = self.ble_results {
+                let items: Vec<RssiBarItem<'_>> = result
+                    .devices
+                    .iter()
+                    .map(|d| {
+                        let label = d.name.as_deref().unwrap_or(&d.address);
+                        RssiBarItem {
+                            label,
+                            rssi_dbm: d.rssi,
+                        }
+                    })
+                    .collect();
+                let lines = rssi_bar_lines("BLE signal strength", &items, self.selected_device, 8);
+                let chart = Paragraph::new(lines).block(
+                    Block::default()
+                        .borders(Borders::BOTTOM)
+                        .border_style(Style::default().fg(tc!(border))),
+                );
+                f.render_widget(chart, chart_area);
+            }
+            self.results_view.render(f, list_area, Some(tc!(success)));
         } else {
             let placeholder = empty_state_paragraph(
                 "BLE",

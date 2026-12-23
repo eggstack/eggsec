@@ -1,4 +1,5 @@
 use crate::app::tab_error::TabError;
+use crate::components::visual::{aggregate_wifi_channels, wifi_channel_spectrum_lines};
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
 };
@@ -1078,8 +1079,38 @@ impl TabRender for WirelessTab {
                 .style(Style::default().fg(tc!(error)));
             f.render_widget(error_text, error_inner);
         } else if !self.results_view.is_empty() {
-            self.results_view
-                .render(f, results_area, Some(tc!(success)));
+            let show_spectrum = matches!(self.surface, WirelessSurface::WifiScan)
+                && self
+                    .results
+                    .as_ref()
+                    .is_some_and(|r| !r.networks.is_empty());
+            if show_spectrum {
+                let chunks = Layout::default()
+                    .direction(Direction::Vertical)
+                    .constraints([Constraint::Length(9), Constraint::Min(0)])
+                    .split(results_area);
+                let spectrum_area = chunks.first().copied().unwrap_or(results_area);
+                let list_area = chunks.get(1).copied().unwrap_or(results_area);
+                if let Some(ref scan) = self.results {
+                    let pairs: Vec<(u8, i32)> = scan
+                        .networks
+                        .iter()
+                        .map(|n| (n.channel, n.signal_strength))
+                        .collect();
+                    let points = aggregate_wifi_channels(&pairs);
+                    let lines = wifi_channel_spectrum_lines(&points, spectrum_area.width);
+                    let spectrum = Paragraph::new(lines).block(
+                        Block::default()
+                            .borders(Borders::BOTTOM)
+                            .border_style(Style::default().fg(tc!(border))),
+                    );
+                    f.render_widget(spectrum, spectrum_area);
+                }
+                self.results_view.render(f, list_area, Some(tc!(success)));
+            } else {
+                self.results_view
+                    .render(f, results_area, Some(tc!(success)));
+            }
         } else {
             let placeholder =
                 empty_state_paragraph("Results", "Results will appear here after scanning");

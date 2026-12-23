@@ -336,7 +336,11 @@ impl CanonicalOperationRequest {
         }
     }
 
-    /// Canonical target (`None` for `NoTarget`/interface-bound operations).
+    /// Canonical target (`None` for `NoTarget` operations).
+    ///
+    /// Packet capture and wireless tasks use `interface` as the enforcement
+    /// scope target (`ExplicitScopeRequired`); missing interface fails descriptor
+    /// construction explicitly.
     pub fn canonical_target(&self) -> Option<String> {
         match self {
             Self::PortScan(r) => Some(r.target.clone()),
@@ -360,7 +364,7 @@ impl CanonicalOperationRequest {
             Self::DbPentest(r) => Some(r.target.clone()),
             Self::Storage(_) => None,
             Self::StressTest(p) => Some(p.target.clone()),
-            Self::PacketCapture(_) => None,
+            Self::PacketCapture(p) => p.interface.clone(),
             Self::PacketTraceroute(p) => Some(p.target.clone()),
             Self::PacketSend(p) => Some(p.target.clone()),
             Self::Nse(p) => Some(p.target.clone()),
@@ -370,8 +374,8 @@ impl CanonicalOperationRequest {
             Self::Integrations(_) => None,
             Self::Workflow(_) => None,
             Self::Vuln(p) => Some(p.target.clone()),
-            Self::Wireless(_) => None,
-            Self::WirelessActive(_) => None,
+            Self::Wireless(p) => p.interface.clone(),
+            Self::WirelessActive(p) => p.interface.clone(),
             Self::WirelessInventory(_) => None,
             Self::LanDiscover(_) => None,
             Self::DhcpRogueCheck(_) => None,
@@ -1052,6 +1056,45 @@ pub fn outcome_kind(result: &TaskResult) -> String {
 /// Convert a [`TaskResult`] into a frontend-neutral [`TaskResultEnvelope`].
 ///
 /// Phase 3 closure: this is the single engine-owned result/envelope mapping.
+fn packet_capture_payload(
+    packets_captured: usize,
+    output_file: Option<String>,
+    result: &TaskResult,
+) -> serde_json::Value {
+    #[cfg(feature = "packet-inspection")]
+    {
+        use rustc_hash::FxHashMap;
+        let mut protocols: FxHashMap<String, usize> = FxHashMap::default();
+        if let TaskResult::PacketCapture { packets, .. } = result {
+            for pkt in packets {
+                let name = pkt
+                    .ip
+                    .as_ref()
+                    .map(|ip| ip.protocol_name.as_str())
+                    .unwrap_or("L2");
+                *protocols.entry(name.to_string()).or_default() += 1;
+            }
+        }
+        let proto_json: serde_json::Map<String, serde_json::Value> = protocols
+            .into_iter()
+            .map(|(k, v): (String, usize)| (k, serde_json::json!(v)))
+            .collect();
+        serde_json::json!({
+            "packets_captured": packets_captured,
+            "output_file": output_file,
+            "protocols": proto_json,
+        })
+    }
+    #[cfg(not(feature = "packet-inspection"))]
+    {
+        let _ = result;
+        serde_json::json!({
+            "packets_captured": packets_captured,
+            "output_file": output_file,
+        })
+    }
+}
+
 /// Both the embedded TUI adapter and the daemon-backed `EggsecRuntimeExecutor`
 /// consume it; neither maintains a parallel `TaskResult` match. The `kind`
 /// strings are stable wire discriminators (e.g. `waf` for detection,
@@ -1280,6 +1323,31 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
             "matched_patterns": r.matched_patterns,
             "request_error": r.request_error,
         }),
+        #[cfg(feature = "wireless")]
+        TaskResult::Wireless(r) => serde_json::json!({
+            "interface": r.interface,
+            "networks": r.networks.iter().map(|n| serde_json::json!({
+                "ssid": n.ssid,
+                "bssid": n.bssid,
+                "channel": n.channel,
+                "security": n.security_type.as_str(),
+                "signal_strength": n.signal_strength,
+            })).collect::<Vec<_>>(),
+        }),
+        #[cfg(feature = "wireless")]
+        TaskResult::BleScan(r) => serde_json::json!({
+            "platform": r.platform,
+            "devices": r.devices.iter().map(|d| serde_json::json!({
+                "address": d.address,
+                "name": d.name,
+                "rssi": d.rssi,
+            })).collect::<Vec<_>>(),
+        }),
+        TaskResult::PacketCapture {
+            packets_captured,
+            output_file,
+            ..
+        } => packet_capture_payload(*packets_captured, output_file.clone(), result),
         _ => serde_json::json!({}),
     };
 

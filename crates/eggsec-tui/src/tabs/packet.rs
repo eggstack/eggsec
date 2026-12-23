@@ -1,4 +1,6 @@
 use crate::app::tab_error::TabError;
+#[cfg(feature = "packet-inspection")]
+use crate::components::visual::{protocol_counts_from_packet_infos, protocol_mix_lines};
 use crate::components::{empty_state_paragraph, InputField, InputGroup, ScrollableText, Selector};
 use crate::tabs::core::render_input_fields;
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
@@ -729,12 +731,35 @@ impl TabRender for PacketTab {
 
         #[cfg(feature = "packet-inspection")]
         if self.has_capture_inspector() {
+            let rows = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([
+                    Constraint::Length(if self.capture_packets.is_empty() {
+                        0
+                    } else {
+                        6
+                    }),
+                    Constraint::Min(0),
+                ])
+                .split(results_area);
+            let mix_area = rows.first().copied().unwrap_or(results_area);
+            let body_area = rows.get(1).copied().unwrap_or(results_area);
+
+            if !self.capture_packets.is_empty() {
+                let counts = protocol_counts_from_packet_infos(&self.capture_packets);
+                let mix_lines = protocol_mix_lines(&counts, mix_area.width);
+                let mix_block = Block::default()
+                    .borders(Borders::BOTTOM)
+                    .border_style(Style::default().fg(tc!(border)));
+                f.render_widget(Paragraph::new(mix_lines).block(mix_block), mix_area);
+            }
+
             let cols = Layout::default()
                 .direction(Direction::Horizontal)
                 .constraints([Constraint::Percentage(45), Constraint::Percentage(55)])
-                .split(results_area);
-            let list_area = cols.first().copied().unwrap_or(results_area);
-            let decode_area = cols.get(1).copied().unwrap_or(results_area);
+                .split(body_area);
+            let list_area = cols.first().copied().unwrap_or(body_area);
+            let decode_area = cols.get(1).copied().unwrap_or(body_area);
             self.results_view.render(f, list_area, None);
             self.decode_view.render(f, decode_area, None);
         } else if !self.results_view.is_empty() {

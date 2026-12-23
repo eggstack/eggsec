@@ -1,4 +1,5 @@
 use crate::app::tab_error::TabError;
+use crate::components::visual::{port_map_lines, PortMapEntry};
 use crate::components::{Checkbox, InputField, InputGroup, ValidationResult};
 use crate::tabs::core::{
     field_as, field_str, render_config_block, render_input_fields, render_results_area,
@@ -7,6 +8,7 @@ use crate::tabs::core::{
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
 use crate::{tab_escape, tab_input_boilerplate, tab_state_boilerplate, tc};
 use eggsec::scanner::ports::{PortScanResults, PortStatus};
+use ratatui::widgets::{Block, Borders, Paragraph};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
@@ -398,16 +400,60 @@ impl TabRender for ScanPortsTab {
             );
         }
 
-        render_results_area(
-            f,
-            results_area,
-            &self.core.state,
-            &self.core.error,
-            &self.core.results_view,
-            &self.core.progress,
-            "Results",
-            "Results will appear here after running",
-        );
+        let show_port_map = self.core.state == AppState::Completed
+            && self.core.error.is_none()
+            && self
+                .results
+                .as_ref()
+                .is_some_and(|res| !res.open_ports.is_empty());
+        if show_port_map {
+            let res = self.results.as_ref().expect("checked above");
+            let chunks = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Length(6), Constraint::Min(0)])
+                .split(results_area);
+            let map_area = chunks.first().copied().unwrap_or(results_area);
+            let table_area = chunks.get(1).copied().unwrap_or(results_area);
+
+            let entries: Vec<PortMapEntry> = res
+                .open_ports
+                .iter()
+                .map(|p| PortMapEntry {
+                    port: p.port,
+                    status: p.status,
+                })
+                .collect();
+            let map_block = Block::default()
+                .borders(Borders::ALL)
+                .title(" Results ")
+                .border_style(Style::default().fg(tc!(border)));
+            let map_inner = map_block.inner(map_area);
+            f.render_widget(map_block, map_area);
+            let map_lines = port_map_lines(&entries, map_inner.width);
+            f.render_widget(Paragraph::new(map_lines), map_inner);
+
+            render_results_area(
+                f,
+                table_area,
+                &self.core.state,
+                &self.core.error,
+                &self.core.results_view,
+                &self.core.progress,
+                "",
+                "Results will appear here after running",
+            );
+        } else {
+            render_results_area(
+                f,
+                results_area,
+                &self.core.state,
+                &self.core.error,
+                &self.core.results_view,
+                &self.core.progress,
+                "Results",
+                "Results will appear here after running",
+            );
+        }
     }
 }
 
