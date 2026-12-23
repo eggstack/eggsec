@@ -74,10 +74,18 @@ def _measure_threads() -> int:
 
 
 def _measure_sockets() -> int:
-    """Count open sockets from /proc/net/tcp."""
+    """Count open socket FDs for this process (avoids host-wide /proc/net/tcp noise)."""
     try:
-        with open("/proc/net/tcp") as f:
-            return len(f.readlines()) - 1
+        fd_dir = f"/proc/{os.getpid()}/fd"
+        count = 0
+        for entry in os.listdir(fd_dir):
+            try:
+                target = os.readlink(os.path.join(fd_dir, entry))
+            except OSError:
+                continue
+            if target.startswith("socket:"):
+                count += 1
+        return count
     except (OSError, FileNotFoundError):
         return 0
 
