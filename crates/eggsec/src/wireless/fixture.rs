@@ -47,7 +47,7 @@ pub fn demo_wireless_scan_result(interface: String) -> super::WirelessScanResult
         networks: sample_networks_with_rogue_candidate(),
         scan_duration_secs: 1,
         recommendations: vec![
-            "fixture: canned lab networks for authorized UI validation".to_string(),
+            "fixture: canned lab networks for authorized UI validation".to_string()
         ],
     }
 }

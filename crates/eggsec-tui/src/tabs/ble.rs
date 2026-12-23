@@ -132,8 +132,9 @@ impl BleTab {
                 "Signal summary: named {named} · RSSI min {min} · max {max} · avg {avg} dBm"
             )));
         } else {
-            self.results_view
-                .add_line(Line::from(format!("Signal summary: named {named} · RSSI n/a")));
+            self.results_view.add_line(Line::from(format!(
+                "Signal summary: named {named} · RSSI n/a"
+            )));
         }
         self.results_view
             .add_line(Line::from("j/k select · Enter rescan · p packet capture"));

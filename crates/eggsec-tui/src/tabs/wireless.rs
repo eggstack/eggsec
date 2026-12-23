@@ -249,7 +249,14 @@ impl WirelessTab {
             return None;
         }
         let idx = self.selected_device?;
-        Some(self.lan_results.as_ref()?.devices.get(idx)?.ip_address.clone())
+        Some(
+            self.lan_results
+                .as_ref()?
+                .devices
+                .get(idx)?
+                .ip_address
+                .clone(),
+        )
     }
 
     pub fn device_scan_run_request(
@@ -521,7 +528,8 @@ impl WirelessTab {
         ]));
 
         if !results.networks.is_empty() {
-            let mut signals: Vec<i32> = results.networks.iter().map(|n| n.signal_strength).collect();
+            let mut signals: Vec<i32> =
+                results.networks.iter().map(|n| n.signal_strength).collect();
             signals.sort_unstable();
             let min = signals.first().copied().unwrap_or(0);
             let max = signals.last().copied().unwrap_or(0);

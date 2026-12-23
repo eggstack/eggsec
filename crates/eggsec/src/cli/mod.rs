@@ -286,7 +286,10 @@ pub enum Commands {
     Fingerprint(FingerprintArgs),
     #[command(about = "Run chained security assessment pipeline", long_about = SCAN_ABOUT)]
     Scan(ScanArgs),
-    #[command(subcommand, about = "Authorized LAN/WAN device probes (existing scan operations)")]
+    #[command(
+        subcommand,
+        about = "Authorized LAN/WAN device probes (existing scan operations)"
+    )]
     Device(device::DeviceCommand),
     #[command(about = "Resume a previous scan from session file", long_about = RESUME_ABOUT)]
     Resume(ResumeArgs),

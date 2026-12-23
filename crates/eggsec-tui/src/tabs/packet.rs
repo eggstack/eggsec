@@ -244,11 +244,7 @@ impl PacketTab {
     }
 
     #[cfg(not(feature = "packet-inspection"))]
-    pub fn set_capture_results(
-        &mut self,
-        packets_captured: usize,
-        output_file: Option<String>,
-    ) {
+    pub fn set_capture_results(&mut self, packets_captured: usize, output_file: Option<String>) {
         use ratatui::style::Style;
         use ratatui::text::{Line, Span};
 
@@ -286,14 +282,10 @@ impl PacketTab {
             ),
             Style::default().fg(tc!(accent)),
         )]));
-        self.results_view.add_line(Line::from(
-            "j/k select · Tab list/decode · Enter inspect",
-        ));
+        self.results_view
+            .add_line(Line::from("j/k select · Tab list/decode · Enter inspect"));
         self.results_view.add_line(Line::from(vec![
-            Span::styled(
-                format!("{:>4}  ", "No."),
-                Style::default().fg(tc!(warning)),
-            ),
+            Span::styled(format!("{:>4}  ", "No."), Style::default().fg(tc!(warning))),
             Span::styled("Summary", Style::default().fg(tc!(warning))),
         ]));
         for (i, pkt) in self.capture_packets.iter().enumerate() {

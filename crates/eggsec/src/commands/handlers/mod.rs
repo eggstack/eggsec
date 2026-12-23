@@ -11,6 +11,7 @@ pub mod cluster;
 pub mod config;
 #[cfg(feature = "db-pentest")]
 pub mod db_pentest;
+pub mod device;
 pub mod doctor;
 #[cfg(feature = "evasion")]
 pub mod evasion;
@@ -31,7 +32,6 @@ pub mod postex;
 pub mod preflight;
 pub mod recon;
 pub mod report;
-pub mod device;
 pub mod scan;
 #[cfg(feature = "rest-api")]
 pub mod serve;

@@ -103,12 +103,12 @@ pub mod container;
 mod container;
 #[cfg(feature = "cli")]
 pub mod dispatch;
-pub mod fixture_gate;
 pub mod distributed;
 pub mod domain;
 pub mod error;
 pub mod execution_ledger;
 pub mod findings;
+pub mod fixture_gate;
 pub mod fuzzer;
 #[cfg(feature = "advanced-hunting")]
 pub mod hunt;

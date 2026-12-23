@@ -23,18 +23,7 @@ pub struct ScanPortsTab {
 fn is_common_iot_port(port: u16) -> bool {
     matches!(
         port,
-        23 | 80
-            | 443
-            | 1883
-            | 5683
-            | 1900
-            | 554
-            | 8554
-            | 502
-            | 47808
-            | 8883
-            | 8080
-            | 8443
+        23 | 80 | 443 | 1883 | 5683 | 1900 | 554 | 8554 | 502 | 47808 | 8883 | 8080 | 8443
     )
 }
 
@@ -167,9 +156,12 @@ impl ScanPortsTab {
         }
 
         self.core.results_view.add_line(Line::from(""));
-        self.core.results_view.add_line(Line::from(vec![
-            Span::styled("Device map (nmap/amap-style)", Style::default().fg(tc!(accent))),
-        ]));
+        self.core
+            .results_view
+            .add_line(Line::from(vec![Span::styled(
+                "Device map (nmap/amap-style)",
+                Style::default().fg(tc!(accent)),
+            )]));
         self.core.results_view.add_line(Line::from(vec![
             Span::styled(format!("{:<11}", "PORT"), Style::default().fg(tc!(accent))),
             Span::styled(
