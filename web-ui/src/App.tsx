@@ -22,7 +22,18 @@ import {
   type OperationPage,
   type OperationVariant,
 } from "./catalog/operations";
+import { CollapsibleJson } from "./components/CollapsibleJson";
+import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
 import { ResultPanel } from "./components/ResultPanel";
+import { useGlobalKeybindings } from "./hooks/useGlobalKeybindings";
+import {
+  summarizeCapabilities,
+  summarizeProgressLines,
+  summarizeSessionsPayload,
+} from "./lib/eventSummaries";
+import { isTaskRunning, taskPillLabel, type TabTaskState } from "./lib/taskState";
+import { EGGSEC_WEB_KEYBINDINGS } from "./theme/keybindings";
+import { useTheme } from "./theme/ThemeProvider";
 
 type Phase = "connect" | "app";
 
@@ -35,14 +46,6 @@ function emptyValues(fields: FormField[]): Record<string, string | boolean | num
     else v[f.key] = "";
   }
   return v;
-}
-
-interface TabTaskState {
-  taskId: string | null;
-  progress: string[];
-  result: unknown;
-  failureReason: string | null;
-  runError: string | null;
 }
 
 const EMPTY_TAB_TASK: TabTaskState = {
@@ -58,6 +61,8 @@ function contextKey(operationId: string, variantId: string) {
 }
 
 export function App() {
+  const { themes, theme, setThemeId, cycleTheme } = useTheme();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("connect");
   const [apiBase, setApiBaseInput] = useState("");
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -259,6 +264,71 @@ export function App() {
     return map;
   }, []);
 
+  const paletteCommands = useMemo((): PaletteCommand[] => {
+    const nav: PaletteCommand[] = OPERATIONS.map((op) => ({
+      id: `nav:${op.id}`,
+      title: op.title,
+      subtitle: op.category,
+      group: "Go to",
+      keywords: `${op.id} ${op.description ?? ""}`,
+      run: () => setActiveOp(op.id),
+    }));
+    const themeCmds: PaletteCommand[] = themes.map((t) => ({
+      id: `theme:${t.id}`,
+      title: t.displayName,
+      subtitle: t.mode === "dark" ? "Dark" : "Light",
+      group: "Theme",
+      keywords: t.id,
+      run: () => setThemeId(t.id),
+    }));
+    const misc: PaletteCommand[] = [
+      {
+        id: "session:new",
+        title: "New session",
+        group: "Session",
+        run: async () => {
+          if (!clientId) return;
+          const s = await createSession(clientId, "TuiManual");
+          const sid =
+            typeof s.session_id === "string"
+              ? s.session_id
+              : typeof (s as { session_id?: string }).session_id === "string"
+                ? (s as { session_id: string }).session_id
+                : null;
+          if (sid) setSessionId(sid);
+          await refreshSessions(clientId);
+        },
+      },
+      {
+        id: "task:cancel",
+        title: "Cancel active task",
+        group: "Task",
+        run: () => void onCancel(),
+      },
+      {
+        id: "theme:cycle",
+        title: "Cycle theme",
+        subtitle: theme.displayName,
+        group: "Theme",
+        run: () => cycleTheme(1),
+      },
+    ];
+    return [...nav, ...themeCmds, ...misc];
+  }, [themes, theme.displayName, setThemeId, cycleTheme, clientId, refreshSessions]);
+
+  useGlobalKeybindings({
+    paletteOpen,
+    onClosePalette: () => setPaletteOpen(false),
+    onCommandPalette: () => setPaletteOpen(true),
+    onThemeCycle: () => cycleTheme(1),
+    onThemePicker: () => setPaletteOpen(true),
+    onCancelTask: () => {
+      if (tabTask.taskId) void onCancel();
+    },
+  });
+
+  const taskLabel = taskPillLabel(tabTask);
+
   if (phase === "connect") {
     return (
       <div className="connect-screen card">
@@ -286,11 +356,33 @@ export function App() {
 
   return (
     <div className="app">
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        commands={paletteCommands}
+      />
       <aside className="sidebar">
         <h1>Eggsec Web UI</h1>
         <p className="muted" style={{ padding: "0 0.5rem", fontSize: "0.8rem" }}>
           Session {sessionId?.slice(0, 8) ?? "—"}
         </p>
+        <div className="theme-select" style={{ padding: "0 0.5rem 0.75rem" }}>
+          <label className="label" htmlFor="theme-picker">
+            Theme
+          </label>
+          <select
+            id="theme-picker"
+            value={theme.id}
+            onChange={(e) => setThemeId(e.target.value)}
+            title={EGGSEC_WEB_KEYBINDINGS.themeCycle.label}
+          >
+            {themes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.displayName}
+              </option>
+            ))}
+          </select>
+        </div>
         {Array.from(navByCategory.entries()).map(([cat, ops]) => (
           <div key={cat} className="nav-group">
             <div className="nav-group-title">{cat}</div>
@@ -309,8 +401,29 @@ export function App() {
             ))}
           </div>
         ))}
+        <div className="kbd-hints">
+          <div>
+            <kbd>Ctrl</kbd>+<kbd>P</kbd> palette
+          </div>
+          <div>
+            <kbd>Ctrl</kbd>+<kbd>T</kbd> cycle theme
+          </div>
+          <div>
+            <kbd>Esc</kbd> cancel task (when idle focus)
+          </div>
+        </div>
       </aside>
-      <main className="main">
+      <main className="main-column">
+        <header className="chrome-bar">
+          <span>
+            <strong>{operation.title}</strong>
+          </span>
+          <span className={`task-pill ${taskLabel}`}>
+            Task {taskLabel}
+            {tabTask.taskId ? ` · ${tabTask.taskId.slice(0, 8)}` : ""}
+          </span>
+        </header>
+        <div className="main">
         <OperationView
           operation={operation}
           variant={variant}
@@ -340,6 +453,7 @@ export function App() {
             await refreshSessions(clientId);
           }}
         />
+        </div>
       </main>
     </div>
   );
@@ -381,6 +495,8 @@ function OperationView(props: {
   } = props;
 
   if (operation.id === "dashboard") {
+    const sessionSummary = summarizeSessionsPayload(sessions);
+    const capSummary = summarizeCapabilities(capabilities);
     return (
       <>
         <div className="card">
@@ -398,14 +514,33 @@ function OperationView(props: {
           <button type="button" className="btn secondary" onClick={() => void onNewSession()}>
             New session
           </button>
+          <CollapsibleJson label="Raw health JSON" data={health} />
         </div>
         <div className="card">
           <h3>Sessions</h3>
-          <pre className="log">{JSON.stringify(sessions, null, 2)}</pre>
+          <p>{sessionSummary.headline}</p>
+          {sessionSummary.rows.length > 0 && (
+            <ul className="summary-list">
+              {sessionSummary.rows.map((row) => (
+                <li key={row.label}>
+                  <code>{row.label}</code> — {row.value}
+                </li>
+              ))}
+            </ul>
+          )}
+          <CollapsibleJson label="Raw sessions JSON" data={sessions} />
         </div>
         <div className="card">
           <h3>Advertised capabilities</h3>
-          <pre className="log">{JSON.stringify(capabilities, null, 2)}</pre>
+          <p>{capSummary.headline}</p>
+          {capSummary.bullets.length > 0 && (
+            <ul className="summary-list">
+              {capSummary.bullets.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          )}
+          <CollapsibleJson label="Raw capabilities JSON" data={capabilities} />
         </div>
       </>
     );
@@ -522,23 +657,35 @@ function OperationView(props: {
           <button
             type="button"
             className="btn"
-            disabled={!variantOk}
+            disabled={!variantOk || isTaskRunning(tabTask)}
             onClick={() => void runTask()}
           >
             Run
           </button>
-          <button type="button" className="btn danger secondary" onClick={() => void onCancel()}>
-            Cancel active
-          </button>
+          {isTaskRunning(tabTask) && (
+            <button type="button" className="btn danger secondary" onClick={() => void onCancel()}>
+              Cancel active
+            </button>
+          )}
         </div>
         {tabTask.runError && <p className="status-err">{tabTask.runError}</p>}
       </div>
 
       <div className="card">
         <h3>Progress</h3>
-        <pre className="log">
-          {tabTask.progress.length ? tabTask.progress.join("\n") : "No events yet."}
-        </pre>
+        {(() => {
+          const summary = summarizeProgressLines(tabTask.progress);
+          return (
+            <>
+              <p className="progress-headline">{summary.headline}</p>
+              {summary.detail && <p className="muted">{summary.detail}</p>}
+              <p className="muted" style={{ fontSize: "0.85rem" }}>
+                {summary.eventCount} event{summary.eventCount === 1 ? "" : "s"} in stream
+              </p>
+              <CollapsibleJson label="Raw progress events" data={tabTask.progress} emptyText="No events yet." />
+            </>
+          );
+        })()}
       </div>
 
       <ResultPanel result={tabTask.result} failureReason={tabTask.failureReason} />

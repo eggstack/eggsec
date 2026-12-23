@@ -58,9 +58,30 @@ Regenerate JSON metadata from TUI `TabSpec`:
 python3 scripts/export_web_ui_catalog.py
 ```
 
+## Themes & keybindings
+
+Packaged Halloy themes (`themes/*.toml`, same archive as the TUI) are exported for the web
+shell and Tauri reuse:
+
+```bash
+python3 scripts/export_web_ui_themes.py
+```
+
+This writes `web-ui/src/theme/packaged-themes.json` plus shared `keybindings.ts` /
+CSS variable tokens (`applyTheme.ts`). After editing `themes/*.toml`, run both
+`python3 scripts/package_themes.py` (TUI) and `export_web_ui_themes.py` (web).
+
+Shortcuts (mirrors TUI where practical):
+
+- `Ctrl+P` — command palette (jump to tab, pick theme, new session, cancel)
+- `Ctrl+T` — cycle packaged themes alphabetically
+- Theme drop-down in the sidebar
+
 ## Desktop shell (Tauri)
 
-For a native window that starts or attaches to the loopback daemon and loads `/ui/`, see **`docs/DESKTOP.md`**.
+For a native window that starts or attaches to the loopback daemon and loads `/ui/`, see
+**`docs/DESKTOP.md`**. The desktop shell imports the same theme tokens and keybindings from
+`web-ui/src/theme/`.
 
 ## Security
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CollapsibleJson } from "./CollapsibleJson";
 
 type OutcomeEnvelope = {
   kind?: string;
@@ -114,14 +115,21 @@ export function ResultPanel(props: {
   result: unknown;
   failureReason: string | null;
 }) {
+  const status =
+    props.result && typeof props.result === "object"
+      ? String((props.result as { status?: string }).status ?? "")
+      : "";
+
   return (
     <div className="card">
       <h3>Result</h3>
-      <div>{formatResultSummary(props.result, props.failureReason)}</div>
-      <h4 style={{ marginTop: "1rem", fontSize: "0.9rem" }}>Raw JSON</h4>
-      <pre className="log">
-        {props.result ? JSON.stringify(props.result, null, 2) : "Submit a task to see results."}
-      </pre>
+      {status && <p className="muted">Status: {status}</p>}
+      <div className="result-summary">{formatResultSummary(props.result, props.failureReason)}</div>
+      <CollapsibleJson
+        label="Raw result JSON"
+        data={props.result}
+        emptyText="Submit a task to see results."
+      />
     </div>
   );
 }
