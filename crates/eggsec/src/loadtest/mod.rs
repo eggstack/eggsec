@@ -52,7 +52,7 @@ pub mod runner;
 use crate::error::Result;
 
 pub use adapter::RequestTemplate;
-pub use backend::{OwnedScopeAuthority, ReqwestTransport};
+pub use backend::OwnedScopeAuthority;
 pub use executor::LoadTestExecutor;
 pub use metrics::{LoadTestErrorKind, LoadTestResults};
 pub use plan::{LoadTestPlan, RatePolicy};

@@ -4,9 +4,9 @@
 
 The load testing module provides HTTP performance benchmarking — measuring server throughput, latency percentiles, and error rates under controlled concurrency. Unlike the [stress module](stress.md) (which generates raw network floods for defense-lab DoS simulation), loadtest issues real HTTP requests and collects precise latency histograms via `hdrhistogram`.
 
-**Phase D (2026-09-16):** the module was decoupled into a transport-neutral core (`plan` + `executor` + `metrics` + `progress`) with engine adaptation above it (`adapter`) and a scope-aware Reqwest backend (`backend`) behind the `eggsec-transport` seam. The core constructs no Reqwest client, owns no Clap/TUI/indicatif/config-file behavior, and never prints. `LoadTestRunner`/`LoadTestRunConfig` remain as compatibility facades. No `eggsec-loadtest` crate was created (Gate D1: rejected — single consumer, thin dependency payoff; see [capability_segregation.md](capability_segregation.md)).
+**Phase D (2026-09-16):** the module was decoupled into a transport-neutral core (`plan` + `executor` + `metrics` + `progress`) with engine adaptation above it (`adapter`) and scope authority (`backend::OwnedScopeAuthority`) behind the `eggsec-transport` seam. The core constructs no HTTP client, owns no Clap/TUI/indicatif/config-file behavior, and never prints. `LoadTestRunner`/`LoadTestRunConfig` remain as compatibility facades. No `eggsec-loadtest` crate was created (Gate D1: rejected — single consumer, thin dependency payoff; see [capability_segregation.md](capability_segregation.md)).
 
-**Corrective pass (2026-09-17):** authorization and physical-route gaps closed without a new crate. Execution scope is mandatory (`LoadTestRunner` stores `Option<Scope>`; ordinary `run()` fails closed without the `EnforcementContext` snapshot; no `default_facade_scope()` wildcard). Strict approval carries scope via engine-owned `ApprovedExecution` (`EnforcementContext::approve_execution()` / `approve_manual_execution()`); canonical execution uses `execute_approved_execution()` / `execute_canonical_with_scope()`; tool dispatch uses `ToolExecutionContext` + `execute_with_context()` via `EnforcedDispatcher::dispatch_execution()` (raw `LoadTestTool::execute()` fails closed). Direct and supported proxied load testing dispatches through the pinned Eggfetch backend (`eggsec-transport-eggfetch` over `eggfetch-core 0.2.0`, H1/H2 route reuse via ALPN, logical-URL + singular resolved-address direct pinning, pinned proxy peers/targets where enforceable, aggregate total deadline through body EOF). The Reqwest backend remains as a fail-closed transition backend (no semantic fallbacks, no direct-for-proxy fallback, credential-partitioned cache) but is no longer the production load-test path.
+**Corrective pass (2026-09-17) + eggfetch 0.4.x (consolidation):** authorization and physical-route gaps closed without a new crate. Execution scope is mandatory (`LoadTestRunner` stores `Option<Scope>`; ordinary `run()` fails closed without the `EnforcementContext` snapshot; no `default_facade_scope()` wildcard). Strict approval carries scope via engine-owned `ApprovedExecution` (`EnforcementContext::approve_execution()` / `approve_manual_execution()`); canonical execution uses `execute_approved_execution()` / `execute_canonical_with_scope()`; tool dispatch uses `ToolExecutionContext` + `execute_with_context()` via `EnforcedDispatcher::dispatch_execution()` (raw `LoadTestTool::execute()` fails closed). All production load-test dispatch (`LoadTestRunner::run`, `run_cli_with_scope`, `dispatch::network`) uses the pinned Eggfetch backend (`eggsec-transport-eggfetch` over `eggfetch-core 0.4.x`, H1/H2 route reuse via ALPN, logical-URL + singular resolved-address direct pinning, pinned proxy peers/targets where enforceable, aggregate total deadline through body EOF). `backend::ReqwestTransport` is deprecated and retained for unit tests only (not re-exported from `loadtest`).
 
 **Feature gate:** None on the module itself (always compiled). The CLI entry points `run_cli()`/`run_cli_with_scope()` are gated behind the `cli` feature (`mod.rs`).
 
@@ -22,7 +22,7 @@ The load testing module provides HTTP performance benchmarking — measuring ser
 | `metrics.rs` | `Metrics` (pure single-threaded accumulator + `merge`) + `LoadTestResults` + `LoadTestErrorKind` |
 | `progress.rs` | `LoadTestEvent`, `LoadTestProgress`, `ProgressSink` (`NoopSink`, `FnSink`, `ChannelSink`), `SharedProgress` |
 | `adapter.rs` | `RequestTemplate` + `plan_from_adapter()` — engine translation above the core (no `CommonHttpArgs` in the plan) |
-| `backend.rs` | `ReqwestTransport` (scope-aware Reqwest `HttpTransport`) + `OwnedScopeAuthority` (`'static` scope handle) |
+| `backend.rs` | `OwnedScopeAuthority` (`'static` scope handle); deprecated test-only `ReqwestTransport` |
 | `runner.rs` | `LoadTestRunner` / `LoadTestRunConfig` compatibility facades (retain `tui_mode` for source compat; ignored) |
 
 ## Key Types
@@ -93,11 +93,13 @@ per-hop checkpoints — no policy decision is cached. Metrics counters use
 single-lookup `entry` mutation with enum-keyed internal maps (serialized
 shape unchanged). Evidence: `architecture/performance.md` (Phase C).
 
-### `ReqwestTransport` (`backend.rs`, transition/fail-closed)
+### Production backend: `EggfetchTransport` (`eggsec-transport-eggfetch`, `eggfetch-core 0.4.x`)
 
-Scope-aware Reqwest backend implementing `HttpTransport` (verified + insecure base clients, proxied clients cached by endpoint + routing mode + TLS + credential fingerprint). All construction is fail-closed (`new()` / `with_system_resolver()` / `client_for()` return `Result`; no `Client::new()` default, no verified/insecure cross-fallback, no placeholder proxy, no direct-for-proxy fallback). Per-hop checkpoint order mirrors the recording fake, now including proxy-peer `authorize_proxy_resolved` / `authorize_proxy_socket` (authorization only — Reqwest cannot pin the proxy dial). Responses are drained for connection reuse. `reqwest::Error` maps to `TransportError::Backend` with stable classifiable prefixes (no secret material).
+All production load-test paths construct `EggfetchTransport` with `SystemTransportResolver` and `OwnedScopeAuthority`. See [transport_eggfetch.md](transport_eggfetch.md) for checkpoint order and proxy route matrix.
 
-TOCTOU note: Reqwest re-resolves hostnames (and proxies) internally, so this backend cannot pin the connector to the exact approved address the way the Eggfetch adapter does. Production load-test traffic uses Eggfetch for physical pinning; this backend remains for transition/adversarial parity only.
+### `ReqwestTransport` (`backend.rs`, deprecated, test-only)
+
+Legacy scope-aware Reqwest `HttpTransport` kept for backend unit tests and parity reference. Not re-exported from `eggsec::loadtest` and not constructed on runner, CLI, or dispatch entry points (architecture guard Check 132).
 
 ### Backend route matrix (corrective pass + 2026-09-17 singular-binding follow-up)
 

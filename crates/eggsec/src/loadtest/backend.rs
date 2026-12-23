@@ -1,7 +1,8 @@
-//! Reqwest-backed [`eggsec_transport::HttpTransport`] for load testing.
+//! Legacy Reqwest-backed [`eggsec_transport::HttpTransport`] (retired from production paths).
 //!
-//! Production backend behind the transport seam (Phase D WS3). The
-//! load-test core never touches Reqwest: it issues
+//! Production load tests dispatch through [`eggsec_transport_eggfetch::EggfetchTransport`]
+//! (`runner.rs`, `mod::run_cli_with_scope`, `dispatch::network`). This module remains for
+//! unit tests and parity reference only. The load-test core never touches Reqwest: it issues
 //! [`eggsec_transport::ScopedHttpRequest`]s through [`HttpTransport`] and the
 //! caller-supplied [`NetworkAuthority`]. This module owns the only
 //! `reqwest::Client` contact point for load testing.
@@ -37,13 +38,13 @@ use url::Url;
 
 pub use crate::policy_bridge::OwnedScopeAuthority;
 
-/// Scope-aware Reqwest backend for load-test dispatch.
+/// Legacy scope-aware Reqwest backend (not used on production load-test paths).
 ///
-/// Transition backend: direct routes migrate to [`eggsec_transport_eggfetch`]
-/// where physically pinned; proxied routes stay here until the Eggfetch
-/// proxy migration qualifies. All construction is fail-closed: client or
-/// proxy build failures return [`TransportError`] and never broaden
-/// redirect/proxy/TLS/DNS policy.
+/// Superseded by [`eggsec_transport_eggfetch::EggfetchTransport`] on eggfetch-core 0.4.x.
+/// Retained for backend unit tests only.
+#[deprecated(
+    note = "production load tests use EggfetchTransport; ReqwestTransport is test-only"
+)]
 #[derive(Clone)]
 pub struct ReqwestTransport {
     resolver: Arc<dyn TransportResolver>,
@@ -501,6 +502,7 @@ impl HttpTransport for ReqwestTransport {
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod tests {
     use super::*;
     use eggsec_transport::{ProxyCredential, ProxyIntent};
