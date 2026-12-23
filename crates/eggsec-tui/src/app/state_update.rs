@@ -382,7 +382,7 @@ impl super::App {
             TaskResult::PacketCapture {
                 packets_captured,
                 output_file,
-                #[cfg(feature = "packet-inspection")]
+                #[cfg(any(feature = "packet-inspection", feature = "stress-testing"))]
                 packets,
                 ..
             } => {
@@ -391,9 +391,13 @@ impl super::App {
                     .packet
                     .set_capture_results(packets_captured, output_file, packets);
                 #[cfg(not(feature = "packet-inspection"))]
-                self.tabs
-                    .packet
-                    .set_capture_results(packets_captured, output_file, vec![]);
+                {
+                    #[cfg(any(feature = "packet-inspection", feature = "stress-testing"))]
+                    let _ = packets;
+                    self.tabs
+                        .packet
+                        .set_capture_results(packets_captured, output_file);
+                }
                 None
             }
             TaskResult::PacketTraceroute { hops } => {
