@@ -385,15 +385,22 @@ export const OPERATIONS: OperationPage[] = [
         capability: "packet-capture",
         taskKind: "PacketCapture",
         fields: [
-          { key: "interface", label: "Interface", type: "string", placeholder: "eth0" },
+          {
+            key: "interface",
+            label: "Interface",
+            type: "string",
+            required: true,
+            placeholder: "eth0 or fixture (demo)",
+            help: "Scope target for enforcement; use fixture with EGGSEC_ALLOW_DEMO_FIXTURE=1.",
+          },
           { key: "filter", label: "BPF filter", type: "string" },
-          { key: "duration_secs", label: "Duration (s)", type: "number" },
+          { key: "max_packets", label: "Max packets", type: "number", defaultValue: 50 },
           { key: "promiscuous", label: "Promiscuous", type: "boolean" },
         ],
         buildParams: (v) => ({
           interface: str(v, "interface"),
           filter: str(v, "filter"),
-          duration_secs: num(v, "duration_secs"),
+          max_packets: num(v, "max_packets") ?? 50,
           promiscuous: bool(v, "promiscuous"),
         }),
       },
@@ -462,12 +469,19 @@ export const OPERATIONS: OperationPage[] = [
         capability: "wireless",
         taskKind: "Wireless",
         fields: [
-          { key: "interface", label: "Interface", type: "string", placeholder: "wlan0" },
-          { key: "duration_secs", label: "Duration (s)", type: "number" },
+          {
+            key: "interface",
+            label: "Interface",
+            type: "string",
+            required: true,
+            placeholder: "wlan0 or fixture (demo)",
+            help: "Scope target for enforcement; use fixture with EGGSEC_ALLOW_DEMO_FIXTURE=1.",
+          },
+          { key: "duration_secs", label: "Duration (s)", type: "number", defaultValue: 5 },
         ],
         buildParams: (v) => ({
           interface: str(v, "interface"),
-          duration_secs: num(v, "duration_secs"),
+          duration_secs: num(v, "duration_secs") ?? 5,
         }),
       },
       {
@@ -754,9 +768,21 @@ export const OPERATIONS: OperationPage[] = [
   },
 ];
 
+const INTERFACE_SCOPED_KINDS = new Set(["Wireless", "PacketCapture"]);
+
 export function buildTaskKind(variant: OperationVariant, values: Record<string, string | boolean | number>) {
+  const params = variant.buildParams(values) as Record<string, unknown>;
+  if (INTERFACE_SCOPED_KINDS.has(variant.taskKind)) {
+    const iface = params.interface;
+    if (typeof iface !== "string" || !iface.trim()) {
+      throw new Error(
+        "Interface is required — it is the enforcement scope target (lab demo: fixture with EGGSEC_ALLOW_DEMO_FIXTURE=1).",
+      );
+    }
+    params.interface = iface.trim();
+  }
   return {
     kind: variant.taskKind,
-    params: variant.buildParams(values),
+    params,
   };
 }
