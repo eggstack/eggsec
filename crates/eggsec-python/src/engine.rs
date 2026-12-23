@@ -1075,6 +1075,154 @@ impl Engine {
                     .unwrap_or_else(|| request.target.clone());
                 self.run_ipa_inner(py, &ipa_path)
             }
+            #[cfg(feature = "wireless")]
+            StableOperation::WirelessScan => {
+                let iface = request.metadata.get("interface").cloned();
+                let duration: u64 = request
+                    .metadata
+                    .get("duration_secs")
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(30);
+                match runtime_sync::block_on(py, async move {
+                    let mut scanner = eggsec::wireless::WirelessScanner::new();
+                    if let Some(iface) = iface {
+                        scanner = scanner.with_interface(iface);
+                    }
+                    scanner.scan(duration).await
+                }) {
+                    Ok(r) => {
+                        let payload = crate::wireless::WirelessScanResultPy::from_engine(r);
+                        operation_ok(
+                            ExecutionStats::new(0, 0, 0, 0),
+                            None,
+                            Some(OperationPayload::WirelessScan(payload)),
+                        )
+                    }
+                    Err(e) => operation_err(format!("Wireless scan failed: {e}")),
+                }
+            }
+            #[cfg(feature = "wireless")]
+            StableOperation::BleScan => {
+                let duration: u64 = request
+                    .metadata
+                    .get("duration_secs")
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(10);
+                let dry_run = request
+                    .metadata
+                    .get("dry_run")
+                    .is_some_and(|s| s == "true" || s == "1");
+                match runtime_sync::block_on(py, async move {
+                    eggsec::wireless::scan_ble_devices(eggsec::wireless::BleScanOptions {
+                        duration_secs: duration,
+                        dry_run,
+                    })
+                    .await
+                }) {
+                    Ok(r) => {
+                        let payload = crate::local_network::BleScanResultPy::from_engine(r);
+                        operation_ok(
+                            ExecutionStats::new(0, 0, 0, 0),
+                            None,
+                            Some(OperationPayload::BleScan(payload)),
+                        )
+                    }
+                    Err(e) => operation_err(format!("BLE scan failed: {e}")),
+                }
+            }
+            #[cfg(feature = "wireless")]
+            StableOperation::LanDiscover => {
+                let interface = request.metadata.get("interface").cloned();
+                let dry_run = request
+                    .metadata
+                    .get("dry_run")
+                    .is_some_and(|s| s == "true" || s == "1");
+                let enriched = request
+                    .metadata
+                    .get("depth")
+                    .is_some_and(|s| s.eq_ignore_ascii_case("enriched"));
+                let depth = if enriched {
+                    eggsec::wireless::LanDiscoverDepth::Enriched
+                } else {
+                    eggsec::wireless::LanDiscoverDepth::Quick
+                };
+                match runtime_sync::block_on(py, async move {
+                    eggsec::wireless::discover_lan_devices(eggsec::wireless::LanDiscoverOptions {
+                        interface,
+                        dry_run,
+                        depth,
+                    })
+                    .await
+                }) {
+                    Ok(r) => {
+                        let payload = crate::local_network::LanDiscoverResultPy::from_engine(r);
+                        operation_ok(
+                            ExecutionStats::new(0, 0, 0, 0),
+                            None,
+                            Some(OperationPayload::LanDiscover(payload)),
+                        )
+                    }
+                    Err(e) => operation_err(format!("LAN discovery failed: {e}")),
+                }
+            }
+            #[cfg(feature = "wireless")]
+            StableOperation::WirelessInventory => {
+                match runtime_sync::block_on(py, async move {
+                    eggsec::wireless::collect_wireless_inventory().await
+                }) {
+                    Ok(r) => {
+                        let payload =
+                            crate::local_network::WirelessInventoryResultPy::from_engine(r);
+                        operation_ok(
+                            ExecutionStats::new(0, 0, 0, 0),
+                            None,
+                            Some(OperationPayload::WirelessInventory(payload)),
+                        )
+                    }
+                    Err(e) => operation_err(format!("Wireless inventory failed: {e}")),
+                }
+            }
+            #[cfg(feature = "wireless")]
+            StableOperation::LanScan => {
+                let subnet = request.metadata.get("subnet").cloned();
+                let interface = request.metadata.get("interface").cloned();
+                let max_hosts: u32 = request
+                    .metadata
+                    .get("max_hosts")
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(64);
+                let scope = self.scope_ref().inner.clone();
+                match runtime_sync::block_on(py, async move {
+                    eggsec::wireless::run_lan_scan(
+                        eggsec::wireless::LanScanOptions {
+                            subnet,
+                            interface,
+                            max_hosts,
+                            ..Default::default()
+                        },
+                        Some(&scope),
+                    )
+                    .await
+                }) {
+                    Ok(r) => match serde_json::to_value(&r) {
+                        Ok(v) => operation_ok(
+                            ExecutionStats::new(0, 0, 0, 0),
+                            None,
+                            Some(OperationPayload::LanScan(v)),
+                        ),
+                        Err(e) => operation_err(format!("LAN scan serialization failed: {e}")),
+                    },
+                    Err(e) => operation_err(format!("LAN scan failed: {e}")),
+                }
+            }
+            #[cfg(not(feature = "wireless"))]
+            StableOperation::WirelessScan
+            | StableOperation::WirelessInventory
+            | StableOperation::LanDiscover
+            | StableOperation::BleScan
+            | StableOperation::LanScan => operation_err(
+                "Local-network operations require the wireless feature in this build".to_string(),
+            ),
             _ => operation_err(format!(
                 "Operation '{}' is not available in this build configuration",
                 request.operation

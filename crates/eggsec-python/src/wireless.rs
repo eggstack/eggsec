@@ -182,7 +182,7 @@ pub struct WirelessScanResultPy {
 }
 
 impl WirelessScanResultPy {
-    fn from_engine(engine: eggsec::wireless::WirelessScanResult) -> Self {
+    pub(crate) fn from_engine(engine: eggsec::wireless::WirelessScanResult) -> Self {
         Self {
             interface: engine.interface,
             networks: engine

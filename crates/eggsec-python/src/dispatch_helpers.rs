@@ -227,6 +227,25 @@ pub(crate) fn operation_request_to_daemon_task(request: &OperationRequest) -> Py
             "storage_type": "mobile",
             "path": request.target,
         }),
+        StableOperation::WirelessScan => serde_json::json!({
+            "interface": request.metadata.get("interface").cloned().unwrap_or_default(),
+            "duration_secs": request.metadata.get("duration_secs").cloned().unwrap_or_else(|| "30".into()),
+        }),
+        StableOperation::WirelessInventory => serde_json::json!({}),
+        StableOperation::LanDiscover => serde_json::json!({
+            "interface": request.metadata.get("interface"),
+            "dry_run": request.metadata.get("dry_run").map(|s| s == "true"),
+            "depth": request.metadata.get("depth").cloned().unwrap_or_else(|| "quick".into()),
+        }),
+        StableOperation::BleScan => serde_json::json!({
+            "duration_secs": request.metadata.get("duration_secs").cloned().unwrap_or_else(|| "10".into()),
+            "dry_run": request.metadata.get("dry_run").map(|s| s == "true").unwrap_or(false),
+        }),
+        StableOperation::LanScan => serde_json::json!({
+            "subnet": request.metadata.get("subnet"),
+            "interface": request.metadata.get("interface"),
+            "max_hosts": request.metadata.get("max_hosts").cloned().unwrap_or_else(|| "64".into()),
+        }),
     };
 
     let task = serde_json::json!({

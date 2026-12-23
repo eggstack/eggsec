@@ -224,6 +224,16 @@ pub(crate) enum OperationPayload {
     Apk(ApkAnalysisReportPy),
     #[cfg(feature = "mobile")]
     Ipa(IpaAnalysisReportPy),
+    #[cfg(feature = "wireless")]
+    WirelessScan(crate::wireless::WirelessScanResultPy),
+    #[cfg(feature = "wireless")]
+    BleScan(crate::local_network::BleScanResultPy),
+    #[cfg(feature = "wireless")]
+    LanDiscover(crate::local_network::LanDiscoverResultPy),
+    #[cfg(feature = "wireless")]
+    WirelessInventory(crate::local_network::WirelessInventoryResultPy),
+    #[cfg(feature = "wireless")]
+    LanScan(serde_json::Value),
 }
 
 impl OperationPayload {
@@ -265,6 +275,16 @@ impl OperationPayload {
             OperationPayload::Apk(_) => "ApkAnalysisReport",
             #[cfg(feature = "mobile")]
             OperationPayload::Ipa(_) => "IpaAnalysisReport",
+            #[cfg(feature = "wireless")]
+            OperationPayload::WirelessScan(_) => "WirelessScanResult",
+            #[cfg(feature = "wireless")]
+            OperationPayload::BleScan(_) => "BleScanResult",
+            #[cfg(feature = "wireless")]
+            OperationPayload::LanDiscover(_) => "LanDiscoverResult",
+            #[cfg(feature = "wireless")]
+            OperationPayload::WirelessInventory(_) => "WirelessInventoryResult",
+            #[cfg(feature = "wireless")]
+            OperationPayload::LanScan(_) => "LanScanResult",
         }
     }
 
@@ -313,6 +333,26 @@ impl OperationPayload {
             OperationPayload::Apk(r) => Py::new(py, r.clone())?.into_any(),
             #[cfg(feature = "mobile")]
             OperationPayload::Ipa(r) => Py::new(py, r.clone())?.into_any(),
+            #[cfg(feature = "wireless")]
+            OperationPayload::WirelessScan(r) => Py::new(py, r.clone())?.into_any(),
+            #[cfg(feature = "wireless")]
+            OperationPayload::BleScan(r) => Py::new(py, r.clone())?.into_any(),
+            #[cfg(feature = "wireless")]
+            OperationPayload::LanDiscover(r) => Py::new(py, r.clone())?.into_any(),
+            #[cfg(feature = "wireless")]
+            OperationPayload::WirelessInventory(r) => Py::new(py, r.clone())?.into_any(),
+            #[cfg(feature = "wireless")]
+            OperationPayload::LanScan(v) => {
+                let json = serde_json::to_string(v).map_err(|e| {
+                    pyo3::exceptions::PyRuntimeError::new_err(format!(
+                        "LanScan serialization failed: {e}"
+                    ))
+                })?;
+                pyo3::types::PyModule::import(py, "json")?
+                    .getattr("loads")?
+                    .call1((json,))?
+                    .into()
+            }
         })
     }
 }
@@ -350,6 +390,16 @@ impl serde::Serialize for OperationPayload {
             OperationPayload::Apk(r) => r.serialize(serializer),
             #[cfg(feature = "mobile")]
             OperationPayload::Ipa(r) => r.serialize(serializer),
+            #[cfg(feature = "wireless")]
+            OperationPayload::WirelessScan(r) => r.serialize(serializer),
+            #[cfg(feature = "wireless")]
+            OperationPayload::BleScan(r) => r.serialize(serializer),
+            #[cfg(feature = "wireless")]
+            OperationPayload::LanDiscover(r) => r.serialize(serializer),
+            #[cfg(feature = "wireless")]
+            OperationPayload::WirelessInventory(r) => r.serialize(serializer),
+            #[cfg(feature = "wireless")]
+            OperationPayload::LanScan(v) => v.serialize(serializer),
         }
     }
 }

@@ -1354,6 +1354,22 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
             })).collect::<Vec<_>>(),
         }),
         #[cfg(feature = "wireless")]
+        TaskResult::LanDiscover(r) => serde_json::json!({
+            "source": r.source,
+            "interface": r.interface,
+            "depth": format!("{:?}", r.depth),
+            "duration_secs": r.duration_secs,
+            "devices": r.devices.iter().map(|d| serde_json::json!({
+                "ip_address": d.ip_address,
+                "mac_address": d.mac_address,
+                "interface": d.interface,
+                "state": d.state,
+                "hostname": d.hostname,
+                "device_kind": d.device_kind.as_str(),
+                "friendly_name": d.friendly_name,
+            })).collect::<Vec<_>>(),
+        }),
+        #[cfg(feature = "wireless")]
         TaskResult::BleScan(r) => serde_json::json!({
             "platform": r.platform,
             "devices": r.devices.iter().map(|d| serde_json::json!({

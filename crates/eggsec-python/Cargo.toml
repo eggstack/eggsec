@@ -15,7 +15,7 @@ name = "eggsec"
 crate-type = ["cdylib"]
 
 [features]
-default = []
+default = ["wireless", "packet-inspection"]
 # Enables extension-module on pyo3 (no libpython linkage). Required when
 # building the Python extension via maturin (configured in pyproject.toml),
 # but must stay off for `cargo test -p eggsec-python`, whose test harness is

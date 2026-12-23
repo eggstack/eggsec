@@ -124,6 +124,9 @@ mod evasion;
 #[cfg(feature = "advanced-hunting")]
 mod hunt;
 mod integrations;
+#[cfg(feature = "wireless")]
+#[cfg(feature = "wireless")]
+mod local_network;
 mod migration;
 mod notification;
 #[cfg(feature = "postex")]
@@ -131,7 +134,6 @@ mod postex;
 mod transport;
 #[cfg(feature = "websocket")]
 mod websocket;
-#[cfg(feature = "wireless")]
 mod wireless;
 
 pub use error::*;
@@ -1106,6 +1108,15 @@ pub fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add_function(wrap_pyfunction!(wireless::wireless_scan, m)?)?;
         m.add_function(wrap_pyfunction!(wireless::async_wireless_scan, m)?)?;
         m.add_function(wrap_pyfunction!(wireless::wireless_analyze_networks, m)?)?;
+        m.add_class::<local_network::BleDevicePy>()?;
+        m.add_class::<local_network::BleScanResultPy>()?;
+        m.add_class::<local_network::LanDevicePy>()?;
+        m.add_class::<local_network::LanDiscoverResultPy>()?;
+        m.add_class::<local_network::WirelessAdapterPy>()?;
+        m.add_class::<local_network::WirelessInventoryResultPy>()?;
+        m.add_function(wrap_pyfunction!(local_network::ble_scan, m)?)?;
+        m.add_function(wrap_pyfunction!(local_network::lan_discover, m)?)?;
+        m.add_function(wrap_pyfunction!(local_network::wireless_inventory, m)?)?;
     }
     #[cfg(feature = "evasion")]
     {

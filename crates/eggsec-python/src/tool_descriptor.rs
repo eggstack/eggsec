@@ -76,7 +76,12 @@ fn risk_string_for_stable(op: StableOperation) -> &'static str {
         | StableOperation::ScanDockerImage
         | StableOperation::ScanKubernetes
         | StableOperation::AnalyzeApk
-        | StableOperation::AnalyzeIpa => "safe_active",
+        | StableOperation::AnalyzeIpa
+        | StableOperation::WirelessScan
+        | StableOperation::WirelessInventory
+        | StableOperation::LanDiscover
+        | StableOperation::BleScan
+        | StableOperation::LanScan => "safe_active",
         StableOperation::FuzzHttp | StableOperation::NseRun => "intrusive",
         StableOperation::LoadTest => "load_test",
         StableOperation::DbProbe => "db_pentest",
@@ -1229,6 +1234,60 @@ impl SchemaGeneratorPy {
                 }),
                 vec!["path"],
             )),
+            StableOperation::WirelessScan => Some(json_schema(
+                tool_id,
+                "Wireless scan request",
+                "experimental",
+                risk,
+                json!({
+                    "interface": { "type": "string", "description": "Optional interface name" },
+                    "duration_secs": { "type": "integer", "description": "Scan duration in seconds" }
+                }),
+                vec![],
+            )),
+            StableOperation::WirelessInventory => Some(json_schema(
+                tool_id,
+                "Wireless adapter inventory",
+                "experimental",
+                risk,
+                json!({}),
+                vec![],
+            )),
+            StableOperation::LanDiscover => Some(json_schema(
+                tool_id,
+                "LAN device discovery",
+                "experimental",
+                risk,
+                json!({
+                    "interface": { "type": "string" },
+                    "dry_run": { "type": "boolean" },
+                    "depth": { "type": "string", "enum": ["quick", "enriched"] }
+                }),
+                vec![],
+            )),
+            StableOperation::BleScan => Some(json_schema(
+                tool_id,
+                "BLE scan request",
+                "experimental",
+                risk,
+                json!({
+                    "duration_secs": { "type": "integer" },
+                    "dry_run": { "type": "boolean" }
+                }),
+                vec![],
+            )),
+            StableOperation::LanScan => Some(json_schema(
+                tool_id,
+                "LAN network scan request",
+                "experimental",
+                risk,
+                json!({
+                    "subnet": { "type": "string" },
+                    "interface": { "type": "string" },
+                    "max_hosts": { "type": "integer" }
+                }),
+                vec![],
+            )),
         }
     }
 
@@ -1535,6 +1594,21 @@ impl SchemaGeneratorPy {
                 }),
                 vec![],
             )),
+            StableOperation::WirelessScan
+            | StableOperation::WirelessInventory
+            | StableOperation::LanDiscover
+            | StableOperation::BleScan
+            | StableOperation::LanScan => Some(json_schema(
+                tool_id,
+                "Local network operation result",
+                "experimental",
+                risk,
+                json!({
+                    "summary": { "type": "string" },
+                    "payload": { "type": "object" }
+                }),
+                vec![],
+            )),
         }
     }
 }
@@ -1597,6 +1671,13 @@ fn request_result_type_names(op: StableOperation) -> (String, String) {
         StableOperation::ScanKubernetes => ("KubernetesScanRequest", "KubernetesScanResult"),
         StableOperation::AnalyzeApk => ("ApkAnalysisRequest", "MobileScanReport"),
         StableOperation::AnalyzeIpa => ("IpaAnalysisRequest", "MobileScanReport"),
+        StableOperation::WirelessScan => ("WirelessScanRequest", "WirelessScanResult"),
+        StableOperation::WirelessInventory => {
+            ("WirelessInventoryRequest", "WirelessInventoryResult")
+        }
+        StableOperation::LanDiscover => ("LanDiscoverRequest", "LanDiscoverResult"),
+        StableOperation::BleScan => ("BleScanRequest", "BleScanResult"),
+        StableOperation::LanScan => ("LanScanRequest", "LanScanResult"),
     };
     (req.to_string(), res.to_string())
 }
@@ -1680,6 +1761,21 @@ fn example_request_json(op: StableOperation) -> Option<String> {
         StableOperation::AnalyzeIpa => serde_json::json!({
             "path": "/path/to/app.ipa"
         }),
+        StableOperation::WirelessScan => serde_json::json!({
+            "interface": "wlan0",
+            "duration_secs": 30
+        }),
+        StableOperation::WirelessInventory => serde_json::json!({}),
+        StableOperation::LanDiscover => serde_json::json!({
+            "depth": "quick"
+        }),
+        StableOperation::BleScan => serde_json::json!({
+            "duration_secs": 10
+        }),
+        StableOperation::LanScan => serde_json::json!({
+            "subnet": "192.168.1.0/24",
+            "max_hosts": 32
+        }),
     };
     Some(serde_json::to_string_pretty(&json).unwrap_or_default())
 }
@@ -1740,6 +1836,11 @@ fn required_fields_for_operation(op: StableOperation) -> Vec<&'static str> {
         StableOperation::ScanKubernetes => vec!["kubeconfig"],
         StableOperation::AnalyzeApk => vec!["path"],
         StableOperation::AnalyzeIpa => vec!["path"],
+        StableOperation::WirelessScan => vec![],
+        StableOperation::WirelessInventory => vec![],
+        StableOperation::LanDiscover => vec![],
+        StableOperation::BleScan => vec![],
+        StableOperation::LanScan => vec!["target"],
     }
 }
 
@@ -1768,6 +1869,11 @@ fn known_fields_for_operation(op: StableOperation) -> Vec<&'static str> {
         StableOperation::ScanKubernetes => vec!["kubeconfig"],
         StableOperation::AnalyzeApk => vec!["path"],
         StableOperation::AnalyzeIpa => vec!["path"],
+        StableOperation::WirelessScan => vec!["interface", "duration_secs"],
+        StableOperation::WirelessInventory => vec![],
+        StableOperation::LanDiscover => vec!["interface", "dry_run", "depth"],
+        StableOperation::BleScan => vec!["duration_secs", "dry_run"],
+        StableOperation::LanScan => vec!["target", "subnet", "interface", "max_hosts"],
     }
 }
 

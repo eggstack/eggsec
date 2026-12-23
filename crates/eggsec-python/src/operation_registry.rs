@@ -237,6 +237,36 @@ impl OperationExecutorDescriptor {
                 "stable",
                 "Storage",
             ),
+            StableOperation::WirelessScan => (
+                "Passive Wi-Fi scan — discovers nearby networks and security posture.",
+                no_aliases,
+                "experimental",
+                "Wireless",
+            ),
+            StableOperation::WirelessInventory => (
+                "Local Wi-Fi adapter inventory.",
+                no_aliases,
+                "experimental",
+                "WirelessInventory",
+            ),
+            StableOperation::LanDiscover => (
+                "LAN neighbor / ARP table device inventory.",
+                no_aliases,
+                "experimental",
+                "LanDiscover",
+            ),
+            StableOperation::BleScan => (
+                "Passive BLE device discovery.",
+                no_aliases,
+                "experimental",
+                "BleScan",
+            ),
+            StableOperation::LanScan => (
+                "Active LAN host and exposed-service sweep (scope-enforced).",
+                no_aliases,
+                "experimental",
+                "LanScan",
+            ),
         };
 
         let (request_schema_id, result_schema_id) = match operation {
@@ -264,6 +294,13 @@ impl OperationExecutorDescriptor {
             StableOperation::ScanKubernetes => ("k8s_scan_request", "k8s_scan_result"),
             StableOperation::AnalyzeApk => ("apk_analysis_request", "apk_analysis_report"),
             StableOperation::AnalyzeIpa => ("ipa_analysis_request", "ipa_analysis_report"),
+            StableOperation::WirelessScan => ("wireless_scan_request", "wireless_scan_result"),
+            StableOperation::WirelessInventory => {
+                ("wireless_inventory_request", "wireless_inventory_result")
+            }
+            StableOperation::LanDiscover => ("lan_discover_request", "lan_discover_result"),
+            StableOperation::BleScan => ("ble_scan_request", "ble_scan_result"),
+            StableOperation::LanScan => ("lan_scan_request", "lan_scan_result"),
         };
 
         let finding_hook = matches!(
@@ -330,6 +367,11 @@ pub const OP_SCAN_DOCKER_IMAGE: &str = "scan_docker_image";
 pub const OP_SCAN_KUBERNETES: &str = "scan_kubernetes";
 pub const OP_ANALYZE_APK: &str = "analyze_apk";
 pub const OP_ANALYZE_IPA: &str = "analyze_ipa";
+pub const OP_WIRELESS_SCAN: &str = "wireless_scan";
+pub const OP_WIRELESS_INVENTORY: &str = "wireless_inventory";
+pub const OP_LAN_DISCOVER: &str = "lan_discover";
+pub const OP_BLE_SCAN: &str = "ble_scan";
+pub const OP_LAN_SCAN: &str = "lan_scan";
 
 /// Compiler-enforced identity for the stable Python engine operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -356,6 +398,11 @@ pub enum StableOperation {
     ScanKubernetes,
     AnalyzeApk,
     AnalyzeIpa,
+    WirelessScan,
+    WirelessInventory,
+    LanDiscover,
+    BleScan,
+    LanScan,
 }
 
 impl StableOperation {
@@ -388,13 +435,18 @@ impl StableOperation {
             Self::ScanKubernetes => "scan-kubernetes",
             Self::AnalyzeApk => "mobile-static",
             Self::AnalyzeIpa => "mobile-static",
+            Self::WirelessScan => "wireless",
+            Self::WirelessInventory => "wireless-inventory",
+            Self::LanDiscover => "lan-discover",
+            Self::BleScan => "ble-scan",
+            Self::LanScan => "lan-scan",
         }
     }
 
     /// Look up the canonical [`OperationMetadata`] for this operation.
     ///
     /// Returns `None` if the engine does not have a metadata entry for this
-    /// operation (should not happen for the stable 22).
+    /// operation (should not happen for the stable set).
     pub fn metadata(self) -> Option<&'static OperationMetadata> {
         metadata_for_tool_id(self.to_engine_id())
     }
@@ -422,6 +474,11 @@ impl StableOperation {
         Self::ScanKubernetes,
         Self::AnalyzeApk,
         Self::AnalyzeIpa,
+        Self::WirelessScan,
+        Self::WirelessInventory,
+        Self::LanDiscover,
+        Self::BleScan,
+        Self::LanScan,
     ];
 
     pub const fn id(self) -> &'static str {
@@ -448,6 +505,11 @@ impl StableOperation {
             Self::ScanKubernetes => OP_SCAN_KUBERNETES,
             Self::AnalyzeApk => OP_ANALYZE_APK,
             Self::AnalyzeIpa => OP_ANALYZE_IPA,
+            Self::WirelessScan => OP_WIRELESS_SCAN,
+            Self::WirelessInventory => OP_WIRELESS_INVENTORY,
+            Self::LanDiscover => OP_LAN_DISCOVER,
+            Self::BleScan => OP_BLE_SCAN,
+            Self::LanScan => OP_LAN_SCAN,
         }
     }
 
@@ -475,6 +537,11 @@ impl StableOperation {
             Self::ScanKubernetes => "Kubernetes Scan",
             Self::AnalyzeApk => "APK Analysis",
             Self::AnalyzeIpa => "IPA Analysis",
+            Self::WirelessScan => "Wireless Scan",
+            Self::WirelessInventory => "Wireless Adapter Inventory",
+            Self::LanDiscover => "LAN Device Discovery",
+            Self::BleScan => "BLE Device Discovery",
+            Self::LanScan => "LAN Network Scan",
         }
     }
 
@@ -501,7 +568,12 @@ impl StableOperation {
             | Self::ScanDockerImage
             | Self::ScanKubernetes
             | Self::AnalyzeApk
-            | Self::AnalyzeIpa => false,
+            | Self::AnalyzeIpa
+            | Self::WirelessScan
+            | Self::WirelessInventory
+            | Self::LanDiscover
+            | Self::BleScan
+            | Self::LanScan => false,
         }
     }
 
@@ -527,6 +599,11 @@ impl StableOperation {
             Self::NseRun => Some("nse"),
             Self::ScanDockerImage | Self::ScanKubernetes => Some("container"),
             Self::AnalyzeApk | Self::AnalyzeIpa => Some("mobile"),
+            Self::WirelessScan
+            | Self::WirelessInventory
+            | Self::LanDiscover
+            | Self::BleScan
+            | Self::LanScan => Some("wireless"),
         }
     }
 
@@ -556,6 +633,11 @@ impl StableOperation {
             OP_SCAN_KUBERNETES => Some(Self::ScanKubernetes),
             OP_ANALYZE_APK => Some(Self::AnalyzeApk),
             OP_ANALYZE_IPA => Some(Self::AnalyzeIpa),
+            OP_WIRELESS_SCAN | "wireless" => Some(Self::WirelessScan),
+            OP_WIRELESS_INVENTORY | "wireless-inventory" => Some(Self::WirelessInventory),
+            OP_LAN_DISCOVER | "lan-discover" => Some(Self::LanDiscover),
+            OP_BLE_SCAN | "ble-scan" => Some(Self::BleScan),
+            OP_LAN_SCAN | "lan-scan" => Some(Self::LanScan),
             _ => None,
         }
     }
@@ -681,7 +763,7 @@ impl OperationExecutorRegistry {
         OperationExecutorDescriptor::from_operation(operation)
     }
 
-    /// Return executor descriptors for all 22 stable operations.
+    /// Return executor descriptors for all stable operations.
     pub fn all_descriptors(&self) -> Vec<OperationExecutorDescriptor> {
         StableOperation::ALL
             .iter()
@@ -836,7 +918,7 @@ mod tests {
     #[test]
     fn canonical_registry_is_exhaustive() {
         let registry = OperationExecutorRegistry::default_stable();
-        assert_eq!(StableOperation::ALL.len(), 22);
+        assert_eq!(StableOperation::ALL.len(), 27);
         for operation in StableOperation::ALL {
             assert!(registry.contains(operation.id()));
             assert_eq!(registry.get(operation.id()).unwrap().id, operation.id());
@@ -1045,7 +1127,7 @@ mod tests {
     fn test_registry_list_length_matches_all() {
         let registry = OperationExecutorRegistry::default_stable();
         assert_eq!(registry.len(), StableOperation::ALL.len());
-        assert_eq!(registry.len(), 22);
+        assert_eq!(registry.len(), 27);
     }
 
     #[test]
@@ -1064,7 +1146,7 @@ mod tests {
     fn test_registry_contains_all_ids() {
         let registry = OperationExecutorRegistry::default_stable();
         let ids = registry.list();
-        assert_eq!(ids.len(), 22);
+        assert_eq!(ids.len(), 27);
         for id in &ids {
             assert!(registry.contains(id), "registry doesn't contain '{}'", id);
         }
@@ -1140,7 +1222,7 @@ mod tests {
                 op
             );
         }
-        assert_eq!(seen.len(), 22);
+        assert_eq!(seen.len(), 27);
     }
 
     #[test]
@@ -1230,7 +1312,7 @@ mod tests {
             .iter()
             .map(|&op| ToolDescriptorPy::from_stable(op))
             .collect();
-        assert_eq!(descriptors.len(), 22);
+        assert_eq!(descriptors.len(), 27);
     }
 
     #[test]

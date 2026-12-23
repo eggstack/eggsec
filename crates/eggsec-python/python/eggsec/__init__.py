@@ -686,9 +686,18 @@ try:
     wireless_scan = _core.wireless_scan
     async_wireless_scan = _core.async_wireless_scan
     wireless_analyze_networks = _core.wireless_analyze_networks
+    ble_scan = _core.ble_scan
+    lan_discover = _core.lan_discover
+    wireless_inventory = _core.wireless_inventory
 except (AttributeError, ImportError):
     _register_unavailable("wireless_scan", "wireless", "experimental",
                           "pip install eggsec[wireless]", "Linux; root required")
+    _register_unavailable("ble_scan", "wireless", "experimental",
+                          "pip install eggsec[wireless]", "Linux or macOS")
+    _register_unavailable("lan_discover", "wireless", "experimental",
+                          "pip install eggsec[wireless]")
+    _register_unavailable("wireless_inventory", "wireless", "experimental",
+                          "pip install eggsec[wireless]", "Linux or macOS")
 
 try:
     evasion_scan = _core.evasion_scan

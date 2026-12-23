@@ -31,8 +31,8 @@ tests and the `active/` submodule for advanced primitives)
 
 ## CLI Integration
 
-- Commands (feature-gated): `eggsec wireless …`, `eggsec lan discover`, `eggsec ble scan`
-- Operations: `wireless`, `wireless-inventory`, `lan-discover`, `ble-scan` (MCP when built with `wireless`)
+- Commands (default CLI/TUI): `eggsec wireless …`, `eggsec lan discover`, `eggsec ble scan`
+- Operations: `wireless`, `wireless-inventory`, `lan-discover`, `ble-scan` (MCP/REST when `wireless` is compiled; default `eggsec-cli` build)
 - Command: `eggsec wireless <args>` (feature-gated)
 - Handler: `commands/handlers/wireless.rs`
 - CLI args: `cli/wireless.rs`
