@@ -321,8 +321,8 @@ impl TaskBuilder for super::tabs::PacketTab {
                         eggsec_runtime::request::PacketCaptureParams {
                             interface: Some(interface.to_string()),
                             filter: Some(self.filter().to_string()),
-                            duration_secs: Some(self.max_packets() as u32),
-                            max_packets: None,
+                            duration_secs: None,
+                            max_packets: Some(self.max_packets()),
                             promiscuous: None,
                         },
                     ),

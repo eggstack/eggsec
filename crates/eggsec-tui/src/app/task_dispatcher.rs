@@ -138,6 +138,7 @@ mod tests {
         let result = TaskResult::PacketCapture {
             packets_captured: 42,
             output_file: Some("/tmp/capture.pcap".into()),
+            packets: vec![],
         };
         let envelope = eggsec::dispatch::task_result_envelope(&result);
         assert_eq!(envelope.kind, "packet-capture");

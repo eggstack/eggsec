@@ -1,7 +1,8 @@
 //! Shared helpers for wireless/LAN/BLE device selection and packet handoff.
 
 use eggsec_runtime::request::{
-    BleScanParams, LanDiscoverParams, PortScanParams, TaskKind, WirelessParams,
+    BleScanParams, FingerprintParams, LanDiscoverParams, PipelineParams, PortScanParams,
+    ReconParams, TaskKind, WirelessParams,
 };
 use eggsec_runtime::{RunRequest, RuntimeSurface};
 
@@ -47,6 +48,15 @@ pub fn lan_discover_request(interface: Option<String>) -> RunRequest {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceScanKind {
+    PortScanQuick,
+    PortScanFull,
+    Fingerprint,
+    Recon,
+    ProbePipeline,
+}
+
 /// Conservative port scan against a LAN host (existing `port-scan` operation).
 pub fn port_scan_device_request(target: &str) -> RunRequest {
     RunRequest {
@@ -61,6 +71,74 @@ pub fn port_scan_device_request(target: &str) -> RunRequest {
         requested_by: None,
         surface: RuntimeSurface::TuiManual,
         labels: vec![],
+    }
+}
+
+pub fn port_scan_full_device_request(target: &str) -> RunRequest {
+    RunRequest {
+        task_kind: TaskKind::PortScan(PortScanParams {
+            target: target.to_string(),
+            ports: Some("1-1024".to_string()),
+            scan_type: None,
+            timeout_ms: None,
+            concurrency: None,
+            udp: None,
+        }),
+        requested_by: None,
+        surface: RuntimeSurface::TuiManual,
+        labels: vec![],
+    }
+}
+
+pub fn fingerprint_device_request(target: &str) -> RunRequest {
+    RunRequest {
+        task_kind: TaskKind::Fingerprint(FingerprintParams {
+            target: target.to_string(),
+            ports: None,
+            timeout_secs: None,
+            concurrency: None,
+        }),
+        requested_by: None,
+        surface: RuntimeSurface::TuiManual,
+        labels: vec![],
+    }
+}
+
+pub fn recon_device_request(target: &str) -> RunRequest {
+    RunRequest {
+        task_kind: TaskKind::Recon(ReconParams {
+            target: target.to_string(),
+            modules: None,
+        }),
+        requested_by: None,
+        surface: RuntimeSurface::TuiManual,
+        labels: vec![],
+    }
+}
+
+/// Port scan + fingerprint stages via existing `pipeline` quick profile.
+pub fn device_probe_pipeline_request(target: &str) -> RunRequest {
+    RunRequest {
+        task_kind: TaskKind::Pipeline(PipelineParams {
+            target: target.to_string(),
+            profile: Some("quick".to_string()),
+            output_format: None,
+            output_file: None,
+            session_path: None,
+        }),
+        requested_by: None,
+        surface: RuntimeSurface::TuiManual,
+        labels: vec![],
+    }
+}
+
+pub fn device_scan_request(kind: DeviceScanKind, target: &str) -> RunRequest {
+    match kind {
+        DeviceScanKind::PortScanQuick => port_scan_device_request(target),
+        DeviceScanKind::PortScanFull => port_scan_full_device_request(target),
+        DeviceScanKind::Fingerprint => fingerprint_device_request(target),
+        DeviceScanKind::Recon => recon_device_request(target),
+        DeviceScanKind::ProbePipeline => device_probe_pipeline_request(target),
     }
 }
 

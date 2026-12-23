@@ -227,6 +227,10 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
             command_id: "scan",
             operations: &["pipeline"],
         },
+        Commands::Device(_) => CommandRoute::Multiplexer {
+            command_id: "device",
+            operations: &["pipeline"],
+        },
         #[cfg(feature = "packet-inspection")]
         Commands::Packet(_) => CommandRoute::Multiplexer {
             command_id: "packet",

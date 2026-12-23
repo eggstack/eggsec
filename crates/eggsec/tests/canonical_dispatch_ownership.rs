@@ -564,6 +564,7 @@ fn outcome_kinds_are_frontend_neutral() {
         outcome_kind(&TaskResult::PacketCapture {
             packets_captured: 0,
             output_file: None,
+            packets: vec![],
         }),
         "packet-capture".to_string()
     );

@@ -430,6 +430,40 @@ pub struct ScanArgs {
     pub verbose: bool,
 }
 
+impl ScanArgs {
+    /// Build the quick (port + fingerprint) pipeline profile for device probes.
+    pub fn quick_device_probe(target: impl Into<String>) -> Self {
+        Self {
+            target: target.into(),
+            profile: super::ScanProfile::Quick,
+            stages: None,
+            concurrency: None,
+            concurrent_stages: false,
+            json: false,
+            output: None,
+            save_session: false,
+            format: None,
+            web_types: None,
+            common: super::CommonHttpArgsCli::default(),
+            source_ip: None,
+            spoof_range: None,
+            decoy: None,
+            decoy_range: None,
+            decoy_count: None,
+            decoy_mode: None,
+            include_me: false,
+            source_port: None,
+            random_source_port: false,
+            fragment: false,
+            scan_type: None,
+            packet_trace: None,
+            max_rate: None,
+            ttl: None,
+            verbose: false,
+        }
+    }
+}
+
 #[derive(clap::Args)]
 pub struct ResumeArgs {
     #[arg(help = "Session file path")]
