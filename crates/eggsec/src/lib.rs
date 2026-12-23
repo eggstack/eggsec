@@ -1,5 +1,4 @@
 //! Eggsec - High-performance security testing toolkit
-#![recursion_limit = "512"]
 //!
 //! A comprehensive, async-first security testing toolkit built in Rust.
 //! Provides reconnaissance, port scanning, endpoint discovery, service
