@@ -817,6 +817,7 @@ impl TabSpec {
                 "wireless-deauth",
                 "wireless-inventory",
                 "lan-discover",
+                "lan-scan",
                 "dhcp-rogue-check",
                 "dns-trust-check",
                 "lan-exposed-services",

@@ -418,6 +418,7 @@ pub fn summarize_request(kind: &TaskKind) -> String {
         TaskKind::DhcpRogueCheck(_) => "dhcp-rogue-check".into(),
         TaskKind::DnsTrustCheck(_) => "dns-trust-check".into(),
         TaskKind::LanExposedServices(_) => "lan-exposed-services".into(),
+        TaskKind::LanScan(_) => "lan-scan".into(),
         TaskKind::BleScan(_) => "ble-scan".into(),
         TaskKind::DbPentest(p) => format!("db-pentest: {} {}", p.db_type, p.target),
         TaskKind::Intercept(p) => {

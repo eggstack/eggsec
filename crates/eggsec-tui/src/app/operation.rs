@@ -380,6 +380,7 @@ impl App {
                     iface.to_string(),
                 ])
             }
+            WirelessSurface::LanScan => Some(vec!["eggsec".to_string(), "lan-scan".to_string()]),
             WirelessSurface::LanDiscover => {
                 let mut argv = vec![
                     "eggsec".to_string(),

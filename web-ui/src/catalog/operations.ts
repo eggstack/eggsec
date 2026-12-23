@@ -512,6 +512,64 @@ export const OPERATIONS: OperationPage[] = [
           dry_run: bool(v, "dry_run") ?? false,
         }),
       },
+      {
+        id: "lan-scan",
+        label: "LAN scan",
+        capability: "lan-scan",
+        taskKind: "LanScan",
+        fields: [
+          { key: "subnet", label: "Subnet (/24)", type: "string", placeholder: "192.168.1.0/24" },
+          { key: "interface", label: "Interface (MAC enrichment)", type: "string" },
+          { key: "max_hosts", label: "Max hosts", type: "number", defaultValue: 32 },
+          { key: "dry_run", label: "Dry run", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          subnet: str(v, "subnet"),
+          interface: str(v, "interface"),
+          max_hosts: num(v, "max_hosts") ?? 32,
+          dry_run: bool(v, "dry_run") ?? false,
+        }),
+      },
+      {
+        id: "dhcp-rogue-check",
+        label: "DHCP rogue check",
+        capability: "dhcp-rogue-check",
+        taskKind: "DhcpRogueCheck",
+        fields: [
+          { key: "interface", label: "Interface", type: "string" },
+          { key: "dry_run", label: "Dry run", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          interface: str(v, "interface"),
+          dry_run: bool(v, "dry_run") ?? false,
+        }),
+      },
+      {
+        id: "dns-trust-check",
+        label: "DNS trust check",
+        capability: "dns-trust-check",
+        taskKind: "DnsTrustCheck",
+        fields: [{ key: "dry_run", label: "Dry run", type: "boolean" }],
+        buildParams: (v) => ({
+          dry_run: bool(v, "dry_run") ?? false,
+        }),
+      },
+      {
+        id: "lan-exposed-services",
+        label: "LAN exposed services",
+        capability: "lan-exposed-services",
+        taskKind: "LanExposedServices",
+        fields: [
+          { key: "subnet", label: "Subnet (/24)", type: "string" },
+          { key: "max_hosts", label: "Max hosts", type: "number", defaultValue: 32 },
+          { key: "dry_run", label: "Dry run", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          subnet: str(v, "subnet"),
+          max_hosts: num(v, "max_hosts") ?? 32,
+          dry_run: bool(v, "dry_run") ?? false,
+        }),
+      },
     ],
   },
   {

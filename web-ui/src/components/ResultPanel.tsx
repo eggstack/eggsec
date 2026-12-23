@@ -139,6 +139,71 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
     );
   }
 
+  if (env.kind === "lan-scan" && env.payload) {
+    const hosts =
+      (env.payload.hosts as Array<{
+        ip_address?: string;
+        mac_address?: string | null;
+        discovery?: string;
+        open_ports?: Array<{
+          port?: number;
+          service?: string;
+          banner?: string | null;
+          product?: string | null;
+        }>;
+      }>) ?? [];
+    const mapRows = hosts.flatMap((h) =>
+      (h.open_ports ?? []).map((p) => ({
+        port: Number(p.port),
+        status: "open",
+      })),
+    );
+    const serviceCounts: Record<string, number> = {};
+    for (const h of hosts) {
+      for (const p of h.open_ports ?? []) {
+        const key = p.service ?? "unknown";
+        serviceCounts[key] = (serviceCounts[key] ?? 0) + 1;
+      }
+    }
+    return (
+      <div>
+        <p>{env.summary}</p>
+        <PortRangeMap ports={mapRows.filter((r) => !Number.isNaN(r.port))} />
+        {Object.keys(serviceCounts).length > 0 ? (
+          <ProtocolBars protocols={serviceCounts} />
+        ) : null}
+        {hosts.length === 0 ? (
+          <p className="muted">No live hosts reported.</p>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "0.75rem" }}>
+            <thead>
+              <tr>
+                <th align="left">Host</th>
+                <th align="left">MAC</th>
+                <th align="left">Discovery</th>
+                <th align="left">Open ports</th>
+              </tr>
+            </thead>
+            <tbody>
+              {hosts.map((h) => (
+                <tr key={h.ip_address}>
+                  <td>{String(h.ip_address ?? "—")}</td>
+                  <td>{String(h.mac_address ?? "—")}</td>
+                  <td>{String(h.discovery ?? "—")}</td>
+                  <td>
+                    {(h.open_ports ?? [])
+                      .map((p) => `${p.port}/${p.service ?? "?"}`)
+                      .join(", ") || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    );
+  }
+
   if (env.kind === "ble-scan" && env.payload) {
     const devices =
       (env.payload.devices as Array<{ address?: string; name?: string | null; rssi?: number }>) ??

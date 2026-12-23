@@ -204,6 +204,11 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
             command_id: "lan-exposed-services",
             operation_id: "lan-exposed-services",
         },
+        #[cfg(feature = "wireless")]
+        Commands::LanScan(_) => CommandRoute::Operation {
+            command_id: "lan-scan",
+            operation_id: "lan-scan",
+        },
         #[cfg(feature = "headless-browser")]
         Commands::Browser(_) => CommandRoute::Operation {
             command_id: "browser",

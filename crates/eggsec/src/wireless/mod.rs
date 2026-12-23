@@ -15,6 +15,7 @@ pub mod lan;
 pub mod lan_enrichment;
 pub mod lan_exposed_services;
 pub mod lan_hygiene;
+pub mod lan_scan;
 pub mod scan_backend;
 
 pub use ble::{scan_ble_devices, BleDevice, BleScanOptions, BleScanResult};
@@ -32,6 +33,7 @@ pub use lan_hygiene::{
     run_dhcp_rogue_check, run_dns_trust_check, DhcpRogueCheckResult, DnsTrustCheckResult,
     HygieneCheckOptions,
 };
+pub use lan_scan::{run_lan_scan, LanScanOptions, LanScanResult};
 
 use crate::error::{EggsecError, Result};
 use crate::types::Severity;

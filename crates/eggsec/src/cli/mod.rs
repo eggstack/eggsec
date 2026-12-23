@@ -471,6 +471,12 @@ pub enum Commands {
         about = "Scoped read-only sweep of common risky LAN services"
     )]
     LanExposedServices(lan::LanExposedServicesArgs),
+    #[cfg(feature = "wireless")]
+    #[command(
+        name = "lan-scan",
+        about = "Active LAN discovery plus port and service inventory"
+    )]
+    LanScan(lan::LanScanArgs),
 
     // --- Browser operations ---
     #[cfg(feature = "headless-browser")]
@@ -585,6 +591,8 @@ impl Commands {
             Self::DnsTrustCheck(_) => "dns-trust-check",
             #[cfg(feature = "wireless")]
             Self::LanExposedServices(_) => "lan-exposed-services",
+            #[cfg(feature = "wireless")]
+            Self::LanScan(_) => "lan-scan",
             #[cfg(feature = "headless-browser")]
             Self::Browser(_) => "browser",
             #[cfg(feature = "mobile")]

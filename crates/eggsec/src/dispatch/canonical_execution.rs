@@ -286,6 +286,7 @@ pub enum CanonicalOperationRequest {
     DhcpRogueCheck(eggsec_runtime::request::DhcpRogueCheckParams),
     DnsTrustCheck(eggsec_runtime::request::DnsTrustCheckParams),
     LanExposedServices(eggsec_runtime::request::LanExposedServicesParams),
+    LanScan(eggsec_runtime::request::LanScanParams),
     BleScan(eggsec_runtime::request::BleScanParams),
     Intercept(eggsec_runtime::request::InterceptParams),
     C2(eggsec_runtime::request::C2Params),
@@ -330,6 +331,7 @@ impl CanonicalOperationRequest {
             Self::DhcpRogueCheck(_) => "dhcp-rogue-check",
             Self::DnsTrustCheck(_) => "dns-trust-check",
             Self::LanExposedServices(_) => "lan-exposed-services",
+            Self::LanScan(_) => "lan-scan",
             Self::BleScan(_) => "ble-scan",
             Self::Intercept(_) => "proxy-intercept",
             Self::C2(_) => "c2",
@@ -381,6 +383,10 @@ impl CanonicalOperationRequest {
             Self::DhcpRogueCheck(_) => None,
             Self::DnsTrustCheck(_) => None,
             Self::LanExposedServices(p) => p
+                .subnet
+                .clone()
+                .or_else(|| Some("local-subnet".to_string())),
+            Self::LanScan(p) => p
                 .subnet
                 .clone()
                 .or_else(|| Some("local-subnet".to_string())),
@@ -531,6 +537,7 @@ impl CanonicalOperationRequest {
             Self::DhcpRogueCheck(_) => Ok(()),
             Self::DnsTrustCheck(_) => Ok(()),
             Self::LanExposedServices(_) => Ok(()),
+            Self::LanScan(_) => Ok(()),
             Self::BleScan(_) => Ok(()),
             Self::Intercept(_) => Ok(()),
             Self::C2(_) => Ok(()),
@@ -579,6 +586,7 @@ impl CanonicalOperationRequest {
             K::DhcpRogueCheck(p) => Self::DhcpRogueCheck(p.clone()),
             K::DnsTrustCheck(p) => Self::DnsTrustCheck(p.clone()),
             K::LanExposedServices(p) => Self::LanExposedServices(p.clone()),
+            K::LanScan(p) => Self::LanScan(p.clone()),
             K::BleScan(p) => Self::BleScan(p.clone()),
             K::DbPentest(p) => Self::DbPentest(adapters::db_pentest_from_runtime(p)),
             K::Intercept(p) => Self::Intercept(p.clone()),
@@ -1039,6 +1047,8 @@ pub fn outcome_kind(result: &TaskResult) -> String {
         #[cfg(feature = "wireless")]
         TaskResult::LanExposedServices(_) => "lan-exposed-services".to_string(),
         #[cfg(feature = "wireless")]
+        TaskResult::LanScan(_) => "lan-scan".to_string(),
+        #[cfg(feature = "wireless")]
         TaskResult::BleScan(_) => "ble-scan".to_string(),
         TaskResult::Auth(_) => "auth-test".to_string(),
         #[cfg(feature = "db-pentest")]
@@ -1289,6 +1299,15 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
             Some(format!("{} exposed service(s)", r.findings.len())),
         ),
         #[cfg(feature = "wireless")]
+        TaskResult::LanScan(r) => (
+            "lan-scan".into(),
+            Some(format!(
+                "{} live host(s), {} with open ports",
+                r.hosts_alive,
+                r.hosts.iter().filter(|h| !h.open_ports.is_empty()).count()
+            )),
+        ),
+        #[cfg(feature = "wireless")]
         TaskResult::BleScan(r) => (
             "ble-scan".into(),
             Some(format!("{} devices", r.devices.len())),
@@ -1341,6 +1360,26 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
                 "address": d.address,
                 "name": d.name,
                 "rssi": d.rssi,
+            })).collect::<Vec<_>>(),
+        }),
+        #[cfg(feature = "wireless")]
+        TaskResult::LanScan(r) => serde_json::json!({
+            "subnet": r.subnet,
+            "source": r.source,
+            "hosts_probed": r.hosts_probed,
+            "hosts_alive": r.hosts_alive,
+            "duration_secs": r.duration_secs,
+            "hosts": r.hosts.iter().map(|h| serde_json::json!({
+                "ip_address": h.ip_address,
+                "mac_address": h.mac_address,
+                "discovery": h.discovery,
+                "open_ports": h.open_ports.iter().map(|p| serde_json::json!({
+                    "port": p.port,
+                    "service": p.service,
+                    "banner": p.banner,
+                    "product": p.product,
+                    "version": p.version,
+                })).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
         }),
         TaskResult::PacketCapture {
@@ -2186,6 +2225,26 @@ async fn execute_canonical_inner(
             {
                 let scope = scope_binding.as_ref().map(|b| b.scope.clone());
                 super::security::run_lan_exposed_services_task(p.clone(), scope, fanout_tx.clone())
+                    .await
+                    .map_err(|e| ExecutionError::ExecutionFailed {
+                        operation_id: operation_id.clone(),
+                        message: e.to_string(),
+                    })
+            }
+            #[cfg(not(feature = "wireless"))]
+            {
+                drop(p);
+                Err(ExecutionError::FeatureUnavailable {
+                    operation_id: operation_id.clone(),
+                    feature: "wireless".to_string(),
+                })
+            }
+        }
+        CanonicalOperationRequest::LanScan(p) => {
+            #[cfg(feature = "wireless")]
+            {
+                let scope = scope_binding.as_ref().map(|b| b.scope.clone());
+                super::security::run_lan_scan_task(p.clone(), scope, fanout_tx.clone())
                     .await
                     .map_err(|e| ExecutionError::ExecutionFailed {
                         operation_id: operation_id.clone(),

@@ -94,6 +94,7 @@ pub enum TaskKind {
     DhcpRogueCheck(DhcpRogueCheckParams),
     DnsTrustCheck(DnsTrustCheckParams),
     LanExposedServices(LanExposedServicesParams),
+    LanScan(LanScanParams),
     BleScan(BleScanParams),
     DbPentest(DbPentestParams),
     Intercept(InterceptParams),
@@ -479,6 +480,23 @@ pub struct LanExposedServicesParams {
     pub dry_run: bool,
 }
 
+/// Active LAN discovery plus port/service inventory on the local /24.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LanScanParams {
+    #[serde(default)]
+    pub subnet: Option<String>,
+    #[serde(default)]
+    pub interface: Option<String>,
+    #[serde(default)]
+    pub max_hosts: Option<u32>,
+    #[serde(default)]
+    pub discovery_concurrency: Option<usize>,
+    #[serde(default)]
+    pub port_concurrency: Option<usize>,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
 /// Passive BLE discovery parameters.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BleScanParams {
@@ -626,6 +644,7 @@ impl TaskKind {
             TaskKind::DhcpRogueCheck(_) => "dhcp-rogue-check",
             TaskKind::DnsTrustCheck(_) => "dns-trust-check",
             TaskKind::LanExposedServices(_) => "lan-exposed-services",
+            TaskKind::LanScan(_) => "lan-scan",
             TaskKind::BleScan(_) => "ble-scan",
             TaskKind::DbPentest(_) => "db-pentest",
             TaskKind::Intercept(_) => "intercept",
@@ -692,6 +711,7 @@ impl TaskKind {
             TaskKind::DhcpRogueCheck(_) => "dhcp-rogue-check",
             TaskKind::DnsTrustCheck(_) => "dns-trust-check",
             TaskKind::LanExposedServices(_) => "lan-exposed-services",
+            TaskKind::LanScan(_) => "lan-scan",
             TaskKind::BleScan(_) => "ble-scan",
             TaskKind::DbPentest(_) => "db-pentest",
             TaskKind::Intercept(_) => "proxy-intercept",
@@ -745,6 +765,10 @@ impl TaskKind {
             TaskKind::DhcpRogueCheck(_) => None,
             TaskKind::DnsTrustCheck(_) => None,
             TaskKind::LanExposedServices(p) => p
+                .subnet
+                .clone()
+                .or_else(|| Some("local-subnet".to_string())),
+            TaskKind::LanScan(p) => p
                 .subnet
                 .clone()
                 .or_else(|| Some("local-subnet".to_string())),

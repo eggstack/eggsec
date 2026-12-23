@@ -69,6 +69,12 @@ pub fn lan_exposed_fixture_active() -> bool {
     lan_hygiene_fixture_active()
 }
 
+/// Canned full LAN scan (`EGGSEC_LAN_FIXTURE=1` plus master demo switch).
+#[cfg(feature = "wireless")]
+pub fn lan_scan_fixture_active() -> bool {
+    lan_hygiene_fixture_active()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

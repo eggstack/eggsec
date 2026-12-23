@@ -1,6 +1,6 @@
 {
   "generated_from": "eggsec_policy::ALL_OPERATION_METADATA",
-  "operation_count": 35,
+  "operation_count": 42,
   "operations": [
     {
       "agent_exposable": true,
@@ -355,6 +355,118 @@
       "networked": true,
       "rest_exposable": false,
       "risk": "intrusive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "Wireless Adapter Inventory",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "wireless-inventory",
+      "mcp_exposable": true,
+      "networked": false,
+      "rest_exposable": true,
+      "risk": "passive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "LAN Device Discovery",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "lan-discover",
+      "mcp_exposable": true,
+      "networked": false,
+      "rest_exposable": true,
+      "risk": "passive",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "Rogue DHCP Check",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "dhcp-rogue-check",
+      "mcp_exposable": true,
+      "networked": false,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "DNS Trust Check",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "dns-trust-check",
+      "mcp_exposable": true,
+      "networked": false,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "LAN Exposed Services",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "lan-exposed-services",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "active-probe"
+      ],
+      "display_name": "LAN Network Scan",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "lan-scan",
+      "mcp_exposable": true,
+      "networked": true,
+      "rest_exposable": true,
+      "risk": "safe-active",
+      "script_alternatives": []
+    },
+    {
+      "agent_exposable": true,
+      "capabilities": [
+        "passive-fingerprint"
+      ],
+      "display_name": "BLE Device Discovery",
+      "features_required": [
+        "wireless"
+      ],
+      "id": "ble-scan",
+      "mcp_exposable": true,
+      "networked": false,
+      "rest_exposable": true,
+      "risk": "passive",
       "script_alternatives": []
     },
     {
