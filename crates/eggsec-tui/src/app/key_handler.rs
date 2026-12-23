@@ -280,6 +280,7 @@ impl KeyHandler {
             #[cfg(feature = "wireless")]
             (KeyModifiers::NONE, KeyCode::Char('f'))
                 if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
                     && !app.has_active_task()
                     && app.tabs.wireless.focus_area
                         == crate::tabs::wireless::WirelessFocusArea::Results =>
@@ -290,6 +291,7 @@ impl KeyHandler {
             #[cfg(feature = "wireless")]
             (KeyModifiers::SHIFT, KeyCode::Char('S'))
                 if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
                     && !app.has_active_task()
                     && app.tabs.wireless.focus_area
                         == crate::tabs::wireless::WirelessFocusArea::Results =>
@@ -300,6 +302,7 @@ impl KeyHandler {
             #[cfg(feature = "wireless")]
             (KeyModifiers::SHIFT, KeyCode::Char('R'))
                 if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
                     && !app.has_active_task()
                     && app.tabs.wireless.focus_area
                         == crate::tabs::wireless::WirelessFocusArea::Results =>

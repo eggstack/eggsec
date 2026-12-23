@@ -40,6 +40,18 @@ pub fn sample_iwlist_output() -> &'static str {
 
 /// Deterministic canned networks: same SSID on two BSSIDs triggers the
 /// passive rogue/Evil-Twin heuristic without any RF.
+/// Deterministic scan payload for `interface fixture` (TUI demos, no RF).
+pub fn demo_wireless_scan_result(interface: String) -> super::WirelessScanResult {
+    super::WirelessScanResult {
+        interface,
+        networks: sample_networks_with_rogue_candidate(),
+        scan_duration_secs: 1,
+        recommendations: vec![
+            "fixture: canned lab networks for authorized UI validation".to_string(),
+        ],
+    }
+}
+
 pub fn sample_networks_with_rogue_candidate() -> Vec<WirelessNetwork> {
     vec![
         WirelessNetwork {

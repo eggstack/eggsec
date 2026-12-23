@@ -247,7 +247,7 @@ impl PacketCapture {
                 }
             }
 
-            let packet_info = Self::parse_packet_internal(&packet);
+            let packet_info = Self::packet_info_from_bytes(&packet);
             if sender.send(packet_info).await.is_err() {
                 break;
             }
@@ -295,7 +295,7 @@ impl PacketCapture {
         Ok(self.stats.clone())
     }
 
-    fn parse_packet_internal(data: &[u8]) -> PacketInfo {
+    pub(crate) fn packet_info_from_bytes(data: &[u8]) -> PacketInfo {
         use crate::packet::types::ParsedPacket;
 
         let timestamp = chrono::Utc::now();

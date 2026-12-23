@@ -260,7 +260,12 @@ impl ScanPortsTab {
                     let target_validation = target_field.validate_ip();
                     target_field.value = old_target;
 
-                    if !target_validation.valid && !t.contains('.') && !t.contains(':') {
+                    let fixture_target = eggsec::scanner::ports::is_fixture_target(&t);
+                    if !fixture_target
+                        && !target_validation.valid
+                        && !t.contains('.')
+                        && !t.contains(':')
+                    {
                         self.core.state = AppState::Error(format!(
                             "Invalid target: {} - {}",
                             t, target_validation.message
@@ -307,8 +312,12 @@ impl ScanPortsTab {
 
     fn update_field_validation(&mut self) {
         if let Some(ref mut target_field) = self.core.inputs.fields.get_mut(0) {
-            let validation = if target_field.value.contains('.') || target_field.value.contains(':')
-            {
+            let validation = if eggsec::scanner::ports::is_fixture_target(&target_field.value) {
+                ValidationResult {
+                    valid: true,
+                    message: String::new(),
+                }
+            } else if target_field.value.contains('.') || target_field.value.contains(':') {
                 target_field.validate_ip()
             } else {
                 ValidationResult {

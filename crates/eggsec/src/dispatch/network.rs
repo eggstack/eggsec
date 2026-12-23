@@ -205,7 +205,19 @@ pub async fn run_packet_capture(
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
 ) -> anyhow::Result<TaskResult> {
     use crate::packet::capture::CaptureBuilder;
+    use crate::packet::fixture;
     use pnet::datalink;
+
+    if fixture::capture_fixture_requested(&interface) {
+        let packets = fixture::demo_packet_infos(max_packets);
+        let captured = packets.len();
+        send_progress(&progress_tx, captured as u64, max_packets as u64).await;
+        return Ok(TaskResult::PacketCapture {
+            packets_captured: captured,
+            output_file,
+            packets,
+        });
+    }
 
     let interfaces = datalink::interfaces();
     let iface = interfaces

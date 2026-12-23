@@ -94,7 +94,16 @@ impl PacketTab {
     /// interfaces reads nothing privileged, so `Interfaces` stays runnable as
     /// an unprivileged user.
     pub fn privileges_required(&self) -> bool {
-        !matches!(self.current_view, PacketView::Interfaces)
+        if matches!(self.current_view, PacketView::Interfaces) {
+            return false;
+        }
+        #[cfg(feature = "packet-inspection")]
+        if self.current_view == PacketView::Capture
+            && eggsec::packet::fixture::capture_fixture_requested(self.target())
+        {
+            return false;
+        }
+        true
     }
 
     pub fn target(&self) -> &str {
