@@ -180,8 +180,8 @@ pub mod runtime_adapters {
     }
 
     /// Canonical target for a runtime task kind (`None` for `NoTarget`
-    /// operations such as storage/integrations/workflow and interface-bound
-    /// packet/wireless/intercept tasks).
+    /// operations such as storage/integrations/workflow; packet/wireless use
+    /// `interface` when present as the scope target).
     ///
     /// Phase 3 closure: thin delegation to `TaskKind::canonical_target()`.
     pub fn target_for_task_kind(kind: &TaskKind) -> Option<String> {

@@ -336,7 +336,11 @@ impl CanonicalOperationRequest {
         }
     }
 
-    /// Canonical target (`None` for `NoTarget`/interface-bound operations).
+    /// Canonical target (`None` for `NoTarget` operations).
+    ///
+    /// Packet capture and wireless tasks use `interface` as the enforcement
+    /// scope target (`ExplicitScopeRequired`); missing interface fails descriptor
+    /// construction explicitly.
     pub fn canonical_target(&self) -> Option<String> {
         match self {
             Self::PortScan(r) => Some(r.target.clone()),
@@ -360,7 +364,7 @@ impl CanonicalOperationRequest {
             Self::DbPentest(r) => Some(r.target.clone()),
             Self::Storage(_) => None,
             Self::StressTest(p) => Some(p.target.clone()),
-            Self::PacketCapture(_) => None,
+            Self::PacketCapture(p) => p.interface.clone(),
             Self::PacketTraceroute(p) => Some(p.target.clone()),
             Self::PacketSend(p) => Some(p.target.clone()),
             Self::Nse(p) => Some(p.target.clone()),
@@ -370,8 +374,8 @@ impl CanonicalOperationRequest {
             Self::Integrations(_) => None,
             Self::Workflow(_) => None,
             Self::Vuln(p) => Some(p.target.clone()),
-            Self::Wireless(_) => None,
-            Self::WirelessActive(_) => None,
+            Self::Wireless(p) => p.interface.clone(),
+            Self::WirelessActive(p) => p.interface.clone(),
             Self::WirelessInventory(_) => None,
             Self::LanDiscover(_) => None,
             Self::DhcpRogueCheck(_) => None,

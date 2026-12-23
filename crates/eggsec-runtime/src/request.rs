@@ -699,8 +699,9 @@ impl TaskKind {
         }
     }
 
-    /// Canonical target for this task kind (`None` for `NoTarget` or
-    /// interface-bound operations). Wire-compat accessor; engine adapters
+    /// Canonical target for this task kind (`None` for `NoTarget`; packet and
+    /// wireless use `interface` when present as the scope target). Wire-compat
+    /// accessor; engine adapters
     /// delegate to this method (see [`Self::operation_id`]).
     ///
     /// Exhaustive for the same compile-failure guarantee as

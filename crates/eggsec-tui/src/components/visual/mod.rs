@@ -17,6 +17,4 @@ pub use protocol_mix::{protocol_counts_from_packet_infos, protocol_mix_lines};
 #[cfg(feature = "wireless")]
 pub use rssi_bars::{rssi_bar_lines, RssiBarItem};
 #[cfg(feature = "wireless")]
-pub use wifi_channels::{
-    aggregate_wifi_channels, wifi_channel_spectrum_lines, WifiChannelPoint,
-};
+pub use wifi_channels::{aggregate_wifi_channels, wifi_channel_spectrum_lines, WifiChannelPoint};
