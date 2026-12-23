@@ -57,10 +57,7 @@ pub fn demo_ble_scan_result() -> BleScanResult {
 }
 
 pub async fn scan_ble_devices(opts: BleScanOptions) -> Result<BleScanResult> {
-    if std::env::var("EGGSEC_BLE_FIXTURE")
-        .map(|v| v == "1")
-        .unwrap_or(false)
-    {
+    if crate::fixture_gate::ble_demo_active() {
         return Ok(demo_ble_scan_result());
     }
     if opts.dry_run {

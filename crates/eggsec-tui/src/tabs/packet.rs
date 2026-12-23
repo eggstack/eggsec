@@ -99,7 +99,7 @@ impl PacketTab {
         }
         #[cfg(feature = "packet-inspection")]
         if self.current_view == PacketView::Capture
-            && eggsec::packet::fixture::capture_fixture_requested(self.target())
+            && eggsec::fixture_gate::packet_capture_demo_active(self.target())
         {
             return false;
         }

@@ -2,6 +2,7 @@
 set -euo pipefail
 BIN="${1:-./target/debug/eggsec}"
 MEDIA="${2:-/cursor/stores/bc-3c7d62c7-99fb-4ef8-9787-9da30091445d/media}"
+export EGGSEC_ALLOW_DEMO_FIXTURE=1
 export EGGSEC_BLE_FIXTURE=1
 mkdir -p "$MEDIA"
 rm -f "$MEDIA"/packet-scan-01-packet-tab.png "$MEDIA"/packet-scan-02-interfaces.png \

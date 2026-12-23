@@ -735,7 +735,7 @@ pub async fn run_wireless_task(
 ) -> anyhow::Result<TaskResult> {
     send_progress(&progress_tx, 0, 2).await;
 
-    if interface.eq_ignore_ascii_case("fixture") {
+    if crate::fixture_gate::wireless_demo_active(&interface) {
         send_progress(&progress_tx, 2, 2).await;
         return Ok(TaskResult::Wireless(
             crate::wireless::fixture::demo_wireless_scan_result(interface),

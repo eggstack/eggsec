@@ -12,12 +12,9 @@ use std::time::Duration;
 ///
 /// Built by hand (not transmitted) so parser/filter/hexdump tests are
 /// hermetic on every OS.
-/// True when capture should use deterministic demo packets (TUI/CI, no root).
+/// True when the operator selected the demo interface name (gated separately).
 pub fn capture_fixture_requested(interface: &str) -> bool {
     interface.eq_ignore_ascii_case("fixture")
-        || std::env::var("EGGSEC_PACKET_CAPTURE_FIXTURE")
-            .map(|v| v == "1")
-            .unwrap_or(false)
 }
 
 /// Parsed demo packets for list/decode UI (hermetic).
