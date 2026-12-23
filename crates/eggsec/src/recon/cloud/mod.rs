@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
-use crate::utils::{create_insecure_http_client, extract_target_from_url};
+use crate::recon::http::create_insecure_http_client;
+use crate::utils::extract_target_from_url;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct CloudDiscovery {

@@ -7,6 +7,8 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
+use std::collections::HashMap;
+
 use bytes::Bytes;
 use eggsec_transport::{
     HttpTransport, Method, NetworkAuthority, RedirectPolicy, RequestBody, ScopedHttpRequest,
@@ -103,6 +105,20 @@ impl RequestBuilder {
         self
     }
 
+    pub fn basic_auth(
+        mut self,
+        username: impl AsRef<str>,
+        password: Option<impl AsRef<str>>,
+    ) -> Self {
+        use base64::Engine;
+        let user = username.as_ref();
+        let pass = password.as_ref().map(|p| p.as_ref()).unwrap_or("");
+        let token = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{pass}"));
+        self.headers
+            .push(("Authorization".to_string(), format!("Basic {token}")));
+        self
+    }
+
     pub fn body(mut self, bytes: impl Into<Bytes>) -> Self {
         self.body = RequestBody::from_bytes(bytes.into());
         self
@@ -123,7 +139,14 @@ impl RequestBuilder {
     }
 
     pub async fn send(self) -> Result<Response> {
-        self.client.inner.execute(self).await
+        let RequestBuilder {
+            client,
+            method,
+            url,
+            headers,
+            body,
+        } = self;
+        client.inner.execute(method, url, headers, body).await
     }
 }
 
@@ -158,19 +181,24 @@ impl Response {
 }
 
 impl ClientInner {
-    async fn execute(&self, builder: RequestBuilder) -> Result<Response> {
-        let url = Url::parse(&builder.url)
+    async fn execute(
+        &self,
+        method: Method,
+        url: String,
+        headers: Vec<(String, String)>,
+        body: RequestBody,
+    ) -> Result<Response> {
+        let url = Url::parse(&url)
             .map_err(|e| EggsecError::InvalidTarget(format!("invalid recon URL: {e}")))?;
         let timeout_secs = self.timeout.as_secs().max(1);
-        let mut req = ScopedHttpRequest::new(builder.method, url)?;
-        let header_map: rustc_hash::FxHashMap<String, String> =
-            builder.headers.into_iter().collect();
-        req = req.with_headers(&header_map)?;
+        let mut req = ScopedHttpRequest::new(method, url).map_err(transport_error)?;
+        let header_map: HashMap<String, String> = headers.into_iter().collect();
+        req = req.with_headers(&header_map).map_err(transport_error)?;
         if let Some(ua) = &self.user_agent {
-            req = req.with_header("User-Agent", ua)?;
+            req = req.with_header("User-Agent", ua).map_err(transport_error)?;
         }
         req = req
-            .with_body(builder.body)
+            .with_body(body)
             .with_timeout(
                 TimeoutPolicy::with_request_timeout(timeout_secs).with_connect_timeout(10),
             )
@@ -212,7 +240,7 @@ fn resolve_client() -> Result<Arc<Client>> {
 
 pub fn same_host_redirect_policy() -> RedirectPolicy {
     RedirectPolicy::SameHostOnly {
-        max_redirects: constants::http::DEFAULT_MAX_REDIRECTS as usize,
+        max_redirects: constants::http::DEFAULT_MAX_REDIRECTS as u8,
     }
 }
 
@@ -249,7 +277,7 @@ pub fn create_insecure_http_client(timeout_secs: u64) -> Result<Client> {
 
 pub struct HttpClientOptions {
     pub user_agent: Option<String>,
-    pub same_host_redirects: Option<usize>,
+    pub same_host_redirects: Option<u8>,
 }
 
 pub fn create_http_client_with_options<F>(timeout_secs: u64, builder_fn: F) -> Result<Client>

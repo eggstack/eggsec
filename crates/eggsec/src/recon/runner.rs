@@ -4,12 +4,13 @@ use crate::config::EggsecConfig;
 use crate::error::Result;
 #[cfg(feature = "cloud")]
 use crate::recon::cloud;
+use crate::recon::http::create_insecure_http_client;
 use crate::recon::{
     content, cors, cve, dns_records, email, geolocation, js, reverse_dns, secrets, ssl, subdomain,
     takeover, techdetect, threatintel, wayback, whois, FullReconResult, ReconRequest,
 };
 use crate::types::SensitiveString;
-use crate::utils::{create_insecure_http_client, sanitize_for_logging};
+use crate::utils::sanitize_for_logging;
 use parking_lot::Mutex;
 use reqwest::Url;
 use std::net::IpAddr;
