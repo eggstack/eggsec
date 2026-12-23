@@ -6,7 +6,7 @@
 
 use crate::error::{Result, EggsecError};
 use crate::types::Severity;
-use crate::utils::create_insecure_client_with_options;
+use crate::utils::create_insecure_http_client;
 use serde::{Deserialize, Serialize};
 use std::net::SocketAddr;
 use std::sync::Arc;

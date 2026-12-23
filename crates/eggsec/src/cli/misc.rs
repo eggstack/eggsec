@@ -55,7 +55,14 @@ This command exits with code 0 if all checks pass, or a non-zero code if any che
 
 Examples:
   eggsec doctor
-  eggsec doctor --verbose";
+  eggsec doctor --network-plan ./lab-path.json";
+
+#[derive(clap::Args, Default)]
+pub struct DoctorArgs {
+    /// After platform checks, shell out to `eggprobe run` with this plan file.
+    #[arg(long = "network-plan", value_name = "PATH")]
+    pub network_plan: Option<std::path::PathBuf>,
+}
 
 #[derive(clap::Args)]
 pub struct ConfigArgs {

@@ -3,8 +3,8 @@ use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use crate::recon::http::create_http_client;
 use crate::recon::techdetect::TechStack;
-use crate::utils::create_http_client;
 
 type CveCacheMap = FxHashMap<String, Vec<VulnerabilityInfo>>;
 
@@ -37,7 +37,7 @@ pub struct VulnerabilityInfo {
 }
 
 pub struct CveMapper {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
     nvd_api_key: Option<String>,
     cache: Arc<Mutex<FxHashMap<String, Vec<VulnerabilityInfo>>>>,
 }

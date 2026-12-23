@@ -1,5 +1,5 @@
 use crate::error::Result;
-use crate::utils::create_insecure_http_client;
+use crate::recon::http::create_insecure_http_client;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -31,7 +31,7 @@ const METADATA_ENDPOINTS: &[&str] = &[
 ];
 
 pub struct MetadataTester {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl MetadataTester {

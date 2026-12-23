@@ -1,4 +1,4 @@
-# Eggfetch Transport Adapter (Phase C + corrective passes + 0.1.7 adoption + 2026-09-19 qualification + 0.2.0 adoption)
+# Eggfetch Transport Adapter (Phase C + corrective passes + 0.1.7 adoption + 2026-09-19 qualification + 0.2.0 adoption + 0.4.1 consolidation)
 
 Status: adapter implemented 2026-09-12 (`eggsec-transport-eggfetch`).
 Corrective pass (2026-09-17): production load-test backend over published
@@ -295,5 +295,7 @@ assumption).
 ---
 
 See also: [transport.md](transport.md) (Phase B contract + Phase D increment 1), [network_dependency_baseline.md](network_dependency_baseline.md) (Phase A measurement + Phase D §7), [overview.md](overview.md)
+
+> **0.4.1 + recon increment (2026-12, eggstack consolidation):** `eggsec-transport-eggfetch` pins `eggfetch-core 0.4.1` (Check 134). Recon module HTTP (except `ssl` / `ssl_audit` peer-cert paths) uses `recon::http::Client` over `EggfetchTransport` + `OwnedScopeAuthority`, not direct `reqwest`.
 
 *Last verified against source: 2026-09-22 (0.2.0 adoption requalification: logical-URL + singular resolved direct, total through body EOF, H1 reuse/isolation + H2 local multiplex/reuse/selected-address/origin isolation + SOCKS5-local success/pinning; 6 mapping + 52 parity + 5 H2 + 4 SOCKS5 + 5 interop green on published 0.2.0 with no adapter semantic change; repeated current-only 1/10/50/100 evidence in [loadtest.md](loadtest.md), version-to-version performance inconclusive; retained report in [network_dependency_closure.md](network_dependency_closure.md); cites re-verified 2026-09-22 (systematic review); test counts and `eggfetch-core 0.2.0` pin re-verified 2026-09-25*)

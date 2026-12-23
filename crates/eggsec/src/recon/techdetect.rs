@@ -2,7 +2,7 @@ use crate::error::Result;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 
-use crate::utils::create_insecure_client_with_options;
+use crate::recon::http::create_insecure_client_with_options;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TechStack {
@@ -25,7 +25,7 @@ pub struct TechDetectionResult {
 }
 
 pub struct TechDetector {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 struct LowercaseHeaders {
@@ -44,10 +44,13 @@ impl TechDetector {
 
 impl TechDetector {
     pub fn new() -> Result<Self> {
-        let client = create_insecure_client_with_options(15, |builder| {
-            builder
-                .redirect(crate::utils::same_host_redirect_policy(5))
-                .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+        let client = create_insecure_client_with_options(15, |mut o| {
+            o.same_host_redirects = Some(5);
+            o.user_agent = Some(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                    .to_string(),
+            );
+            o
         })?;
 
         Ok(Self { client })

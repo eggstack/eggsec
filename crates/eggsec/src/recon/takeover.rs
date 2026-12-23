@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 
-use crate::utils::create_insecure_http_client;
+use crate::recon::http::create_insecure_http_client;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TakeoverTarget {
@@ -262,7 +262,7 @@ static FINGERPRINTS: LazyLock<Vec<TakeoverFingerprint>> = LazyLock::new(|| {
 });
 
 pub struct TakeoverDetector {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl TakeoverDetector {

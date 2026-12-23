@@ -6,7 +6,7 @@ use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-use crate::utils::create_http_client;
+use crate::recon::http::create_http_client;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SubdomainResult {
@@ -32,7 +32,7 @@ fn create_resolver_opts() -> ResolverOpts {
 }
 
 pub struct SubdomainEnumerator {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
     resolver: TokioResolver,
     concurrency: usize,
 }

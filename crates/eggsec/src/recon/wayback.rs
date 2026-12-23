@@ -1,10 +1,10 @@
 use crate::error::Result;
+use crate::recon::http::Client;
 use crate::types::SensitiveString;
-use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use urlencoding;
 
-use crate::utils::create_http_client_with_options;
+use crate::recon::http::create_http_client_with_options;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct WaybackResult {
@@ -50,8 +50,10 @@ pub struct WaybackClient {
 
 impl WaybackClient {
     pub fn new(api_key: Option<SensitiveString>) -> Result<Self> {
-        let client = create_http_client_with_options(30, |builder| {
-            builder.user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        let client = create_http_client_with_options(30, |mut o| {
+            o.user_agent =
+                Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36".to_string());
+            o
         })?;
 
         Ok(Self { client, api_key })

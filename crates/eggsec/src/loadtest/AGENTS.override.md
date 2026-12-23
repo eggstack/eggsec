@@ -15,7 +15,7 @@ facade (`tui_mode` retained but ignored).
 | `crates/eggsec/src/loadtest/metrics.rs` | `Metrics` (pure + `merge`) + `LoadTestResults` + `LoadTestErrorKind` |
 | `crates/eggsec/src/loadtest/progress.rs` | `ProgressSink` (`NoopSink`/`FnSink`/`ChannelSink`), structured events |
 | `crates/eggsec/src/loadtest/adapter.rs` | `RequestTemplate`, `plan_from_adapter()` — engine translation above the core |
-| `crates/eggsec/src/loadtest/backend.rs` | `ReqwestTransport`, `OwnedScopeAuthority` — scope-aware Reqwest `HttpTransport` |
+| `crates/eggsec/src/loadtest/backend.rs` | `OwnedScopeAuthority`; deprecated test-only `ReqwestTransport` |
 | `crates/eggsec/src/loadtest/runner.rs` | `LoadTestRunner`, `LoadTestRunConfig` — compatibility facades |
 
 ## Performance: Use FxHashMap

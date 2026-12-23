@@ -5,7 +5,7 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 
-use crate::utils::create_http_client_with_options;
+use crate::recon::http::create_http_client_with_options;
 
 static ENDPOINT_PATTERNS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
     vec![
@@ -125,13 +125,15 @@ pub struct ApiKey {
 }
 
 pub struct JsAnalyzer {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl JsAnalyzer {
     pub fn new() -> Result<Self> {
-        let client = create_http_client_with_options(30, |builder| {
-            builder.user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        let client = create_http_client_with_options(30, |mut o| {
+            o.user_agent =
+                Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36".to_string());
+            o
         })?;
 
         Ok(Self { client })

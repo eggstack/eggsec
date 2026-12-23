@@ -53,6 +53,7 @@ pub mod policy_summary;
 pub mod sarif;
 pub mod trend;
 pub mod waf_regression;
+pub mod waf_regression_sarif;
 
 pub use agent::AttackSurface;
 pub use agent::Severity;

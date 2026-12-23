@@ -113,6 +113,7 @@ eggsec-secrets = { path = "../eggsec-secrets", version = "0.1.0" }
 eggsec-payloads = { path = "../eggsec-payloads", version = "0.1.0" }
 eggsec-runtime = { path = "../eggsec-runtime", version = "0.1.0" }
 eggsec-output = { path = "../eggsec-output", version = "0.1.0" }
+cve-feeds = { workspace = true }
 eggsec-tool-core = { path = "../eggsec-tool-core", version = "0.1.0" }
 eggsec-agent = { path = "../eggsec-agent", version = "0.1.0" }
 eggsec-transport = { workspace = true }
@@ -192,8 +193,7 @@ version = "0.4"
 optional = true
 
 [dependencies.http]
-version = "1"
-optional = true
+workspace = true
 
 [dependencies.tonic]
 version = "0.14"
@@ -435,7 +435,7 @@ api-schema = []
 # Web proxy for interception and modification of HTTP/HTTPS traffic
 # Pulls in tokio-tungstenite for real WebSocket frame interception and h2 for HTTP/2 ALPN + stream demux.
 # Also includes prost for gRPC protobuf message decoding/encoding.
-web-proxy = ["dep:eggsec-web-proxy", "eggsec-web-proxy/web-proxy", "dep:tokio-tungstenite", "dep:h2", "dep:http", "dep:prost", "dep:prost-types"]
+web-proxy = ["dep:eggsec-web-proxy", "eggsec-web-proxy/web-proxy", "dep:tokio-tungstenite", "dep:h2", "dep:prost", "dep:prost-types"]
 # Optional MCP/agent exposure for web-proxy. When enabled, registers proxy control tools as MCP tools.
 # Default behavior (without this marker) keeps web-proxy as standalone defense-lab surface only.
 # Real runs via MCP require EnforcementContext + policy confirmation.

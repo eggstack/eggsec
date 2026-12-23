@@ -33,20 +33,7 @@ impl AsnLookup {
 
         let url = format!("https://rdap.arin.net/rest/asn/AS{}", asn_number);
 
-        let client = reqwest::blocking::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()?;
-
-        let response = client
-            .get(&url)
-            .header("Accept", "application/json")
-            .send()?;
-
-        if !response.status().is_success() {
-            return Err(format!("ASN lookup failed: {}", response.status()).into());
-        }
-
-        let json: serde_json::Value = response.json()?;
+        let json = crate::recon::http::blocking_get_json(&url, 10)?;
 
         let name = json
             .get("name")
@@ -125,20 +112,7 @@ impl AsnLookup {
     pub fn lookup_by_ip(ip: &str) -> Result<AsnInfo, Box<dyn std::error::Error + Send + Sync>> {
         let url = format!("https://rdap.arin.net/rest/ip/{}", ip);
 
-        let client = reqwest::blocking::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()?;
-
-        let response = client
-            .get(&url)
-            .header("Accept", "application/json")
-            .send()?;
-
-        if !response.status().is_success() {
-            return Err(format!("IP lookup failed: {}", response.status()).into());
-        }
-
-        let json: serde_json::Value = response.json()?;
+        let json = crate::recon::http::blocking_get_json(&url, 10)?;
 
         let asn = json
             .get("asn")
@@ -173,20 +147,10 @@ impl AsnLookup {
 
         let url = format!("https://rdap.arin.net/rest/asn/AS{}/prefixes", asn_number);
 
-        let client = reqwest::blocking::Client::builder()
-            .timeout(std::time::Duration::from_secs(10))
-            .build()?;
-
-        let response = client
-            .get(&url)
-            .header("Accept", "application/json")
-            .send()?;
-
-        if !response.status().is_success() {
-            return Ok(vec![]);
-        }
-
-        let json: serde_json::Value = response.json()?;
+        let json = match crate::recon::http::blocking_get_json(&url, 10) {
+            Ok(j) => j,
+            Err(_) => return Ok(vec![]),
+        };
 
         let mut prefixes = Vec::new();
 

@@ -640,7 +640,7 @@ mod tests {
     #[test]
     fn is_daemon_command_rejects_non_daemon() {
         // Doctor is a simple command with no args
-        assert!(!is_daemon_command(&Commands::Doctor));
+        assert!(!is_daemon_command(&Commands::Doctor(Default::default())));
     }
 
     #[test]

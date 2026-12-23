@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-use crate::utils::create_insecure_http_client;
+use crate::recon::http::create_insecure_http_client;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, Eq, PartialEq, Hash)]
 pub struct CorsAnalysis {
@@ -28,7 +28,7 @@ pub struct CorsFinding {
 }
 
 pub struct CorsAnalyzer {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl CorsAnalyzer {
@@ -77,37 +77,26 @@ impl CorsAnalyzer {
     async fn test_origin(&self, url: &str, test_origin: &str) -> Option<CorsFinding> {
         let test_url = format!("{}/", url.trim_end_matches('/'));
 
-        let request = match self
-            .client
-            .get(&test_url)
-            .header("Origin", test_origin)
-            .header("Access-Control-Request-Method", "GET")
-            .build()
+        let response = match tokio::time::timeout(
+            Duration::from_secs(15),
+            self.client
+                .get(&test_url)
+                .header("Origin", test_origin)
+                .header("Access-Control-Request-Method", "GET")
+                .send(),
+        )
+        .await
         {
-            Ok(req) => req,
-            Err(e) => {
-                tracing::debug!(
-                    "Failed to build CORS test request for {}: {}",
-                    test_origin,
-                    e
-                );
+            Ok(Ok(resp)) => resp,
+            Ok(Err(e)) => {
+                tracing::debug!("CORS test request failed for {}: {}", test_origin, e);
+                return None;
+            }
+            Err(_) => {
+                tracing::debug!("CORS test request timed out for {}", test_origin);
                 return None;
             }
         };
-
-        let response =
-            match tokio::time::timeout(Duration::from_secs(15), self.client.execute(request)).await
-            {
-                Ok(Ok(resp)) => resp,
-                Ok(Err(e)) => {
-                    tracing::debug!("CORS test request failed for {}: {}", test_origin, e);
-                    return None;
-                }
-                Err(_) => {
-                    tracing::debug!("CORS test request timed out for {}", test_origin);
-                    return None;
-                }
-            };
 
         let acao = response
             .headers()

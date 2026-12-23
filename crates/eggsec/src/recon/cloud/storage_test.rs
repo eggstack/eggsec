@@ -1,5 +1,5 @@
 use crate::error::Result;
-use crate::utils::create_insecure_http_client;
+use crate::recon::http::create_insecure_http_client;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -28,7 +28,7 @@ pub struct StorageVulnerability {
 pub use crate::types::Severity;
 
 pub struct StorageTester {
-    client: reqwest::Client,
+    client: crate::recon::http::Client,
 }
 
 impl StorageTester {
@@ -127,12 +127,7 @@ impl StorageTester {
     }
 
     async fn check_s3_public_write(&self, url: &str) -> bool {
-        match self
-            .client
-            .request(reqwest::Method::OPTIONS, url)
-            .send()
-            .await
-        {
+        match self.client.request(http::Method::OPTIONS, url).send().await {
             Ok(resp) => {
                 let allows_write = resp
                     .headers()
