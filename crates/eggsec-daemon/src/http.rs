@@ -81,10 +81,9 @@ fn loopback_cors_layer() -> tower_http::cors::CorsLayer {
 
     CorsLayer::new()
         .allow_origin(AllowOrigin::predicate(|origin, _| {
-            origin
-                .to_str()
-                .ok()
-                .is_some_and(|s| s.starts_with("http://127.0.0.1:") || s.starts_with("http://localhost:"))
+            origin.to_str().ok().is_some_and(|s| {
+                s.starts_with("http://127.0.0.1:") || s.starts_with("http://localhost:")
+            })
         }))
         .allow_methods(AllowMethods::any())
         .allow_headers(AllowHeaders::any())
@@ -103,8 +102,7 @@ fn app_router(state: Arc<HttpState>, static_ui_dir: Option<PathBuf>) -> Router {
     let ui = Router::new()
         .nest_service(
             "/ui",
-            ServeDir::new(dir.clone())
-                .not_found_service(ServeFile::new(dir.join("index.html"))),
+            ServeDir::new(dir.clone()).not_found_service(ServeFile::new(dir.join("index.html"))),
         )
         .layer(loopback_cors_layer());
 
@@ -678,10 +676,7 @@ pub async fn run_http_server(
         require_auth: config.require_auth,
     });
 
-    let app = app_router(
-        state,
-        config.static_ui_dir.clone(),
-    );
+    let app = app_router(state, config.static_ui_dir.clone());
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await
