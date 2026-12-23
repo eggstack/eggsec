@@ -1,14 +1,22 @@
 //! Small theme-aware charts for scan/capture results (no third-party chart deps).
 
 mod port_map;
+
+#[cfg(feature = "packet-inspection")]
 mod protocol_mix;
+#[cfg(feature = "wireless")]
 mod rssi_bars;
+#[cfg(feature = "wireless")]
 mod wifi_channels;
 
 pub use port_map::{port_map_lines, PortMapEntry};
-pub use protocol_mix::protocol_mix_lines;
-pub use rssi_bars::{rssi_bar_lines, RssiBarItem};
-pub use wifi_channels::{aggregate_wifi_channels, wifi_channel_spectrum_lines, WifiChannelPoint};
 
 #[cfg(feature = "packet-inspection")]
-pub use protocol_mix::protocol_counts_from_packet_infos;
+pub use protocol_mix::{protocol_counts_from_packet_infos, protocol_mix_lines};
+
+#[cfg(feature = "wireless")]
+pub use rssi_bars::{rssi_bar_lines, RssiBarItem};
+#[cfg(feature = "wireless")]
+pub use wifi_channels::{
+    aggregate_wifi_channels, wifi_channel_spectrum_lines, WifiChannelPoint,
+};

@@ -1,8 +1,11 @@
 type Device = { label: string; rssi?: number | null };
 
-function barLevel(rssi: number): number {
-  const clamped = Math.min(-30, Math.max(-95, rssi));
-  return Math.round(((clamped + 95) / 65) * 8);
+const BAR_WIDTH = 100; // percent scale for CSS flex
+
+function relativePercent(rssi: number, min: number, max: number): number {
+  if (max <= min) return BAR_WIDTH;
+  const t = (rssi - min) / (max - min);
+  return Math.max(8, Math.round(t * BAR_WIDTH));
 }
 
 export function RssiBars(props: { title: string; devices: Device[] }) {
@@ -10,25 +13,33 @@ export function RssiBars(props: { title: string; devices: Device[] }) {
   if (items.length === 0) {
     return <p className="muted visual-caption">{props.title}: no RSSI data.</p>;
   }
+
+  const rssiVals = items.map((d) => d.rssi as number);
+  const min = Math.min(...rssiVals);
+  const max = Math.max(...rssiVals);
+
   return (
     <div className="visual-block">
       <div className="visual-title">{props.title}</div>
       <ul className="rssi-bars">
         {items.map((d) => {
-          const level = barLevel(d.rssi as number);
+          const pct = relativePercent(d.rssi as number, min, max);
           return (
             <li key={d.label}>
               <span className="rssi-label">{d.label}</span>
               <span className="rssi-bar-track" aria-hidden>
-                {Array.from({ length: 8 }, (_, i) => (
-                  <span key={i} className={i < level ? "rssi-bar-fill" : "rssi-bar-empty"} />
-                ))}
+                <span className="rssi-bar-fill" style={{ width: `${pct}%` }} />
               </span>
               <span className="rssi-value">{d.rssi} dBm</span>
             </li>
           );
         })}
       </ul>
+      {items.length > 1 ? (
+        <p className="muted visual-caption">
+          Bars scaled {min}…{max} dBm in this scan.
+        </p>
+      ) : null}
     </div>
   );
 }

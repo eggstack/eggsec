@@ -222,7 +222,7 @@ impl TabRender for BleTab {
         } else if !self.results_view.is_empty() {
             let chunks = Layout::default()
                 .direction(Direction::Vertical)
-                .constraints([Constraint::Length(10), Constraint::Min(0)])
+                .constraints([Constraint::Length(12), Constraint::Min(0)])
                 .split(inner);
             let chart_area = chunks.first().copied().unwrap_or(inner);
             let list_area = chunks.get(1).copied().unwrap_or(inner);

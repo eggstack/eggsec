@@ -38,12 +38,45 @@ pub fn aggregate_wifi_channels(networks: &[(u8, i32)]) -> Vec<WifiChannelPoint> 
         .collect()
 }
 
+const CHART_ROWS: usize = 5;
+
+fn channel_bar_heights(points: &[WifiChannelPoint]) -> [usize; 15] {
+    let mut heights = [0usize; 15];
+    if points.is_empty() {
+        return heights;
+    }
+    let mut min_rssi = i32::MAX;
+    let mut max_rssi = i32::MIN;
+    for p in points {
+        min_rssi = min_rssi.min(p.peak_rssi);
+        max_rssi = max_rssi.max(p.peak_rssi);
+        heights[p.channel as usize] = 1;
+    }
+    for ch in 1..=14u8 {
+        let Some(p) = points.iter().find(|p| p.channel == ch) else {
+            continue;
+        };
+        heights[ch as usize] = if max_rssi <= min_rssi {
+            CHART_ROWS
+        } else {
+            let t = (p.peak_rssi - min_rssi) as f32 / (max_rssi - min_rssi) as f32;
+            let scaled = (t * CHART_ROWS as f32).round() as usize;
+            scaled.clamp(1, CHART_ROWS)
+        };
+    }
+    heights
+}
+
+/// Vertical block chart: channel labels, readable █ columns, peak RSSI legend.
 pub fn wifi_channel_spectrum_lines(points: &[WifiChannelPoint], width: u16) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
     lines.push(Line::from(Span::styled(
-        "2.4 GHz channel occupancy (peak RSSI)",
+        "2.4 GHz channel occupancy (peak RSSI, relative bar height)",
         Style::default().fg(tc!(accent)),
     )));
+
+    let col_w = ((width.saturating_sub(4) as usize) / 14).clamp(2, 4);
+    let heights = channel_bar_heights(points);
 
     if points.is_empty() {
         lines.push(Line::from(Span::styled(
@@ -53,41 +86,43 @@ pub fn wifi_channel_spectrum_lines(points: &[WifiChannelPoint], width: u16) -> V
         return lines;
     }
 
-    let w = width.saturating_sub(4) as usize;
-    let slot_w = (w / 14).max(3);
+    for row in 0..CHART_ROWS {
+        let mut spans: Vec<Span<'static>> = Vec::new();
+        for ch in 1..=14u8 {
+            let h = heights[ch as usize];
+            let row_from_bottom = CHART_ROWS - 1 - row;
+            let filled = h > 0 && row_from_bottom < h;
+            let glyph = if filled { "█" } else { "·" };
+            let cell: String = (0..col_w).map(|_| glyph).collect();
+            let style = if filled {
+                Style::default().fg(tc!(primary))
+            } else {
+                Style::default().fg(tc!(muted))
+            };
+            spans.push(Span::styled(cell, style));
+        }
+        lines.push(Line::from(spans));
+    }
 
-    let mut header = String::new();
+    let mut labels = String::new();
     for ch in 1..=14u8 {
-        header.push_str(&format!("{ch:slot_w$}"));
+        labels.push_str(&format!("{:>col_w$}", ch));
     }
     lines.push(Line::from(Span::styled(
-        header,
-        Style::default().fg(tc!(muted)),
+        labels,
+        Style::default().fg(tc!(info)),
     )));
 
-    let mut bar = String::new();
-    for ch in 1..=14u8 {
-        let level = points
-            .iter()
-            .find(|p| p.channel == ch)
-            .map(|p| super::rssi_bars::rssi_to_bar_level(p.peak_rssi))
-            .unwrap_or(0);
-        let ch = super::rssi_bars::rssi_bar_char(level);
-        bar.push_str(&format!("{ch:slot_w$}"));
-    }
-    lines.push(Line::from(Span::styled(
-        bar,
-        Style::default().fg(tc!(primary)),
-    )));
-
-    let legend: String = points
+    let mut sorted = points.to_vec();
+    sorted.sort_by_key(|p| p.channel);
+    let legend = sorted
         .iter()
-        .map(|p| format!("ch{}:{}", p.channel, p.networks))
+        .map(|p| format!("ch{} {}dBm×{}", p.channel, p.peak_rssi, p.networks))
         .collect::<Vec<_>>()
-        .join(" · ");
+        .join("  ");
     lines.push(Line::from(Span::styled(
         legend,
-        Style::default().fg(tc!(info)),
+        Style::default().fg(tc!(success)),
     )));
 
     lines

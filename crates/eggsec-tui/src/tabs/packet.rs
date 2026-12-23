@@ -1,4 +1,5 @@
 use crate::app::tab_error::TabError;
+#[cfg(feature = "packet-inspection")]
 use crate::components::visual::{protocol_counts_from_packet_infos, protocol_mix_lines};
 use crate::components::{empty_state_paragraph, InputField, InputGroup, ScrollableText, Selector};
 use crate::tabs::core::render_input_fields;

@@ -16,6 +16,8 @@ http-api = ["dep:axum", "dep:async-stream", "dep:futures", "dep:tower-http"]
 # Full executor needs engine CLI types (`runtime_bridge` is cli-gated).
 # Phase E WS2: engine default is empty, so enable `cli` explicitly here.
 full-executor = ["dep:eggsec", "eggsec/cli"]
+# Lab HTTP daemon: full executor plus wireless + packet capture outcomes for web/TUI fixtures.
+lab-executor = ["full-executor", "eggsec/wireless", "eggsec/packet-inspection"]
 
 [dependencies]
 eggsec-runtime = { path = "../eggsec-runtime", version = "0.1.0" }

@@ -1087,7 +1087,7 @@ impl TabRender for WirelessTab {
             if show_spectrum {
                 let chunks = Layout::default()
                     .direction(Direction::Vertical)
-                    .constraints([Constraint::Length(5), Constraint::Min(0)])
+                    .constraints([Constraint::Length(9), Constraint::Min(0)])
                     .split(results_area);
                 let spectrum_area = chunks.first().copied().unwrap_or(results_area);
                 let list_area = chunks.get(1).copied().unwrap_or(results_area);

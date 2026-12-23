@@ -11,7 +11,6 @@ pub struct PortMapEntry {
 }
 
 fn status_glyph(status: PortStatus) -> (&'static str, ratatui::style::Color) {
-    use ratatui::style::Color;
     match status {
         PortStatus::Open => ("█", tc!(success)),
         PortStatus::Filtered | PortStatus::OpenFiltered => ("▓", tc!(warning)),

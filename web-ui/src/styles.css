@@ -446,27 +446,27 @@ select option {
 }
 
 .rssi-bar-track {
-  display: flex;
-  gap: 2px;
-  height: 0.65rem;
+  display: block;
+  height: 0.75rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--border) 35%, transparent);
+  overflow: hidden;
 }
 
-.rssi-bar-fill,
-.rssi-bar-empty {
-  flex: 1;
-  border-radius: 2px;
+.rssi-bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 4px;
   background: var(--primary);
-}
-
-.rssi-bar-empty {
-  opacity: 0.25;
 }
 
 .wifi-spectrum {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 4.5rem;
+  gap: 4px;
+  height: 5.25rem;
+  min-height: 5.25rem;
 }
 
 .wifi-spectrum-cell {

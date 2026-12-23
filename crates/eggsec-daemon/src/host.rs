@@ -71,6 +71,20 @@ fn task_result_response(
 /// It holds an `Arc<Runtime>` and a `DaemonConfig`, and exposes
 /// `handle_command` which maps `ClientCommand` variants to runtime calls
 /// and returns `ServerMessage` responses.
+fn executor_runtime_config() -> RuntimeConfig {
+    #[cfg(feature = "lab-executor")]
+    {
+        RuntimeConfig {
+            capabilities: eggsec_runtime::RuntimeCapabilities::full_lab(),
+            ..RuntimeConfig::default()
+        }
+    }
+    #[cfg(not(feature = "lab-executor"))]
+    {
+        RuntimeConfig::default()
+    }
+}
+
 pub struct DaemonHost {
     runtime: Arc<Runtime>,
     config: DaemonConfig,
@@ -80,6 +94,8 @@ pub struct DaemonHost {
     /// Whether the executor is a no-op stub (rejects all tasks).
     /// Used to report honest capabilities to clients.
     executor_is_noop: bool,
+    /// Task kinds advertised to clients (matches runtime config when the executor is real).
+    advertised_capabilities: eggsec_runtime::RuntimeCapabilities,
 }
 
 impl DaemonHost {
@@ -88,7 +104,9 @@ impl DaemonHost {
         executor: impl RuntimeTaskExecutor,
         store: Arc<dyn DaemonStore>,
     ) -> Self {
-        let runtime = Runtime::new(RuntimeConfig::default(), executor);
+        let runtime_config = executor_runtime_config();
+        let advertised_capabilities = runtime_config.capabilities.clone();
+        let runtime = Runtime::new(runtime_config, executor);
         Self {
             runtime: Arc::new(runtime),
             config,
@@ -96,6 +114,7 @@ impl DaemonHost {
             session_access: std::sync::Mutex::new(FxHashMap::default()),
             store,
             executor_is_noop: false,
+            advertised_capabilities,
         }
     }
 
@@ -114,6 +133,7 @@ impl DaemonHost {
             session_access: std::sync::Mutex::new(FxHashMap::default()),
             store,
             executor_is_noop: true,
+            advertised_capabilities: eggsec_runtime::RuntimeCapabilities::noop(),
         }
     }
 
@@ -128,6 +148,11 @@ impl DaemonHost {
         store: Arc<dyn DaemonStore>,
         executor_is_noop: bool,
     ) -> Self {
+        let advertised_capabilities = if executor_is_noop {
+            eggsec_runtime::RuntimeCapabilities::noop()
+        } else {
+            executor_runtime_config().capabilities
+        };
         Self {
             runtime,
             config,
@@ -135,6 +160,7 @@ impl DaemonHost {
             session_access: std::sync::Mutex::new(FxHashMap::default()),
             store,
             executor_is_noop,
+            advertised_capabilities,
         }
     }
 
@@ -349,7 +375,7 @@ impl DaemonHost {
                         supports_multiple_active_tasks: false,
                     }
                 } else {
-                    eggsec_runtime::RuntimeCapabilities::default()
+                    self.advertised_capabilities.clone()
                 };
                 ServerMessage::Capabilities {
                     request_id,
