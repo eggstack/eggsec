@@ -91,6 +91,9 @@ pub enum TaskKind {
     WirelessActive(WirelessActiveParams),
     WirelessInventory(WirelessInventoryParams),
     LanDiscover(LanDiscoverParams),
+    DhcpRogueCheck(DhcpRogueCheckParams),
+    DnsTrustCheck(DnsTrustCheckParams),
+    LanExposedServices(LanExposedServicesParams),
     BleScan(BleScanParams),
     DbPentest(DbPentestParams),
     Intercept(InterceptParams),
@@ -427,11 +430,51 @@ pub struct WirelessParams {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WirelessInventoryParams {}
 
+/// LAN discovery depth (quick = ARP/neighbor only).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LanDiscoverDepth {
+    #[default]
+    Quick,
+    Enriched,
+}
+
 /// LAN neighbor / ARP table inventory.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LanDiscoverParams {
     #[serde(default)]
     pub interface: Option<String>,
+    #[serde(default)]
+    pub dry_run: bool,
+    #[serde(default)]
+    pub depth: LanDiscoverDepth,
+}
+
+/// Rogue DHCP server check (defensive, one-shot).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DhcpRogueCheckParams {
+    #[serde(default)]
+    pub interface: Option<String>,
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// DNS trust / hijack indicators (defensive, one-shot).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DnsTrustCheckParams {
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// Scoped risky-service sweep on the local /24.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LanExposedServicesParams {
+    #[serde(default)]
+    pub subnet: Option<String>,
+    #[serde(default)]
+    pub max_hosts: Option<u32>,
+    #[serde(default)]
+    pub concurrency: Option<usize>,
     #[serde(default)]
     pub dry_run: bool,
 }
@@ -580,6 +623,9 @@ impl TaskKind {
             TaskKind::WirelessActive(_) => "wireless-active",
             TaskKind::WirelessInventory(_) => "wireless-inventory",
             TaskKind::LanDiscover(_) => "lan-discover",
+            TaskKind::DhcpRogueCheck(_) => "dhcp-rogue-check",
+            TaskKind::DnsTrustCheck(_) => "dns-trust-check",
+            TaskKind::LanExposedServices(_) => "lan-exposed-services",
             TaskKind::BleScan(_) => "ble-scan",
             TaskKind::DbPentest(_) => "db-pentest",
             TaskKind::Intercept(_) => "intercept",
@@ -643,6 +689,9 @@ impl TaskKind {
             TaskKind::WirelessActive(_) => "wireless",
             TaskKind::WirelessInventory(_) => "wireless-inventory",
             TaskKind::LanDiscover(_) => "lan-discover",
+            TaskKind::DhcpRogueCheck(_) => "dhcp-rogue-check",
+            TaskKind::DnsTrustCheck(_) => "dns-trust-check",
+            TaskKind::LanExposedServices(_) => "lan-exposed-services",
             TaskKind::BleScan(_) => "ble-scan",
             TaskKind::DbPentest(_) => "db-pentest",
             TaskKind::Intercept(_) => "proxy-intercept",
@@ -692,6 +741,12 @@ impl TaskKind {
             TaskKind::WirelessActive(_) => None,
             TaskKind::WirelessInventory(_) => None,
             TaskKind::LanDiscover(_) => None,
+            TaskKind::DhcpRogueCheck(_) => None,
+            TaskKind::DnsTrustCheck(_) => None,
+            TaskKind::LanExposedServices(p) => p
+                .subnet
+                .clone()
+                .or_else(|| Some("local-subnet".to_string())),
             TaskKind::BleScan(_) => None,
             TaskKind::DbPentest(p) => Some(p.target.clone()),
             TaskKind::Intercept(p) => p.target.clone(),

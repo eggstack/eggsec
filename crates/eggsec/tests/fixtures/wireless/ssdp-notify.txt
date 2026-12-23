@@ -1,0 +1,5 @@
+NOTIFY * HTTP/1.1
+HOST: 239.255.255.250:1900
+LOCATION: http://192.168.1.1:1900/rootDesc.xml
+SERVER: UPnP/1.0 IGD/1.1 LabRouter/1.0
+USN: uuid:lab-router-1::upnp:rootdevice

@@ -1,0 +1,6 @@
++ enp0s3 IPv4 LabPrinter _ipp._tcp local
+= enp0s3 IPv4 LabPrinter _ipp._tcp local
+   hostname = [192.168.1.10]
++ enp0s3 IPv4 Living Room TV _googlecast._tcp local
+= enp0s3 IPv4 Living Room TV _googlecast._tcp local
+   hostname = [192.168.1.20]

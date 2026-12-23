@@ -391,7 +391,29 @@ impl App {
                     argv.push("--interface".to_string());
                     argv.push(iface.to_string());
                 }
+                if matches!(
+                    self.tabs.wireless.lan_depth,
+                    eggsec_runtime::request::LanDiscoverDepth::Enriched
+                ) {
+                    argv.push("--depth".to_string());
+                    argv.push("enriched".to_string());
+                }
                 Some(argv)
+            }
+            WirelessSurface::LocalLab => {
+                use crate::tabs::wireless::LocalLabCheck;
+                match self.tabs.wireless.local_lab_check {
+                    LocalLabCheck::DhcpRogue => {
+                        Some(vec!["eggsec".to_string(), "dhcp-rogue-check".to_string()])
+                    }
+                    LocalLabCheck::DnsTrust => {
+                        Some(vec!["eggsec".to_string(), "dns-trust-check".to_string()])
+                    }
+                    LocalLabCheck::ExposedServices => Some(vec![
+                        "eggsec".to_string(),
+                        "lan-exposed-services".to_string(),
+                    ]),
+                }
             }
             WirelessSurface::AdapterInventory => {
                 Some(vec!["eggsec".to_string(), "wireless-inventory".to_string()])

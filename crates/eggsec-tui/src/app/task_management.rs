@@ -667,11 +667,57 @@ impl TaskBuilder for super::tabs::WirelessTab {
                         }
                     },
                     dry_run: false,
+                    depth: self.lan_depth,
                 }),
                 requested_by: None,
                 surface: RuntimeSurface::TuiManual,
                 labels: vec![],
             }),
+            WirelessSurface::LocalLab => {
+                use super::tabs::wireless::LocalLabCheck;
+                let iface = {
+                    let i = self.interface();
+                    if i.is_empty() {
+                        None
+                    } else {
+                        Some(i.to_string())
+                    }
+                };
+                match self.local_lab_check {
+                    LocalLabCheck::DhcpRogue => Some(RunRequest {
+                        task_kind: TaskKind::DhcpRogueCheck(
+                            eggsec_runtime::request::DhcpRogueCheckParams {
+                                interface: iface,
+                                dry_run: false,
+                            },
+                        ),
+                        requested_by: None,
+                        surface: RuntimeSurface::TuiManual,
+                        labels: vec![],
+                    }),
+                    LocalLabCheck::DnsTrust => Some(RunRequest {
+                        task_kind: TaskKind::DnsTrustCheck(
+                            eggsec_runtime::request::DnsTrustCheckParams { dry_run: false },
+                        ),
+                        requested_by: None,
+                        surface: RuntimeSurface::TuiManual,
+                        labels: vec![],
+                    }),
+                    LocalLabCheck::ExposedServices => Some(RunRequest {
+                        task_kind: TaskKind::LanExposedServices(
+                            eggsec_runtime::request::LanExposedServicesParams {
+                                subnet: None,
+                                max_hosts: Some(32),
+                                concurrency: Some(8),
+                                dry_run: false,
+                            },
+                        ),
+                        requested_by: None,
+                        surface: RuntimeSurface::TuiManual,
+                        labels: vec![],
+                    }),
+                }
+            }
             WirelessSurface::AdapterInventory => Some(RunRequest {
                 task_kind: TaskKind::WirelessInventory(
                     eggsec_runtime::request::WirelessInventoryParams {},

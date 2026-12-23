@@ -268,6 +268,16 @@ impl KeyHandler {
             (KeyModifiers::NONE, KeyCode::Char('w')) => vec![UiAction::MoveWordForward],
             (KeyModifiers::NONE, KeyCode::Char('b')) => vec![UiAction::MoveWordBackward],
             (KeyModifiers::SHIFT, KeyCode::Char('B')) => vec![UiAction::MoveWordBackward],
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('n'))
+                if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
+                    && !app.has_active_task()
+                    && app.tabs.wireless.surface
+                        == crate::tabs::wireless::WirelessSurface::LocalLab =>
+            {
+                vec![UiAction::InputChar('n')]
+            }
             (KeyModifiers::NONE, KeyCode::Char('n')) => vec![UiAction::NextTab],
             (KeyModifiers::NONE, KeyCode::Char('N')) => vec![UiAction::PrevTab],
             #[cfg(feature = "wireless")]
@@ -349,6 +359,16 @@ impl KeyHandler {
                 } else {
                     vec![]
                 }
+            }
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('e'))
+                if app.current_tab == Tab::Wireless
+                    && app.mode != crate::app::input::InputMode::Insert
+                    && !app.has_active_task()
+                    && app.tabs.wireless.surface
+                        == crate::tabs::wireless::WirelessSurface::LanDiscover =>
+            {
+                vec![UiAction::InputChar('e')]
             }
             (KeyModifiers::NONE, KeyCode::Char('e')) => vec![UiAction::ExportResults],
             #[cfg(feature = "wireless")]
