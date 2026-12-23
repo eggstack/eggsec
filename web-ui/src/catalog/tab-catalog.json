@@ -1,0 +1,268 @@
+{
+  "tabs": [
+    {
+      "stable_id": "recon",
+      "title": "Recon",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "recon",
+      "tab": "Recon"
+    },
+    {
+      "stable_id": "load",
+      "title": "Load",
+      "category": "Traffic",
+      "feature": null,
+      "operation": "load-test",
+      "tab": "Load"
+    },
+    {
+      "stable_id": "scan_ports",
+      "title": "Scan Ports",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "scan-ports",
+      "tab": "ScanPorts"
+    },
+    {
+      "stable_id": "scan_endpoints",
+      "title": "Scan Endpoints",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "scan-endpoints",
+      "tab": "ScanEndpoints"
+    },
+    {
+      "stable_id": "fingerprint",
+      "title": "Fingerprint",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "fingerprint",
+      "tab": "Fingerprint"
+    },
+    {
+      "stable_id": "fuzz",
+      "title": "Fuzz",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "fuzz",
+      "tab": "Fuzz"
+    },
+    {
+      "stable_id": "waf",
+      "title": "WAF",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "waf-detect",
+      "tab": "Waf"
+    },
+    {
+      "stable_id": "waf_stress",
+      "title": "WAF Stress",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "waf-stress",
+      "tab": "WafStress"
+    },
+    {
+      "stable_id": "scan",
+      "title": "Scan",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "pipeline",
+      "tab": "Scan"
+    },
+    {
+      "stable_id": "resume",
+      "title": "Resume",
+      "category": "History",
+      "feature": null,
+      "operation": "pipeline",
+      "tab": "Resume"
+    },
+    {
+      "stable_id": "proxy",
+      "title": "Proxy",
+      "category": "Traffic",
+      "feature": null,
+      "operation": null,
+      "tab": "Proxy"
+    },
+    {
+      "stable_id": "packet",
+      "title": "Packet",
+      "category": "Traffic",
+      "feature": "packet-inspection",
+      "operation": "packet",
+      "tab": "Packet"
+    },
+    {
+      "stable_id": "graphql",
+      "title": "GraphQL",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "graphql",
+      "tab": "GraphQl"
+    },
+    {
+      "stable_id": "oauth",
+      "title": "OAuth",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "oauth",
+      "tab": "OAuth"
+    },
+    {
+      "stable_id": "cluster",
+      "title": "Cluster",
+      "category": "Configuration",
+      "feature": null,
+      "operation": null,
+      "tab": "Cluster"
+    },
+    {
+      "stable_id": "stress",
+      "title": "Stress",
+      "category": "Assessment",
+      "feature": "stress-testing",
+      "operation": "stress-test",
+      "tab": "Stress"
+    },
+    {
+      "stable_id": "report",
+      "title": "Report",
+      "category": "Reporting",
+      "feature": null,
+      "operation": null,
+      "tab": "Report"
+    },
+    {
+      "stable_id": "nse",
+      "title": "NSE",
+      "category": "Assessment",
+      "feature": "nse",
+      "operation": "nse",
+      "tab": "Nse"
+    },
+    {
+      "stable_id": "settings",
+      "title": "Settings",
+      "category": "Configuration",
+      "feature": null,
+      "operation": null,
+      "tab": "Settings"
+    },
+    {
+      "stable_id": "history",
+      "title": "History",
+      "category": "History",
+      "feature": null,
+      "operation": null,
+      "tab": "History"
+    },
+    {
+      "stable_id": "dashboard",
+      "title": "Dashboard",
+      "category": "Dashboard",
+      "feature": null,
+      "operation": null,
+      "tab": "Dashboard"
+    },
+    {
+      "stable_id": "hunt",
+      "title": "Hunt",
+      "category": "Assessment",
+      "feature": "advanced-hunting",
+      "operation": "hunt",
+      "tab": "Hunt"
+    },
+    {
+      "stable_id": "browser",
+      "title": "Browser",
+      "category": "Assessment",
+      "feature": "headless-browser",
+      "operation": "browser",
+      "tab": "Browser"
+    },
+    {
+      "stable_id": "compliance",
+      "title": "Compliance",
+      "category": "Reporting",
+      "feature": "compliance",
+      "operation": "compliance",
+      "tab": "Compliance"
+    },
+    {
+      "stable_id": "storage",
+      "title": "Storage",
+      "category": "Workflow",
+      "feature": "database",
+      "operation": "storage",
+      "tab": "Storage"
+    },
+    {
+      "stable_id": "integrations",
+      "title": "Integrations",
+      "category": "Workflow",
+      "feature": "external-integrations",
+      "operation": "integrations",
+      "tab": "Integrations"
+    },
+    {
+      "stable_id": "workflow",
+      "title": "Workflow",
+      "category": "Workflow",
+      "feature": "finding-workflow",
+      "operation": "workflow",
+      "tab": "Workflow"
+    },
+    {
+      "stable_id": "vuln",
+      "title": "Vuln",
+      "category": "Workflow",
+      "feature": "vuln-management",
+      "operation": "vuln",
+      "tab": "Vuln"
+    },
+    {
+      "stable_id": "wireless",
+      "title": "Wireless",
+      "category": "Assessment",
+      "feature": "wireless",
+      "operation": "wireless",
+      "tab": "Wireless"
+    },
+    {
+      "stable_id": "auth",
+      "title": "Auth Test",
+      "category": "Assessment",
+      "feature": null,
+      "operation": "auth-test",
+      "tab": "Auth"
+    },
+    {
+      "stable_id": "db_pentest",
+      "title": "Db Pentest",
+      "category": "Assessment",
+      "feature": "db-pentest",
+      "operation": "db-pentest",
+      "tab": "DbPentest"
+    },
+    {
+      "stable_id": "intercept",
+      "title": "Intercept",
+      "category": "Traffic",
+      "feature": "web-proxy",
+      "operation": "proxy-intercept",
+      "tab": "Intercept"
+    },
+    {
+      "stable_id": "c2",
+      "title": "C2",
+      "category": "Assessment",
+      "feature": "c2",
+      "operation": "c2",
+      "tab": "C2"
+    }
+  ]
+}

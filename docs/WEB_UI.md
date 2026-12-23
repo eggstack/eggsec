@@ -1,0 +1,62 @@
+# Eggsec Web UI
+
+The web UI is a **loopback-only graphical client** of `eggsec-daemon`. It submits the same `TaskKind` / `RunRequest` payloads and `RuntimeSurface::TuiManual` sessions as the TUI daemon attach path. The **TUI remains the canonical human interface**.
+
+## Prerequisites
+
+- Daemon built with HTTP and (for real dispatch) the full executor:
+
+```bash
+cargo build -p eggsec-daemon --features "http-api,full-executor"
+```
+
+- Node.js 20+ for the SPA (`web-ui/`).
+
+## Start the daemon (loopback)
+
+```bash
+./target/debug/eggsec-daemon \
+  --http-api \
+  --http-bind 127.0.0.1:9876 \
+  --full-executor \
+  --socket-path /tmp/eggsec-daemon.sock
+```
+
+Optional: serve production build at `/ui/` on the same listener:
+
+```bash
+cd web-ui && npm ci && npm run build
+./target/debug/eggsec-daemon --http-api --http-ui-dir ./web-ui/dist ...
+```
+
+Open `http://127.0.0.1:9876/ui/`.
+
+## Development (Vite on loopback)
+
+```bash
+# terminal 1 — daemon as above
+# terminal 2
+cd web-ui
+npm install
+EGGSEC_DAEMON_HTTP=http://127.0.0.1:9876 npm run dev
+```
+
+Open `http://127.0.0.1:5173/ui/`. Vite proxies API routes to the daemon.
+
+## Capability gating
+
+`GET /capabilities` lists `runtime.task_kinds` the daemon will accept. Feature-gated families (packet, wireless/BLE, stress, NSE, …) show an **unavailable** panel when not advertised—mirror the TUI availability shells.
+
+## Tab catalog
+
+Regenerate JSON metadata from TUI `TabSpec`:
+
+```bash
+python3 scripts/export_web_ui_catalog.py
+```
+
+## Security
+
+- Default HTTP bind is **loopback only** (`validate_bind_addr` in `http.rs`).
+- Public bind requires `--http-allow-public-bind` and logs a warning.
+- Do not expose the daemon HTTP API on `0.0.0.0` without an explicit product decision and authentication.

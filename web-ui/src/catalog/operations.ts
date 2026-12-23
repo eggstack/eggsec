@@ -1,0 +1,753 @@
+/** Operation pages mirrored from TUI `TabSpec` + wire multiplexers. */
+
+export type FieldType =
+  | "string"
+  | "number"
+  | "boolean"
+  | "select"
+  | "string-list";
+
+export interface FormField {
+  key: string;
+  label: string;
+  type: FieldType;
+  required?: boolean;
+  placeholder?: string;
+  options?: { value: string; label: string }[];
+  help?: string;
+}
+
+export interface OperationVariant {
+  id: string;
+  label: string;
+  capability: string;
+  taskKind: string;
+  fields: FormField[];
+  buildParams: (values: Record<string, string | boolean | number>) => unknown;
+}
+
+export interface OperationPage {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  /** Cargo feature name when the tab is feature-gated in TUI builds. */
+  compileFeature?: string;
+  variants: OperationVariant[];
+  /** UI-only / helper tabs — no daemon task submit. */
+  uiOnly?: boolean;
+  uiOnlyReason?: string;
+}
+
+function str(values: Record<string, string | boolean | number>, key: string): string | undefined {
+  const v = values[key];
+  if (v === "" || v === undefined) return undefined;
+  return String(v);
+}
+
+function num(values: Record<string, string | boolean | number>, key: string): number | undefined {
+  const v = values[key];
+  if (v === "" || v === undefined) return undefined;
+  return typeof v === "number" ? v : Number(v);
+}
+
+function bool(values: Record<string, string | boolean | number>, key: string): boolean | undefined {
+  const v = values[key];
+  if (typeof v === "boolean") return v;
+  return undefined;
+}
+
+const targetField: FormField = {
+  key: "target",
+  label: "Target",
+  type: "string",
+  required: true,
+  placeholder: "host, URL, or CIDR",
+};
+
+export const OPERATIONS: OperationPage[] = [
+  {
+    id: "dashboard",
+    title: "Dashboard",
+    category: "Dashboard",
+    description: "Session overview and quick status.",
+    uiOnly: true,
+    variants: [],
+  },
+  {
+    id: "recon",
+    title: "Recon",
+    category: "Assessment",
+    description: "Gather reconnaissance information about a target.",
+    variants: [
+      {
+        id: "recon",
+        label: "Reconnaissance",
+        capability: "recon",
+        taskKind: "Recon",
+        fields: [
+          targetField,
+          {
+            key: "modules",
+            label: "Modules (comma-separated)",
+            type: "string",
+            placeholder: "dns, whois, ssl",
+          },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          modules: str(v, "modules")
+            ?.split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        }),
+      },
+    ],
+  },
+  {
+    id: "scan_ports",
+    title: "Scan Ports",
+    category: "Assessment",
+    description: "Discover open ports and services on a host.",
+    variants: [
+      {
+        id: "port-scan",
+        label: "TCP/UDP port scan",
+        capability: "port-scan",
+        taskKind: "PortScan",
+        fields: [
+          targetField,
+          { key: "ports", label: "Ports", type: "string", placeholder: "1-1024 or 22,80,443" },
+          {
+            key: "scan_type",
+            label: "Scan type",
+            type: "select",
+            options: [
+              { value: "connect", label: "Connect" },
+              { value: "syn", label: "SYN" },
+            ],
+          },
+          { key: "udp", label: "UDP scan", type: "boolean" },
+          { key: "timeout_ms", label: "Timeout (ms)", type: "number" },
+          { key: "concurrency", label: "Concurrency", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          ports: str(v, "ports"),
+          scan_type: str(v, "scan_type"),
+          udp: bool(v, "udp"),
+          timeout_ms: num(v, "timeout_ms"),
+          concurrency: num(v, "concurrency"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "scan_endpoints",
+    title: "Scan Endpoints",
+    category: "Assessment",
+    description: "Discover sensitive HTTP endpoints.",
+    variants: [
+      {
+        id: "endpoint-scan",
+        label: "Endpoint discovery",
+        capability: "endpoint-scan",
+        taskKind: "EndpointScan",
+        fields: [
+          { ...targetField, placeholder: "https://example.com" },
+          { key: "wordlist", label: "Wordlist path", type: "string" },
+          { key: "concurrency", label: "Concurrency", type: "number" },
+          { key: "include_404", label: "Include 404 responses", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          wordlist: str(v, "wordlist"),
+          concurrency: num(v, "concurrency"),
+          include_404: bool(v, "include_404"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "fingerprint",
+    title: "Fingerprint",
+    category: "Assessment",
+    description: "Identify services on open ports (AMAP-style).",
+    variants: [
+      {
+        id: "fingerprint",
+        label: "Service fingerprint",
+        capability: "fingerprint",
+        taskKind: "Fingerprint",
+        fields: [
+          targetField,
+          { key: "ports", label: "Ports", type: "string" },
+          { key: "timeout_secs", label: "Timeout (s)", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          ports: str(v, "ports"),
+          timeout_secs: num(v, "timeout_secs"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "fuzz",
+    title: "Fuzz",
+    category: "Assessment",
+    description: "Fuzz HTTP parameters and APIs for vulnerabilities.",
+    variants: [
+      {
+        id: "fuzz",
+        label: "HTTP fuzz",
+        capability: "fuzz",
+        taskKind: "Fuzz",
+        fields: [
+          { ...targetField, placeholder: "https://example.com/page?id=1" },
+          { key: "payload_type", label: "Payload type", type: "string" },
+          { key: "method", label: "HTTP method", type: "string", placeholder: "GET" },
+          { key: "param", label: "Parameter name", type: "string" },
+          { key: "threads", label: "Threads", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          payload_type: str(v, "payload_type"),
+          method: str(v, "method"),
+          param: str(v, "param"),
+          threads: num(v, "threads"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "waf",
+    title: "WAF Detect",
+    category: "Assessment",
+    description: "Detect web application firewalls and fingerprint vendors.",
+    variants: [
+      {
+        id: "waf",
+        label: "WAF detection",
+        capability: "waf",
+        taskKind: "Waf",
+        fields: [
+          { ...targetField, placeholder: "https://example.com" },
+          { key: "bypass_mode", label: "Bypass mode", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          bypass_mode: bool(v, "bypass_mode"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "waf_stress",
+    title: "WAF Stress",
+    category: "Traffic",
+    description: "Stress-test WAF thresholds (lab use).",
+    variants: [
+      {
+        id: "waf-stress",
+        label: "WAF stress",
+        capability: "waf-stress",
+        taskKind: "WafStress",
+        fields: [
+          { ...targetField, placeholder: "https://example.com" },
+          { key: "requests", label: "Requests", type: "number" },
+          { key: "concurrency", label: "Concurrency", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          requests: num(v, "requests"),
+          concurrency: num(v, "concurrency"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "scan",
+    title: "Pipeline Scan",
+    category: "Assessment",
+    description: "Run a multi-stage security assessment pipeline.",
+    variants: [
+      {
+        id: "pipeline",
+        label: "Pipeline",
+        capability: "pipeline",
+        taskKind: "Pipeline",
+        fields: [
+          targetField,
+          {
+            key: "profile",
+            label: "Scan profile",
+            type: "select",
+            options: [
+              { value: "quick", label: "Quick" },
+              { value: "full", label: "Full" },
+              { value: "stealth", label: "Stealth" },
+            ],
+          },
+          { key: "output_format", label: "Report format", type: "string", placeholder: "json" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          profile: str(v, "profile"),
+          output_format: str(v, "output_format"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "load",
+    title: "Load Test",
+    category: "Traffic",
+    description: "HTTP load testing and latency measurement.",
+    variants: [
+      {
+        id: "load-test",
+        label: "HTTP load",
+        capability: "load-test",
+        taskKind: "LoadTest",
+        fields: [
+          { ...targetField, placeholder: "https://example.com" },
+          { key: "method", label: "Method", type: "string", placeholder: "GET" },
+          { key: "connections", label: "Connections", type: "number" },
+          { key: "duration_secs", label: "Duration (s)", type: "number" },
+          { key: "rate_limit", label: "Rate limit (rps)", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          method: str(v, "method") ?? "GET",
+          connections: num(v, "connections"),
+          duration_secs: num(v, "duration_secs"),
+          rate_limit: num(v, "rate_limit"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "stress",
+    title: "Stress Test",
+    category: "Traffic",
+    description: "Network stress simulation (requires stress-testing feature).",
+    compileFeature: "stress-testing",
+    variants: [
+      {
+        id: "stress-test",
+        label: "Stress flood",
+        capability: "stress-test",
+        taskKind: "StressTest",
+        fields: [
+          targetField,
+          {
+            key: "flood_type",
+            label: "Flood type",
+            type: "select",
+            options: [
+              { value: "http", label: "HTTP" },
+              { value: "syn", label: "SYN" },
+              { value: "udp", label: "UDP" },
+            ],
+          },
+          { key: "rate_pps", label: "Rate (pps)", type: "number" },
+          { key: "duration_secs", label: "Duration (s)", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          flood_type: str(v, "flood_type") ?? "http",
+          rate_pps: num(v, "rate_pps"),
+          duration_secs: num(v, "duration_secs"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "packet",
+    title: "Packet Inspection",
+    category: "Traffic",
+    description: "Capture, trace, and craft packets (daemon lab capabilities).",
+    compileFeature: "packet-inspection",
+    variants: [
+      {
+        id: "packet-capture",
+        label: "Capture",
+        capability: "packet-capture",
+        taskKind: "PacketCapture",
+        fields: [
+          { key: "interface", label: "Interface", type: "string", placeholder: "eth0" },
+          { key: "filter", label: "BPF filter", type: "string" },
+          { key: "duration_secs", label: "Duration (s)", type: "number" },
+          { key: "promiscuous", label: "Promiscuous", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          interface: str(v, "interface"),
+          filter: str(v, "filter"),
+          duration_secs: num(v, "duration_secs"),
+          promiscuous: bool(v, "promiscuous"),
+        }),
+      },
+      {
+        id: "traceroute",
+        label: "Traceroute",
+        capability: "traceroute",
+        taskKind: "PacketTraceroute",
+        fields: [
+          targetField,
+          { key: "max_hops", label: "Max hops", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          max_hops: num(v, "max_hops"),
+        }),
+      },
+      {
+        id: "packet-send",
+        label: "Send packet",
+        capability: "packet-send",
+        taskKind: "PacketSend",
+        fields: [
+          targetField,
+          {
+            key: "protocol",
+            label: "Protocol",
+            type: "select",
+            required: true,
+            options: [
+              { value: "tcp", label: "TCP" },
+              { value: "udp", label: "UDP" },
+              { value: "icmp", label: "ICMP" },
+            ],
+          },
+          { key: "port", label: "Port", type: "number" },
+          { key: "payload", label: "Payload (hex)", type: "string" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          protocol: str(v, "protocol") ?? "tcp",
+          port: num(v, "port"),
+          payload: str(v, "payload"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "wireless",
+    title: "Wireless / BLE",
+    category: "Assessment",
+    description: "Wi-Fi reconnaissance, adapter inventory, LAN discovery, and BLE scan.",
+    compileFeature: "wireless",
+    variants: [
+      {
+        id: "wireless-inventory",
+        label: "Adapter inventory",
+        capability: "wireless-inventory",
+        taskKind: "WirelessInventory",
+        fields: [],
+        buildParams: () => ({}),
+      },
+      {
+        id: "wireless",
+        label: "Wi-Fi scan",
+        capability: "wireless",
+        taskKind: "Wireless",
+        fields: [
+          { key: "interface", label: "Interface", type: "string", placeholder: "wlan0" },
+          { key: "duration_secs", label: "Duration (s)", type: "number" },
+        ],
+        buildParams: (v) => ({
+          interface: str(v, "interface"),
+          duration_secs: num(v, "duration_secs"),
+        }),
+      },
+      {
+        id: "ble-scan",
+        label: "BLE scan",
+        capability: "ble-scan",
+        taskKind: "BleScan",
+        fields: [
+          { key: "duration_secs", label: "Duration (s)", type: "number" },
+          { key: "dry_run", label: "Dry run", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          duration_secs: num(v, "duration_secs"),
+          dry_run: bool(v, "dry_run") ?? true,
+        }),
+      },
+      {
+        id: "lan-discover",
+        label: "LAN discover",
+        capability: "lan-discover",
+        taskKind: "LanDiscover",
+        fields: [
+          { key: "interface", label: "Interface", type: "string" },
+          { key: "dry_run", label: "Dry run", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          interface: str(v, "interface"),
+          dry_run: bool(v, "dry_run") ?? false,
+        }),
+      },
+    ],
+  },
+  {
+    id: "graphql",
+    title: "GraphQL",
+    category: "Assessment",
+    description: "GraphQL security tests.",
+    variants: [
+      {
+        id: "graphql",
+        label: "GraphQL test",
+        capability: "graphql",
+        taskKind: "GraphQl",
+        fields: [
+          { ...targetField, placeholder: "https://example.com/graphql" },
+          { key: "introspection", label: "Introspection", type: "boolean" },
+          { key: "depth_bypass", label: "Depth bypass", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          introspection: bool(v, "introspection"),
+          depth_bypass: bool(v, "depth_bypass"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "oauth",
+    title: "OAuth",
+    category: "Assessment",
+    description: "OAuth/OIDC security tests.",
+    variants: [
+      {
+        id: "oauth",
+        label: "OAuth test",
+        capability: "oauth",
+        taskKind: "OAuth",
+        fields: [
+          { ...targetField, placeholder: "https://example.com/oauth" },
+          { key: "redirect_test", label: "Redirect test", type: "boolean" },
+          { key: "scope_test", label: "Scope test", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          redirect_test: bool(v, "redirect_test"),
+          scope_test: bool(v, "scope_test"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "auth",
+    title: "Auth Test",
+    category: "Assessment",
+    description: "Authentication control validation (defense-lab only).",
+    variants: [
+      {
+        id: "auth-test",
+        label: "Auth test",
+        capability: "auth-test",
+        taskKind: "AuthTest",
+        fields: [
+          { ...targetField, placeholder: "https://example.com/login" },
+          { key: "username", label: "Username", type: "string" },
+          { key: "max_attempts", label: "Max attempts", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          username: str(v, "username"),
+          max_attempts: num(v, "max_attempts"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "nse",
+    title: "NSE",
+    category: "Assessment",
+    description: "Run Nmap Scripting Engine scripts.",
+    compileFeature: "nse",
+    variants: [
+      {
+        id: "nse",
+        label: "NSE script",
+        capability: "nse",
+        taskKind: "Nse",
+        fields: [
+          targetField,
+          { key: "script", label: "Script", type: "string", required: true },
+          { key: "args", label: "Arguments", type: "string" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          script: str(v, "script")!,
+          args: str(v, "args"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "hunt",
+    title: "Hunt",
+    category: "Assessment",
+    description: "Vulnerability hunting and business-logic flaws.",
+    compileFeature: "advanced-hunting",
+    variants: [
+      {
+        id: "hunt",
+        label: "Hunt",
+        capability: "hunt",
+        taskKind: "Hunt",
+        fields: [
+          targetField,
+          { key: "hunt_type", label: "Hunt type", type: "string" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          hunt_type: str(v, "hunt_type"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "browser",
+    title: "Browser",
+    category: "Assessment",
+    description: "Headless browser security checks.",
+    compileFeature: "headless-browser",
+    variants: [
+      {
+        id: "browser",
+        label: "Browser scan",
+        capability: "browser",
+        taskKind: "Browser",
+        fields: [
+          { ...targetField, placeholder: "https://example.com" },
+          { key: "headless", label: "Headless", type: "boolean" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          headless: bool(v, "headless"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "compliance",
+    title: "Compliance",
+    category: "Reporting",
+    description: "Compliance framework checks.",
+    compileFeature: "compliance",
+    variants: [
+      {
+        id: "compliance",
+        label: "Compliance scan",
+        capability: "compliance",
+        taskKind: "Compliance",
+        fields: [
+          targetField,
+          { key: "framework", label: "Framework", type: "string", placeholder: "owasp" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          framework: str(v, "framework"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "vuln",
+    title: "Vuln",
+    category: "Workflow",
+    description: "Vulnerability prioritization.",
+    compileFeature: "vuln-management",
+    variants: [
+      {
+        id: "vuln",
+        label: "Vuln analysis",
+        capability: "vuln",
+        taskKind: "Vuln",
+        fields: [
+          targetField,
+          { key: "vuln_type", label: "Type", type: "string" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          vuln_type: str(v, "vuln_type"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "db_pentest",
+    title: "Db Pentest",
+    category: "Assessment",
+    description: "Direct database security testing (defense-lab).",
+    compileFeature: "db-pentest",
+    variants: [
+      {
+        id: "db-pentest",
+        label: "Database pentest",
+        capability: "db-pentest",
+        taskKind: "DbPentest",
+        fields: [
+          { ...targetField, label: "Target (host)" },
+          {
+            key: "db_type",
+            label: "Database type",
+            type: "select",
+            required: true,
+            options: [
+              { value: "postgres", label: "PostgreSQL" },
+              { value: "mysql", label: "MySQL" },
+              { value: "mssql", label: "MSSQL" },
+            ],
+          },
+          { key: "port", label: "Port", type: "number" },
+        ],
+        buildParams: (v) => ({
+          target: str(v, "target")!,
+          db_type: str(v, "db_type") ?? "postgres",
+          port: num(v, "port"),
+        }),
+      },
+    ],
+  },
+  {
+    id: "intercept",
+    title: "Intercept",
+    category: "Traffic",
+    description: "Web proxy interception (complex — prefer TUI for MITM workflows).",
+    compileFeature: "web-proxy",
+    uiOnly: true,
+    uiOnlyReason:
+      "Interactive proxy intercept is best controlled from the TUI. Use daemon tasks when headless intercept APIs are wired.",
+    variants: [],
+  },
+  {
+    id: "history",
+    title: "History",
+    category: "History",
+    description: "Persisted session history (read via daemon list endpoints).",
+    uiOnly: true,
+    variants: [],
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    category: "Configuration",
+    description: "Scope and enforcement overrides remain in the TUI/CLI.",
+    uiOnly: true,
+    uiOnlyReason: "Scope files and manual enforcement overrides are owned by the TUI/CLI surfaces.",
+    variants: [],
+  },
+];
+
+export function buildTaskKind(variant: OperationVariant, values: Record<string, string | boolean | number>) {
+  return {
+    kind: variant.taskKind,
+    params: variant.buildParams(values),
+  };
+}

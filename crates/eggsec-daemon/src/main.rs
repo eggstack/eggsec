@@ -41,6 +41,23 @@ struct DaemonArgs {
     /// When enabled, the daemon dispatches real tasks through the Eggsec engine.
     #[arg(long)]
     full_executor: bool,
+
+    /// Enable loopback HTTP/SSE API (requires `http-api` feature). Binds to
+    /// 127.0.0.1 by default; see `--http-bind`.
+    #[arg(long)]
+    http_api: bool,
+
+    /// HTTP listen address (loopback only unless `--http-allow-public-bind`).
+    #[arg(long, default_value = "127.0.0.1:9876")]
+    http_bind: String,
+
+    /// Allow binding the HTTP API to a non-loopback address (not recommended).
+    #[arg(long)]
+    http_allow_public_bind: bool,
+
+    /// Serve built web UI static files from this directory at `/ui/`.
+    #[arg(long)]
+    http_ui_dir: Option<std::path::PathBuf>,
 }
 
 #[tokio::main(flavor = "multi_thread")]
@@ -196,7 +213,42 @@ async fn main() -> Result<()> {
         });
     }
 
-    run_server(host, shutdown).await?;
+    #[cfg(feature = "http-api")]
+    let http_task = if args.http_api {
+        let http_config = eggsec_daemon::http::HttpConfig {
+            bind_addr: args.http_bind,
+            require_auth: false,
+            allow_public_bind: args.http_allow_public_bind,
+            static_ui_dir: args.http_ui_dir,
+        };
+        let host_http = host.clone();
+        let shutdown_http = shutdown.clone();
+        Some(tokio::spawn(async move {
+            if let Err(e) =
+                eggsec_daemon::http::run_http_server(host_http, http_config, shutdown_http).await
+            {
+                tracing::error!(error = %e, "HTTP API server exited with error");
+            }
+        }))
+    } else {
+        None
+    };
+
+    #[cfg(not(feature = "http-api"))]
+    if args.http_api {
+        tracing::warn!(
+            "--http-api requested but eggsec-daemon was built without the http-api feature"
+        );
+    }
+
+    let socket_result = run_server(host, shutdown).await;
+
+    #[cfg(feature = "http-api")]
+    if let Some(task) = http_task {
+        let _ = task.await;
+    }
+
+    socket_result?;
 
     tracing::info!("Daemon stopped.");
     Ok(())
