@@ -57,6 +57,20 @@ const EMPTY_TAB_TASK: TabTaskState = {
   runError: null,
 };
 
+function taskPillLabel(tabTask: TabTaskState): string {
+  if (!tabTask.taskId) return "idle";
+  if (tabTask.failureReason) return "failed";
+  if (tabTask.result && typeof tabTask.result === "object") {
+    const status = String((tabTask.result as { status?: string }).status ?? "");
+    if (status === "Cancelled") return "cancelled";
+    if (status === "Failed") return "failed";
+    if (status === "Running" || status === "Pending") return "running";
+    if (status === "Completed") return "complete";
+  }
+  if (tabTask.result) return "complete";
+  return "running";
+}
+
 function contextKey(operationId: string, variantId: string) {
   return `${operationId}::${variantId}`;
 }
@@ -328,13 +342,7 @@ export function App() {
     },
   });
 
-  const taskLabel = tabTask.taskId
-    ? tabTask.failureReason
-      ? "failed"
-      : tabTask.result
-        ? "complete"
-        : "running"
-    : "idle";
+  const taskLabel = taskPillLabel(tabTask);
 
   if (phase === "connect") {
     return (

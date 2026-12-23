@@ -261,6 +261,11 @@ select option {
   color: var(--muted);
 }
 
+.task-pill.cancelled {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
 .theme-select {
   display: flex;
   align-items: center;
