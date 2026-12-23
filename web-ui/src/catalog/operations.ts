@@ -13,6 +13,7 @@ export interface FormField {
   type: FieldType;
   required?: boolean;
   placeholder?: string;
+  defaultValue?: string | number | boolean;
   options?: { value: string; label: string }[];
   help?: string;
 }
@@ -117,14 +118,22 @@ export const OPERATIONS: OperationPage[] = [
         taskKind: "PortScan",
         fields: [
           targetField,
-          { key: "ports", label: "Ports", type: "string", placeholder: "1-1024 or 22,80,443" },
+          {
+            key: "ports",
+            label: "Ports",
+            type: "string",
+            placeholder: "22 or 1-1024",
+            defaultValue: "22",
+          },
           {
             key: "scan_type",
             label: "Scan type",
             type: "select",
             options: [
+              { value: "syn", label: "SYN (default)" },
               { value: "connect", label: "Connect" },
-              { value: "syn", label: "SYN" },
+              { value: "null", label: "Null" },
+              { value: "fin", label: "FIN" },
             ],
           },
           { key: "udp", label: "UDP scan", type: "boolean" },

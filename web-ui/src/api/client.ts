@@ -167,6 +167,43 @@ export async function getTaskResult(
   return (await parseJson(resp)) as DaemonMessage;
 }
 
+function findTaskLastError(snapshot: Record<string, unknown>, taskId: string): string | null {
+  const pick = (tasks: unknown): string | null => {
+    if (!Array.isArray(tasks)) return null;
+    for (const t of tasks) {
+      if (t && typeof t === "object" && (t as { task_id?: string }).task_id === taskId) {
+        const err = (t as { last_error?: string | null }).last_error;
+        return err ?? null;
+      }
+    }
+    return null;
+  };
+  return (
+    pick(snapshot.completed_tasks) ??
+    pick(snapshot.active_tasks) ??
+    null
+  );
+}
+
+/** Fetches task result and, when failed without outcome, loads `last_error` from snapshot. */
+export async function resolveTaskResult(
+  clientId: string,
+  sessionId: string,
+  taskId: string,
+): Promise<{ result: DaemonMessage; failureReason: string | null }> {
+  const result = await getTaskResult(clientId, sessionId, taskId);
+  let failureReason: string | null = null;
+  const status = (result as { status?: string }).status;
+  const outcome = (result as { outcome?: unknown }).outcome;
+  if (status === "Failed" && (outcome === null || outcome === undefined)) {
+    const snap = await getSnapshot(clientId, sessionId);
+    if (snap.type === "Snapshot" && snap.snapshot && typeof snap.snapshot === "object") {
+      failureReason = findTaskLastError(snap.snapshot as Record<string, unknown>, taskId);
+    }
+  }
+  return { result, failureReason };
+}
+
 /** Fetch-based SSE so we can send `X-Eggsec-Client-Id`. */
 export function subscribeEvents(
   clientId: string,

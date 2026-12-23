@@ -14,7 +14,10 @@ cargo build -p eggsec-daemon --features "http-api,full-executor"
 
 ## Start the daemon (loopback)
 
+For **local scans against `127.0.0.1`**, set the loopback fixture opt-in on the daemon process (same as Python/CLI lab docs):
+
 ```bash
+export EGGSEC_ALLOW_LOOPBACK_FIXTURE=1
 ./target/debug/eggsec-daemon \
   --http-api \
   --http-bind 127.0.0.1:9876 \

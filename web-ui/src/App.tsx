@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   advertisedTaskKinds,
   cancelActive,
@@ -7,9 +7,8 @@ import {
   declareClient,
   getCapabilities,
   getHealth,
-  getSnapshot,
   getStoredClientId,
-  getTaskResult,
+  resolveTaskResult,
   listSessions,
   setApiBase,
   submitTask,
@@ -23,16 +22,39 @@ import {
   type OperationPage,
   type OperationVariant,
 } from "./catalog/operations";
+import { ResultPanel } from "./components/ResultPanel";
 
 type Phase = "connect" | "app";
 
 function emptyValues(fields: FormField[]): Record<string, string | boolean | number> {
   const v: Record<string, string | boolean | number> = {};
   for (const f of fields) {
-    if (f.type === "boolean") v[f.key] = false;
+    if (f.defaultValue !== undefined) v[f.key] = f.defaultValue;
+    else if (f.type === "boolean") v[f.key] = false;
+    else if (f.type === "select" && f.options?.length) v[f.key] = f.options[0].value;
     else v[f.key] = "";
   }
   return v;
+}
+
+interface TabTaskState {
+  taskId: string | null;
+  progress: string[];
+  result: unknown;
+  failureReason: string | null;
+  runError: string | null;
+}
+
+const EMPTY_TAB_TASK: TabTaskState = {
+  taskId: null,
+  progress: [],
+  result: null,
+  failureReason: null,
+  runError: null,
+};
+
+function contextKey(operationId: string, variantId: string) {
+  return `${operationId}::${variantId}`;
 }
 
 export function App() {
@@ -47,10 +69,9 @@ export function App() {
   const [activeOp, setActiveOp] = useState("scan_ports");
   const [variantId, setVariantId] = useState<string>("");
   const [formValues, setFormValues] = useState<Record<string, string | boolean | number>>({});
-  const [taskId, setTaskId] = useState<string | null>(null);
-  const [progress, setProgress] = useState<string[]>([]);
-  const [result, setResult] = useState<unknown>(null);
-  const [runError, setRunError] = useState<string | null>(null);
+  const [taskByContext, setTaskByContext] = useState<Record<string, TabTaskState>>({});
+  const taskContextById = useRef<Map<string, string>>(new Map());
+  const pendingTaskContext = useRef<string | null>(null);
 
   const caps = useMemo(
     () => (capabilities ? advertisedTaskKinds(capabilities) : new Set<string>()),
@@ -61,12 +82,36 @@ export function App() {
   const variant: OperationVariant | undefined =
     operation.variants.find((v) => v.id === variantId) ?? operation.variants[0];
 
+  const activeContext =
+    variant && operation.variants.length > 0
+      ? contextKey(operation.id, variant.id)
+      : contextKey(operation.id, "none");
+
+  const tabTask = taskByContext[activeContext] ?? EMPTY_TAB_TASK;
+
+  const patchTabTask = useCallback((ctx: string, patch: Partial<TabTaskState>) => {
+    setTaskByContext((prev) => ({
+      ...prev,
+      [ctx]: { ...(prev[ctx] ?? EMPTY_TAB_TASK), ...patch },
+    }));
+  }, []);
+
+  const appendProgress = useCallback((ctx: string, line: string) => {
+    setTaskByContext((prev) => {
+      const cur = prev[ctx] ?? EMPTY_TAB_TASK;
+      return {
+        ...prev,
+        [ctx]: { ...cur, progress: [...cur.progress.slice(-39), line] },
+      };
+    });
+  }, []);
+
   useEffect(() => {
     if (variant) {
+      if (!variantId) setVariantId(variant.id);
       setFormValues(emptyValues(variant.fields));
-      setVariantId(variant.id);
     }
-  }, [operation.id, variant?.id]);
+  }, [operation.id, variant?.id, variantId]);
 
   const refreshSessions = useCallback(async (cid: string) => {
     const msg = await listSessions(cid);
@@ -111,65 +156,95 @@ export function App() {
       clientId,
       sessionId,
       (msg) => {
-        if (msg.type === "RuntimeEvent") {
-          const ev = msg.event as Record<string, unknown> | undefined;
-          if (!ev) return;
-          const t = ev.type ?? ev.kind;
-          setProgress((p) => [...p.slice(-40), JSON.stringify(ev)]);
-          if (
-            t === "TaskCompleted" ||
-            t === "TaskFailed" ||
-            t === "TaskCancelled" ||
-            t === "task_completed" ||
-            t === "task_failed"
-          ) {
-            const tid = (ev.task_id ?? ev.taskId) as string | undefined;
-            if (tid) {
-              void getTaskResult(clientId, sessionId, tid).then(setResult);
-            }
-          }
+        if (msg.type !== "RuntimeEvent") return;
+        const ev = msg.event as Record<string, unknown> | undefined;
+        if (!ev) return;
+        const tid = (ev.task_id ?? ev.taskId) as string | undefined;
+        if (!tid) return;
+        let ctx = taskContextById.current.get(tid);
+        if (!ctx && pendingTaskContext.current) {
+          ctx = pendingTaskContext.current;
+          taskContextById.current.set(tid, ctx);
+        }
+        if (!ctx) return;
+        const t = ev.type ?? ev.kind;
+        const line = JSON.stringify(ev);
+        if (t === "TaskFailed") {
+          const err = ev.error as { message?: string } | undefined;
+          appendProgress(ctx, line);
+          patchTabTask(ctx, { failureReason: err?.message ?? "Task failed" });
+          void resolveTaskResult(clientId, sessionId, tid).then(({ result, failureReason }) => {
+            patchTabTask(ctx, { result, failureReason });
+          });
+          return;
+        }
+        if (t === "TaskProgress" || t === "TaskLog" || t === "TaskStarted") {
+          appendProgress(ctx, line);
+          return;
+        }
+        if (t === "TaskCompleted" || t === "TaskCancelled") {
+          appendProgress(ctx, line);
+          void resolveTaskResult(clientId, sessionId, tid).then(({ result, failureReason }) => {
+            patchTabTask(ctx, { result, failureReason });
+          });
         }
       },
       () => {},
       ac.signal,
     );
-    const poll = setInterval(() => {
-      void getSnapshot(clientId, sessionId).catch(() => {});
-    }, 8000);
-    return () => {
-      ac.abort();
-      clearInterval(poll);
-    };
-  }, [phase, clientId, sessionId]);
+    return () => ac.abort();
+  }, [phase, clientId, sessionId, patchTabTask, appendProgress]);
 
   const capabilityAvailable = (name: string) => caps.has(name);
 
   const runTask = async () => {
     if (!clientId || !sessionId || !variant) return;
-    setRunError(null);
-    setResult(null);
-    setProgress([]);
+    const ctx = activeContext;
+    patchTabTask(ctx, {
+      runError: null,
+      result: null,
+      failureReason: null,
+      progress: [],
+      taskId: null,
+    });
     if (!capabilityAvailable(variant.capability)) {
-      setRunError(`Daemon does not advertise capability "${variant.capability}".`);
+      patchTabTask(ctx, {
+        runError: `Daemon does not advertise capability "${variant.capability}".`,
+      });
       return;
     }
     const task_kind = buildTaskKind(variant, formValues);
-    const resp = await submitTask(clientId, sessionId, task_kind);
-    if (resp.type === "Error") {
-      setRunError(String(resp.message ?? "submit failed"));
-      return;
+    pendingTaskContext.current = ctx;
+    let tid: string | null = null;
+    try {
+      const resp = await submitTask(clientId, sessionId, task_kind);
+      if (resp.type === "Error") {
+        patchTabTask(ctx, { runError: String(resp.message ?? "submit failed") });
+        return;
+      }
+      tid =
+        typeof resp.task_id === "string"
+          ? resp.task_id
+          : resp.type === "TaskSubmitted" && typeof resp.task_id === "string"
+            ? resp.task_id
+            : null;
+    } finally {
+      pendingTaskContext.current = null;
     }
-    if (resp.type === "TaskSubmitted" && typeof resp.task_id === "string") {
-      setTaskId(resp.task_id);
-    } else if (typeof resp.task_id === "string") {
-      setTaskId(resp.task_id);
+    if (tid) {
+      taskContextById.current.set(tid, ctx);
+      patchTabTask(ctx, { taskId: tid });
+      void resolveTaskResult(clientId, sessionId, tid).then(({ result, failureReason }) => {
+        patchTabTask(ctx, { result, failureReason });
+      });
     }
   };
 
   const onCancel = async () => {
     if (!clientId || !sessionId) return;
-    if (taskId) {
-      await cancelTask(clientId, sessionId, taskId);
+    const tid = tabTask.taskId;
+    if (tid) {
+      await cancelTask(clientId, sessionId, tid);
     } else {
       await cancelActive(clientId, sessionId);
     }
@@ -247,9 +322,7 @@ export function App() {
           capabilityAvailable={capabilityAvailable}
           runTask={runTask}
           onCancel={onCancel}
-          runError={runError}
-          progress={progress}
-          result={result}
+          tabTask={tabTask}
           health={health}
           capabilities={capabilities}
           sessions={sessions}
@@ -283,9 +356,7 @@ function OperationView(props: {
   capabilityAvailable: (n: string) => boolean;
   runTask: () => Promise<void>;
   onCancel: () => Promise<void>;
-  runError: string | null;
-  progress: string[];
-  result: unknown;
+  tabTask: TabTaskState;
   health: DaemonMessage | null;
   capabilities: DaemonMessage | null;
   sessions: unknown[];
@@ -302,9 +373,7 @@ function OperationView(props: {
     capabilityAvailable,
     runTask,
     onCancel,
-    runError,
-    progress,
-    result,
+    tabTask,
     health,
     capabilities,
     sessions,
@@ -459,20 +528,17 @@ function OperationView(props: {
             Cancel active
           </button>
         </div>
-        {runError && <p className="status-err">{runError}</p>}
+        {tabTask.runError && <p className="status-err">{tabTask.runError}</p>}
       </div>
 
       <div className="card">
         <h3>Progress</h3>
-        <pre className="log">{progress.length ? progress.join("\n") : "No events yet."}</pre>
-      </div>
-
-      <div className="card">
-        <h3>Result</h3>
         <pre className="log">
-          {result ? JSON.stringify(result, null, 2) : "Submit a task to see results."}
+          {tabTask.progress.length ? tabTask.progress.join("\n") : "No events yet."}
         </pre>
       </div>
+
+      <ResultPanel result={tabTask.result} failureReason={tabTask.failureReason} />
     </>
   );
 }

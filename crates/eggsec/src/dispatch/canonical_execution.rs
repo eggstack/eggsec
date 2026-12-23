@@ -1045,7 +1045,10 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
         ),
         TaskResult::PortScan(r) => (
             "port-scan".into(),
-            Some(format!("{} ports scanned", r.ports_scanned)),
+            Some(format!(
+                "{} open / {} scanned on {}",
+                r.total_open_ports, r.ports_scanned, r.host
+            )),
         ),
         TaskResult::EndpointScan(r) => (
             "endpoint-scan".into(),
@@ -1055,13 +1058,21 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
             "fingerprint".into(),
             Some(format!("{} services identified", r.services_identified)),
         ),
-        TaskResult::WafDetection(r) => (
-            "waf".into(),
-            Some(format!(
-                "WAF: {}",
-                r.waf_name.as_deref().unwrap_or("unknown")
-            )),
-        ),
+        TaskResult::WafDetection(r) => {
+            let detected = r.waf_name.is_some();
+            (
+                "waf".into(),
+                Some(if detected {
+                    format!(
+                        "WAF detected: {} (confidence {}%)",
+                        r.waf_name.as_deref().unwrap_or("unknown"),
+                        r.confidence
+                    )
+                } else {
+                    "No WAF detected".into()
+                }),
+            )
+        }
         TaskResult::Recon(r) => ("recon".into(), Some(format!("target: {}", r.target))),
         TaskResult::Fuzz(r) => ("fuzz".into(), Some(format!("{} findings", r.findings))),
         TaskResult::GraphQl(r) => (
@@ -1208,10 +1219,35 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
         TaskResult::C2(r) => ("c2".into(), Some(format!("{}", r.campaign.mitre_profile))),
     };
 
+    let payload = match result {
+        TaskResult::PortScan(r) => serde_json::json!({
+            "host": r.host,
+            "ports_scanned": r.ports_scanned,
+            "total_open_ports": r.total_open_ports,
+            "duration_ms": r.duration_ms,
+            "open_ports": r.open_ports.iter().map(|p| serde_json::json!({
+                "port": p.port,
+                "service": p.service,
+                "status": format!("{:?}", p.status),
+            })).collect::<Vec<_>>(),
+        }),
+        TaskResult::WafDetection(r) => serde_json::json!({
+            "waf_name": r.waf_name,
+            "confidence": r.confidence,
+            "status_code": r.status_code,
+            "server_header": r.server_header,
+            "matched_headers": r.matched_headers,
+            "matched_cookies": r.matched_cookies,
+            "matched_patterns": r.matched_patterns,
+            "request_error": r.request_error,
+        }),
+        _ => serde_json::json!({}),
+    };
+
     TaskResultEnvelope {
         kind,
         summary,
-        payload: serde_json::json!({}),
+        payload,
         artifacts: vec![],
     }
 }
