@@ -56,6 +56,8 @@ default = [
     "cloud",
     "api-schema",
     "pdf",
+    "mobile",
+    "daemon-client",
 ]
 tui = ["dep:eggsec-tui"]
 daemon-client = ["dep:eggsec-daemon", "dep:eggsec-daemon-protocol", "dep:tokio-util", "eggsec/daemon-client"]
@@ -69,7 +71,7 @@ finding-workflow = ["eggsec/finding-workflow", "eggsec-tui?/finding-workflow"]
 vuln-management = ["eggsec/vuln-management", "eggsec-tui?/vuln-management"]
 wireless = ["eggsec/wireless", "eggsec-tui?/wireless"]
 wireless-advanced = ["eggsec/wireless-advanced", "eggsec-tui?/wireless-advanced"]
-mobile = ["eggsec/mobile"]
+mobile = ["eggsec/mobile", "eggsec-tui?/mobile"]
 mobile-dynamic = ["eggsec/mobile-dynamic", "mobile"]
 stress-testing = ["eggsec/stress-testing", "eggsec-tui?/stress-testing"]
 packet-inspection = ["eggsec/packet-inspection", "eggsec-tui?/packet-inspection"]

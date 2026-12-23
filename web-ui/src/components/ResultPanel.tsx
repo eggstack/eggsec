@@ -223,7 +223,7 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
       <div>
         <p>{env.summary}</p>
         {Object.keys(kindCounts).length > 0 ? (
-          <ProtocolBars protocols={kindCounts} />
+          <ProtocolBars protocols={kindCounts} title="Device kinds" />
         ) : null}
         {devices.length === 0 ? (
           <p className="muted">No LAN devices reported.</p>
