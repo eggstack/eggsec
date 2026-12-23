@@ -42,9 +42,7 @@ pub use crate::policy_bridge::OwnedScopeAuthority;
 ///
 /// Superseded by [`eggsec_transport_eggfetch::EggfetchTransport`] on eggfetch-core 0.4.x.
 /// Retained for backend unit tests only.
-#[deprecated(
-    note = "production load tests use EggfetchTransport; ReqwestTransport is test-only"
-)]
+#[deprecated(note = "production load tests use EggfetchTransport; ReqwestTransport is test-only")]
 #[derive(Clone)]
 pub struct ReqwestTransport {
     resolver: Arc<dyn TransportResolver>,
