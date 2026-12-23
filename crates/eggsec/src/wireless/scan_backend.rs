@@ -18,8 +18,30 @@ pub fn wifi_scan_backend() -> Option<WifiScanBackend> {
     }
 }
 
-const MACOS_AIRPORT: &str =
+pub const MACOS_AIRPORT: &str =
     "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport";
+
+fn macos_airport_unavailable_message() -> String {
+    format!(
+        "macOS Wi-Fi scan requires the system `airport` helper at {MACOS_AIRPORT}, but it is \
+         not installed on this Mac (removed or unavailable in recent macOS releases). \
+         Passive RF scanning is not available without that tool or a separate CoreWLAN-based \
+         scanner. Run `eggsec doctor` to confirm prerequisite status."
+    )
+}
+
+fn map_macos_airport_spawn_error(e: std::io::Error) -> EggsecError {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        EggsecError::Network(macos_airport_unavailable_message())
+    } else {
+        let detail = e.to_string();
+        if detail.contains("No such file") || detail.contains("not found") {
+            EggsecError::Network(macos_airport_unavailable_message())
+        } else {
+            EggsecError::Network(format!("airport scan failed: {detail}"))
+        }
+    }
+}
 
 /// Run the platform Wi-Fi scan subprocess and return stdout (UTF-8 lossy at parse time).
 pub async fn fetch_wifi_scan_output(interface: &str) -> Result<String> {
@@ -36,14 +58,15 @@ pub async fn fetch_wifi_scan_output(interface: &str) -> Result<String> {
             .await
             .map_err(map_iwlist_spawn_error)?,
         WifiScanBackend::MacOsAirport => {
+            if !std::path::Path::new(MACOS_AIRPORT).exists() {
+                return Err(EggsecError::Network(macos_airport_unavailable_message()));
+            }
             let mut cmd = Command::new(MACOS_AIRPORT);
             cmd.arg("-s");
             if !interface.is_empty() && interface != "auto" {
                 cmd.args(["-I", interface]);
             }
-            cmd.output()
-                .await
-                .map_err(|e| EggsecError::Network(format!("airport scan failed: {e}")))?
+            cmd.output().await.map_err(map_macos_airport_spawn_error)?
         }
     };
 
@@ -91,4 +114,29 @@ fn map_scan_stderr(backend: WifiScanBackend, stderr: &[u8], code: Option<i32>) -
         format!("Wi-Fi scan failed: {}", stderr.trim())
     };
     EggsecError::Network(msg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_airport_unavailable_message_names_tool_and_path() {
+        let msg = macos_airport_unavailable_message();
+        assert!(msg.contains("airport"));
+        assert!(msg.contains(MACOS_AIRPORT));
+        assert!(msg.contains("doctor"));
+    }
+
+    #[test]
+    fn map_macos_airport_spawn_error_not_found_is_actionable() {
+        let err = map_macos_airport_spawn_error(std::io::Error::from(std::io::ErrorKind::NotFound));
+        match err {
+            EggsecError::Network(msg) => {
+                assert!(msg.contains(MACOS_AIRPORT));
+                assert!(!msg.contains("os error 2"));
+            }
+            other => panic!("expected Network error, got {other:?}"),
+        }
+    }
 }

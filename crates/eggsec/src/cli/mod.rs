@@ -757,6 +757,23 @@ mod tests {
     /// remote, exec) whose help text promised "Skip confirmation prompt".
     #[test]
     fn global_yes_flag_is_reachable_on_a_subcommand() {
+        #[cfg(feature = "wireless")]
+        {
+            let parsed =
+                Cli::try_parse_from(["eggsec", "wireless", "en0", "scan", "--json", "--dry-run"])
+                    .expect("wireless scan subcommand should accept --json");
+            match parsed.command {
+                Commands::Wireless(crate::cli::WirelessArgs {
+                    command: Some(crate::cli::WirelessSubcommand::Scan(scan)),
+                    ..
+                }) => {
+                    assert!(scan.json);
+                    assert!(scan.dry_run);
+                }
+                other => panic!("unexpected wireless parse: {other:?}"),
+            }
+        }
+
         let parsed = Cli::try_parse_from(["eggsec", "scan-ports", "127.0.0.1", "-y"])
             .expect("-y must reach the scan-ports subcommand via the global arg");
         assert!(

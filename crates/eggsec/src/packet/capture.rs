@@ -99,6 +99,15 @@ pub struct CaptureConfig {
     pub validate_checksums: bool,
 }
 
+/// Normalize common interface aliases before lookup (e.g. Linux `lo` vs macOS `lo0`).
+pub fn normalize_capture_interface(name: &str) -> String {
+    #[cfg(target_os = "macos")]
+    if name == "lo" {
+        return "lo0".to_string();
+    }
+    name.to_string()
+}
+
 impl Default for CaptureConfig {
     fn default() -> Self {
         Self {
@@ -405,12 +414,10 @@ impl PacketCapture {
                 .find(|i| i.is_up() && !i.is_loopback() && !i.ips.is_empty())
                 .ok_or(CaptureError::NoInterface)
         } else {
-            interfaces
-                .into_iter()
-                .find(|i| i.name == self.config.interface)
-                .ok_or(CaptureError::InterfaceNotFound(
-                    self.config.interface.clone(),
-                ))
+            let requested = normalize_capture_interface(&self.config.interface);
+            interfaces.into_iter().find(|i| i.name == requested).ok_or(
+                CaptureError::InterfaceNotFound(self.config.interface.clone()),
+            )
         }
     }
 
@@ -577,6 +584,15 @@ mod tests {
             &TCP_PACKET,
             Some("port 443")
         ));
+    }
+
+    #[test]
+    fn normalize_capture_interface_lo_alias_on_macos() {
+        #[cfg(target_os = "macos")]
+        assert_eq!(super::normalize_capture_interface("lo"), "lo0");
+        assert_eq!(super::normalize_capture_interface("en0"), "en0");
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(super::normalize_capture_interface("lo"), "lo");
     }
 
     #[cfg(target_pointer_width = "64")]
