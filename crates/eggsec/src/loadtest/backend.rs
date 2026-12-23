@@ -24,6 +24,9 @@
 //! migrates to the Eggfetch adapter for physical pinning; proxied execution
 //! migrates with the qualified proxy-pinning release.
 
+// Intentionally deprecated: this module exists for test/parity reference only.
+#![allow(deprecated)]
+
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex};

@@ -2,7 +2,7 @@
 
 use eggsec_output::waf_regression_sarif::{build_waf_regression_sarif, WafRegressionSarifCase};
 
-use super::regression_report::{WafRegressionCase, WafRegressionReport};
+use super::regression_report::WafRegressionReport;
 
 /// Build SARIF 2.1.0 JSON for regressions (unexpected allow when baseline expected block).
 pub fn regression_report_to_sarif(report: &WafRegressionReport) -> Result<String, String> {
