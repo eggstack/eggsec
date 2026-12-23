@@ -139,6 +139,8 @@ impl App {
             Tab::Compliance => self.tabs.compliance.primary_target(),
             #[cfg(feature = "wireless")]
             Tab::Wireless => self.tabs.wireless.primary_target(),
+            #[cfg(feature = "wireless")]
+            Tab::Ble => self.tabs.ble.primary_target(),
             #[cfg(feature = "db-pentest")]
             Tab::DbPentest => self.tabs.db_pentest.primary_target(),
             #[cfg(feature = "web-proxy")]
@@ -172,6 +174,14 @@ impl App {
         #[cfg(feature = "wireless")]
         if tab == Tab::Wireless {
             return self.wireless_cli_argv();
+        }
+        #[cfg(feature = "wireless")]
+        if tab == Tab::Ble {
+            return Some(vec![
+                "eggsec".to_string(),
+                "ble".to_string(),
+                "scan".to_string(),
+            ]);
         }
 
         let sub = cmd.strip_prefix("eggsec ").unwrap_or("");
@@ -387,9 +397,6 @@ impl App {
                 "eggsec".to_string(),
                 "wireless-inventory".to_string(),
             ]),
-            WirelessSurface::BleScan => {
-                Some(vec!["eggsec".to_string(), "ble".to_string(), "scan".to_string()])
-            }
         }
     }
 
@@ -451,6 +458,8 @@ impl App {
             Tab::Vuln => self.tabs.vuln.build_run_request(),
             #[cfg(feature = "wireless")]
             Tab::Wireless => self.tabs.wireless.build_run_request(),
+            #[cfg(feature = "wireless")]
+            Tab::Ble => self.tabs.ble.build_run_request(),
             #[cfg(feature = "db-pentest")]
             Tab::DbPentest => self.tabs.db_pentest.build_run_request(),
             #[cfg(feature = "web-proxy")]

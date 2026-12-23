@@ -680,15 +680,6 @@ impl TaskBuilder for super::tabs::WirelessTab {
                 surface: RuntimeSurface::TuiManual,
                 labels: vec![],
             }),
-            WirelessSurface::BleScan => Some(RunRequest {
-                task_kind: TaskKind::BleScan(eggsec_runtime::request::BleScanParams {
-                    duration_secs: Some(10),
-                    dry_run: false,
-                }),
-                requested_by: None,
-                surface: RuntimeSurface::TuiManual,
-                labels: vec![],
-            }),
             WirelessSurface::WifiScan => {
                 let interface = self.interface();
                 if interface.is_empty() {
@@ -706,6 +697,16 @@ impl TaskBuilder for super::tabs::WirelessTab {
                 }
             }
         }
+    }
+}
+
+#[cfg(feature = "wireless")]
+impl TaskBuilder for super::tabs::BleTab {
+    fn build_run_request(&self) -> Option<RunRequest> {
+        if self.state != crate::tabs::AppState::Running {
+            return None;
+        }
+        Some(crate::tabs::wireless_device::ble_scan_request(10))
     }
 }
 

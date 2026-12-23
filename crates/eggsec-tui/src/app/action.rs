@@ -165,4 +165,7 @@ pub enum UiAction {
 
     // Enforcement posture toggle
     ToggleEnforcementPosture,
+
+    /// Jump to Packet capture with interface/filter prefilled from Wireless/BLE selection.
+    OpenPacketCaptureHandoff,
 }

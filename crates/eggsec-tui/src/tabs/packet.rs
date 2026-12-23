@@ -111,6 +111,22 @@ impl PacketTab {
         }
     }
 
+    /// Prefill capture view after Wireless/BLE device selection (`p` handoff).
+    #[cfg(feature = "packet-inspection")]
+    pub fn apply_capture_handoff(&mut self, interface: &str, filter: &str) {
+        self.current_view = PacketView::Capture;
+        self.view_selector.select_by_value("Capture");
+        if let Some(field) = self.inputs.fields.first_mut() {
+            field.value = interface.to_string();
+        }
+        if let Some(field) = self.inputs.fields.get_mut(1) {
+            field.value = filter.to_string();
+        }
+        self.state = AppState::Idle;
+        self.results_view.clear();
+        self.error = None;
+    }
+
     pub fn run_interfaces(&mut self) {
         self.results_view.clear();
 

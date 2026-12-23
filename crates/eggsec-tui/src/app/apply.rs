@@ -81,6 +81,11 @@ impl App {
             | UiAction::CycleExportFormat
             | UiAction::ExportResults => self.apply_tab_action(action),
 
+            UiAction::OpenPacketCaptureHandoff => {
+                #[cfg(feature = "wireless")]
+                self.open_packet_capture_from_wireless_selection();
+            }
+
             // --- Confirmations & settings ---
             UiAction::ResetCurrent
             | UiAction::ReloadThemes

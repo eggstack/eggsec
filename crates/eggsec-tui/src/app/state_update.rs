@@ -554,7 +554,7 @@ impl super::App {
             }
             #[cfg(feature = "wireless")]
             TaskResult::BleScan(r) => {
-                self.tabs.wireless.set_ble_results(r);
+                self.tabs.ble.set_ble_results(r);
                 None
             }
             #[cfg(all(feature = "wireless", feature = "wireless-advanced"))]

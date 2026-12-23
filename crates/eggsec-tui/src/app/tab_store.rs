@@ -41,6 +41,8 @@ pub struct TabStore {
     pub vuln: tabs::VulnTab,
     #[cfg(feature = "wireless")]
     pub wireless: tabs::WirelessTab,
+    #[cfg(feature = "wireless")]
+    pub ble: tabs::BleTab,
     #[cfg(feature = "db-pentest")]
     pub db_pentest: tabs::DbPentestTab,
     #[cfg(feature = "web-proxy")]
@@ -90,6 +92,8 @@ impl TabStore {
             vuln: tabs::VulnTab::new(),
             #[cfg(feature = "wireless")]
             wireless: tabs::WirelessTab::new(),
+            #[cfg(feature = "wireless")]
+            ble: tabs::BleTab::new(),
             #[cfg(feature = "db-pentest")]
             db_pentest: tabs::DbPentestTab::new(),
             #[cfg(feature = "web-proxy")]

@@ -270,6 +270,13 @@ impl KeyHandler {
             (KeyModifiers::SHIFT, KeyCode::Char('B')) => vec![UiAction::MoveWordBackward],
             (KeyModifiers::NONE, KeyCode::Char('n')) => vec![UiAction::NextTab],
             (KeyModifiers::NONE, KeyCode::Char('N')) => vec![UiAction::PrevTab],
+            #[cfg(feature = "wireless")]
+            (KeyModifiers::NONE, KeyCode::Char('p'))
+                if matches!(app.current_tab, Tab::Wireless | Tab::Ble)
+                    && !app.has_active_task() =>
+            {
+                vec![UiAction::OpenPacketCaptureHandoff]
+            }
             (KeyModifiers::NONE, KeyCode::Char('p')) => vec![UiAction::PrevTab],
             (KeyModifiers::SHIFT, KeyCode::Char('H')) => vec![UiAction::PrevTab],
             (KeyModifiers::SHIFT, KeyCode::Char('L')) => vec![UiAction::NextTab],

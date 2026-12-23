@@ -583,6 +583,47 @@ fn packet_matrix() -> DomainPrerequisites {
     }
 }
 
+fn os_scoped_binary_prereq(
+    id: &str,
+    label: &str,
+    binary: &str,
+    os_name: &str,
+    fix: &str,
+) -> Prerequisite {
+    if current_os() != os_name {
+        return Prerequisite::unsupported(
+            id,
+            label,
+            format!("{label} applies on {os_name} only (this host: {})", current_os()),
+            String::new(),
+        );
+    }
+    binary_prereq(id, label, binary, fix)
+}
+
+fn macos_airport_prereq() -> Prerequisite {
+    const AIRPORT: &str =
+        "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport";
+    if current_os() != "macos" {
+        return Prerequisite::unsupported(
+            "bin-airport",
+            "macOS airport Wi‑Fi scan tool",
+            "Wi‑Fi scan backend is macOS-only",
+            String::new(),
+        );
+    }
+    if std::path::Path::new(AIRPORT).exists() {
+        Prerequisite::available("bin-airport", "macOS airport Wi‑Fi scan tool", AIRPORT)
+    } else {
+        Prerequisite::missing(
+            "bin-airport",
+            "macOS airport Wi‑Fi scan tool",
+            format!("{AIRPORT} not found"),
+            "use a stock macOS install; grant Location/Wi‑Fi access to the terminal for live scans",
+        )
+    }
+}
+
 fn wireless_matrix() -> DomainPrerequisites {
     let os = os_prereq(true);
     let compiled = cfg!(feature = "wireless");
@@ -606,6 +647,35 @@ fn wireless_matrix() -> DomainPrerequisites {
         "iwlist",
         "sudo apt-get install wireless-tools (Linux only); --dry-run needs nothing",
     );
+    let iw = os_scoped_binary_prereq(
+        "bin-iw",
+        "iw (adapter inventory)",
+        "iw",
+        "linux",
+        "sudo apt-get install iw; inventory falls back to /sys/class/net without it",
+    );
+    let bluetoothctl = os_scoped_binary_prereq(
+        "bin-bluetoothctl",
+        "bluetoothctl (BLE scan)",
+        "bluetoothctl",
+        "linux",
+        "sudo apt-get install bluez; BLE tab needs a lab adapter",
+    );
+    let networksetup = os_scoped_binary_prereq(
+        "bin-networksetup",
+        "networksetup (macOS adapter inventory)",
+        "networksetup",
+        "macos",
+        "stock macOS; used by wireless-inventory on macOS",
+    );
+    let system_profiler = os_scoped_binary_prereq(
+        "bin-system-profiler",
+        "system_profiler (macOS BLE scan)",
+        "system_profiler",
+        "macos",
+        "stock macOS; BLE tab passive scan backend",
+    );
+    let airport = macos_airport_prereq();
     let priv_admin = privilege_prereq(
         "priv-net-admin",
         "CAP_NET_ADMIN / root",
@@ -624,13 +694,24 @@ fn wireless_matrix() -> DomainPrerequisites {
     DomainPrerequisites {
         domain: "wireless".to_string(),
         features: vec!["wireless".to_string()],
-        prerequisites: vec![os, feature, iwlist, priv_admin],
+        prerequisites: vec![
+            os,
+            feature,
+            iwlist,
+            iw,
+            bluetoothctl,
+            networksetup,
+            system_profiler,
+            airport,
+            priv_admin,
+        ],
         fixture_supported: true,
         live_supported,
         fixture_command: "cargo test -p eggsec --lib wireless:: (parser/heuristic/fixture frames)"
             .to_string(),
-        hardware_note: "passive scans need a managed/up lab interface; RF stays manual/lab-only"
-            .to_string(),
+        hardware_note:
+            "Wireless tab: Wi‑Fi/LAN/inventory; BLE tab: passive BLE. Lab adapters + PATH tools above."
+                .to_string(),
     }
 }
 
