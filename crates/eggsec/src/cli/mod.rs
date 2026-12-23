@@ -579,8 +579,11 @@ impl Commands {
             Self::Ble(_) => "ble",
             #[cfg(feature = "wireless")]
             Self::WirelessInventory(_) => "wireless-inventory",
+            #[cfg(feature = "wireless")]
             Self::DhcpRogueCheck(_) => "dhcp-rogue-check",
+            #[cfg(feature = "wireless")]
             Self::DnsTrustCheck(_) => "dns-trust-check",
+            #[cfg(feature = "wireless")]
             Self::LanExposedServices(_) => "lan-exposed-services",
             #[cfg(feature = "headless-browser")]
             Self::Browser(_) => "browser",
