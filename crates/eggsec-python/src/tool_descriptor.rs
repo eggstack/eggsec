@@ -33,6 +33,11 @@ fn metadata_id_for_tool(tool_id: &str) -> Option<&'static str> {
         "scan_kubernetes" => None,
         "analyze_apk" => Some("mobile-static"),
         "analyze_ipa" => Some("mobile-static"),
+        "wireless_scan" => Some("wireless"),
+        "wireless_inventory" => Some("wireless-inventory"),
+        "lan_discover" => Some("lan-discover"),
+        "ble_scan" => Some("ble-scan"),
+        "lan_scan" => Some("lan-scan"),
         _ => None,
     }
 }
@@ -52,6 +57,9 @@ fn category_for_tool(tool_id: &str) -> &'static str {
         "db_probe" => "database",
         "nse_run" => "nse",
         "scan_git_secrets" | "generate_sbom" => "assessment",
+        "wireless_scan" | "wireless_inventory" | "lan_discover" | "ble_scan" | "lan_scan" => {
+            "assessment"
+        }
         _ => "other",
     }
 }
@@ -1250,7 +1258,9 @@ impl SchemaGeneratorPy {
                 "Wireless adapter inventory",
                 "experimental",
                 risk,
-                json!({}),
+                json!({
+                    "json": { "type": "boolean", "description": "Emit JSON instead of text output" }
+                }),
                 vec![],
             )),
             StableOperation::LanDiscover => Some(json_schema(
@@ -1286,7 +1296,7 @@ impl SchemaGeneratorPy {
                     "interface": { "type": "string" },
                     "max_hosts": { "type": "integer" }
                 }),
-                vec![],
+                vec!["subnet"],
             )),
         }
     }
@@ -1840,7 +1850,7 @@ fn required_fields_for_operation(op: StableOperation) -> Vec<&'static str> {
         StableOperation::WirelessInventory => vec![],
         StableOperation::LanDiscover => vec![],
         StableOperation::BleScan => vec![],
-        StableOperation::LanScan => vec!["target"],
+        StableOperation::LanScan => vec!["subnet"],
     }
 }
 

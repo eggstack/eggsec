@@ -2107,7 +2107,7 @@ class TestMaturityBoundaryEnforcement:
             )
 
     def test_api_surface_has_expected_operations(self):
-        """api_surface() contains all 22 stable-core operation IDs."""
+        """api_surface() contains all 27 stable-core operation IDs."""
         surface_fn = _import_or_skip("api_surface")
         surface = surface_fn()
         expected_ops = [
@@ -2118,6 +2118,8 @@ class TestMaturityBoundaryEnforcement:
             "graphql_test", "oauth_test", "auth_test", "db_probe",
             "nse_run", "scan_docker_image", "scan_kubernetes",
             "analyze_apk", "analyze_ipa",
+            "wireless_scan", "wireless_inventory", "lan_discover",
+            "ble_scan", "lan_scan",
         ]
         for op in expected_ops:
             assert op in surface, f"Operation '{op}' missing from api_surface()"

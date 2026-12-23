@@ -130,16 +130,15 @@ mod tests {
     #[test]
     fn test_manifest_generation() {
         let manifest = metadata_manifest();
-        assert_eq!(manifest["operation_count"], 22);
-        assert!(manifest["operations"].as_array().unwrap().len() == 22);
+        assert_eq!(manifest["operation_count"], 27);
+        assert!(manifest["operations"].as_array().unwrap().len() == 27);
     }
 
     #[test]
     fn test_feature_map_covers_all_gated_ops() {
         let map = feature_requirements_map();
-        // 8 feature-gated operations (4 features × 2 ops each for git-secrets, sbom, mobile, container;
-        // plus db-pentest and nse which are 1 each) = 8 total
-        assert_eq!(map.len(), 8);
+        // 13 feature-gated stable ops (prior 8 + 5 wireless inventory/LAN/BLE ops).
+        assert_eq!(map.len(), 13);
         // Verify specific entries
         let git_secrets = map.iter().find(|(id, _)| *id == "scan_git_secrets");
         assert!(git_secrets.is_some());
@@ -149,7 +148,7 @@ mod tests {
     #[test]
     fn test_risk_classification_map_has_all_ops() {
         let map = risk_classification_map();
-        assert_eq!(map.len(), 22);
+        assert_eq!(map.len(), 27);
         for op in StableOperation::ALL {
             assert!(
                 map.iter().any(|(id, _)| *id == op.id()),
@@ -177,7 +176,7 @@ mod tests {
     #[test]
     fn test_daemon_task_kind_map_has_all_ops() {
         let map = daemon_task_kind_map();
-        assert_eq!(map.len(), 22);
+        assert_eq!(map.len(), 27);
         for (id, kind) in &map {
             assert!(!kind.is_empty(), "empty daemon_task_kind for {}", id);
         }
@@ -186,7 +185,7 @@ mod tests {
     #[test]
     fn test_aliases_map_has_all_ops() {
         let map = aliases_map();
-        assert_eq!(map.len(), 22);
+        assert_eq!(map.len(), 27);
         // FingerprintServices should have "fingerprint" alias
         let fp = map.iter().find(|(id, _)| *id == "fingerprint_services");
         assert!(fp.is_some());

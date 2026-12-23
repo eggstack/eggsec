@@ -689,6 +689,29 @@ try:
     ble_scan = _core.ble_scan
     lan_discover = _core.lan_discover
     wireless_inventory = _core.wireless_inventory
+    SecurityType = _core.SecurityTypePy
+    WirelessNetwork = _core.WirelessNetworkPy
+    WirelessVulnerability = _core.WirelessVulnerabilityPy
+    WirelessScanResult = _core.WirelessScanResultPy
+    WirelessScanConfig = _core.WirelessScanConfigPy
+    BleDevice = _core.BleDevicePy
+    BleScanResult = _core.BleScanResultPy
+    LanDevice = _core.LanDevicePy
+    LanDiscoverResult = _core.LanDiscoverResultPy
+    WirelessAdapter = _core.WirelessAdapterPy
+    WirelessInventoryResult = _core.WirelessInventoryResultPy
+    # Canonical PyO3 class names (api_surface / stub parity)
+    SecurityTypePy = _core.SecurityTypePy
+    WirelessNetworkPy = _core.WirelessNetworkPy
+    WirelessVulnerabilityPy = _core.WirelessVulnerabilityPy
+    WirelessScanResultPy = _core.WirelessScanResultPy
+    WirelessScanConfigPy = _core.WirelessScanConfigPy
+    BleDevicePy = _core.BleDevicePy
+    BleScanResultPy = _core.BleScanResultPy
+    LanDevicePy = _core.LanDevicePy
+    LanDiscoverResultPy = _core.LanDiscoverResultPy
+    WirelessAdapterPy = _core.WirelessAdapterPy
+    WirelessInventoryResultPy = _core.WirelessInventoryResultPy
 except (AttributeError, ImportError):
     _register_unavailable("wireless_scan", "wireless", "experimental",
                           "pip install eggsec[wireless]", "Linux; root required")
@@ -1673,6 +1696,31 @@ __all__ = [
     "wireless_scan",
     "async_wireless_scan",
     "wireless_analyze_networks",
+    "ble_scan",
+    "lan_discover",
+    "wireless_inventory",
+    "SecurityType",
+    "WirelessNetwork",
+    "WirelessVulnerability",
+    "WirelessScanResult",
+    "WirelessScanConfig",
+    "BleDevice",
+    "BleScanResult",
+    "LanDevice",
+    "LanDiscoverResult",
+    "WirelessAdapter",
+    "WirelessInventoryResult",
+    "SecurityTypePy",
+    "WirelessNetworkPy",
+    "WirelessVulnerabilityPy",
+    "WirelessScanResultPy",
+    "WirelessScanConfigPy",
+    "BleDevicePy",
+    "BleScanResultPy",
+    "LanDevicePy",
+    "LanDiscoverResultPy",
+    "WirelessAdapterPy",
+    "WirelessInventoryResultPy",
     "evasion_scan",
     "async_evasion_scan",
     "evasion_list_techniques",

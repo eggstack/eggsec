@@ -45,7 +45,10 @@ fn default_mcp_visible_for_operation(meta: &OperationMetadata) -> bool {
         meta.risk,
         OperationRisk::Passive | OperationRisk::SafeActive
     ) && meta.mcp_exposable
-        && meta.required_features.is_empty()
+        && meta
+            .required_features
+            .iter()
+            .all(|f| crate::config::is_feature_enabled(f))
 }
 
 fn operation_category(meta: &OperationMetadata) -> ToolCategory {
@@ -375,6 +378,62 @@ mod tests {
             nse.agent_exposable,
             "NSE registration must be agent-exposable"
         );
+    }
+
+    #[cfg(all(feature = "wireless", feature = "packet-inspection"))]
+    #[test]
+    fn mcp_ops_agent_lists_defensive_local_network_tools() {
+        let op_ids: std::collections::HashSet<&str> = mcp_tool_registrations("ops-agent")
+            .iter()
+            .map(|r| r.operation_id)
+            .collect();
+        for op in [
+            "wireless",
+            "wireless-inventory",
+            "ble-scan",
+            "lan-discover",
+            "lan-scan",
+            "dhcp-rogue-check",
+            "dns-trust-check",
+            "lan-exposed-services",
+            "packet",
+        ] {
+            assert!(
+                op_ids.contains(op),
+                "ops-agent MCP metadata listing must include '{}', got {:?}",
+                op,
+                op_ids
+            );
+        }
+        assert!(
+            !op_ids.contains("wireless-deauth"),
+            "wireless-deauth must not appear in ops-agent MCP listing"
+        );
+    }
+
+    #[cfg(all(feature = "wireless", feature = "packet-inspection"))]
+    #[test]
+    fn default_registry_has_local_network_mcp_tools() {
+        let reg = crate::tool::create_default_registry();
+        for tool_id in [
+            "wireless",
+            "wireless-inventory",
+            "ble-scan",
+            "lan-discover",
+            "lan-scan",
+            "dhcp-rogue-check",
+            "dns-trust-check",
+            "lan-exposed-services",
+            "packet",
+            "packet-capture",
+        ] {
+            assert!(
+                reg.get(tool_id).is_some(),
+                "default registry missing MCP tool '{}'",
+                tool_id
+            );
+        }
+        assert!(reg.get("wireless-deauth").is_none());
     }
 
     #[test]

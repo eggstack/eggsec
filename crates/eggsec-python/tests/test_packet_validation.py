@@ -809,8 +809,9 @@ class TestCapturedPacketRawBytes:
             raw_bytes=raw,
         )
         rb = pkt.raw_bytes()
+        assert isinstance(rb, bytes)
         assert len(rb) == 64
-        assert rb[:6] == [0, 17, 34, 51, 68, 85]
+        assert rb[:6] == raw[:6]
 
 
 # ────────────────────────────────────────────────────────────────────

@@ -36,7 +36,27 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2"
 
 [features]
-default = ["tui", "wireless", "packet-inspection"]
+default = [
+    "tui",
+    "wireless",
+    "packet-inspection",
+    "tool-api",
+    "rest-api",
+    "advanced-hunting",
+    "compliance",
+    "finding-workflow",
+    "vuln-management",
+    "git-secrets",
+    "sbom",
+    "udp-scan",
+    "database",
+    "external-integrations",
+    "headless-browser",
+    "container",
+    "cloud",
+    "api-schema",
+    "pdf",
+]
 tui = ["dep:eggsec-tui"]
 daemon-client = ["dep:eggsec-daemon", "dep:eggsec-daemon-protocol", "dep:tokio-util", "eggsec/daemon-client"]
 headless = []

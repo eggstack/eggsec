@@ -1,0 +1,43 @@
+{
+  "input_schema": {
+    "$id": "urn:eggsec:tool:lan_discover:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "LAN device discovery for the lan_discover tool",
+    "properties": {
+      "depth": {
+        "enum": [
+          "quick",
+          "enriched"
+        ],
+        "type": "string"
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "interface": {
+        "type": "string"
+      }
+    },
+    "title": "LAN device discovery",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  },
+  "output_schema": {
+    "$id": "urn:eggsec:tool:lan_discover:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Local network operation result for the lan_discover tool",
+    "properties": {
+      "payload": {
+        "type": "object"
+      },
+      "summary": {
+        "type": "string"
+      }
+    },
+    "title": "Local network operation result",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  }
+}

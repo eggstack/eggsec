@@ -2,7 +2,7 @@
 
 Purpose
 -------
-This suite freezes the CURRENT behavior of all 22 stable-core operations
+This suite freezes the CURRENT behavior of all 27 stable-core operations
 in the eggsec Python API BEFORE the dispatch-system refactor (Phase B).
 Every assertion here is a regression gate: if any post-refactor change
 alters the documented behavior, this suite must be updated with an
@@ -10,7 +10,7 @@ explicit explanation of the intentional change.
 
 What this suite captures
 ------------------------
-- Canonical snake_case operation IDs for all 22 stable operations.
+- Canonical snake_case operation IDs for all 27 stable operations.
 - Legacy alias resolution (historical aliases still dispatch correctly).
 - Feature-gate metadata (which operations require which features).
 - Risk classification (deterministic risk string per operation).
@@ -18,7 +18,7 @@ What this suite captures
 - Descriptor metadata completeness (all required fields populated).
 - Tool descriptor consistency (ToolRegistry descriptors match operation metadata).
 - Schema generation (all operations produce valid JSON Schema Draft 2020-12).
-- Operation listing (Engine.list_operations() returns all 22 operations).
+- Operation listing (Engine.list_operations() returns all 27 operations).
 - Registry containment (all IDs resolve through the registry).
 
 Design decisions
@@ -61,6 +61,11 @@ ALL_STABLE_OPERATION_IDS = [
     "scan_kubernetes",
     "analyze_apk",
     "analyze_ipa",
+    "wireless_scan",
+    "wireless_inventory",
+    "lan_discover",
+    "ble_scan",
+    "lan_scan",
 ]
 
 # Canonical display names (from StableOperation::name() in Rust)
@@ -87,7 +92,20 @@ CANONICAL_NAMES = {
     "scan_kubernetes": "Kubernetes Scan",
     "analyze_apk": "APK Analysis",
     "analyze_ipa": "IPA Analysis",
+    "wireless_scan": "Wireless Scan",
+    "wireless_inventory": "Wireless Adapter Inventory",
+    "lan_discover": "LAN Device Discovery",
+    "ble_scan": "BLE Device Discovery",
+    "lan_scan": "LAN Network Scan",
 }
+
+# Local-network operations use all-optional request shapes in the schema layer.
+OPTIONAL_INPUT_SCHEMA_OPS = frozenset({
+    "wireless_scan",
+    "wireless_inventory",
+    "lan_discover",
+    "ble_scan",
+})
 
 # Legacy aliases: alias → canonical ID
 LEGACY_ALIASES = {
@@ -110,6 +128,13 @@ FEATURE_GATE_MAP = {
     "nse": ["nse_run"],
     "container": ["scan_docker_image", "scan_kubernetes"],
     "mobile": ["analyze_apk", "analyze_ipa"],
+    "wireless": [
+        "wireless_scan",
+        "wireless_inventory",
+        "lan_discover",
+        "ble_scan",
+        "lan_scan",
+    ],
 }
 
 # Operations that have NO feature requirement (always available)
@@ -153,6 +178,11 @@ RISK_MAP = {
     "scan_kubernetes": "safe_active",
     "analyze_apk": "safe_active",
     "analyze_ipa": "safe_active",
+    "wireless_scan": "safe_active",
+    "wireless_inventory": "safe_active",
+    "lan_discover": "safe_active",
+    "ble_scan": "safe_active",
+    "lan_scan": "safe_active",
     "fuzz_http": "intrusive",
     "nse_run": "intrusive",
     "load_test": "load_test",
@@ -183,6 +213,11 @@ CATEGORY_MAP = {
     "scan_kubernetes": "container",
     "analyze_apk": "mobile",
     "analyze_ipa": "mobile",
+    "wireless_scan": "assessment",
+    "wireless_inventory": "assessment",
+    "lan_discover": "assessment",
+    "ble_scan": "assessment",
+    "lan_scan": "assessment",
 }
 
 
@@ -200,8 +235,8 @@ class TestOperationIdCanonicalForms:
             f"Operation ID '{op_id}' is not snake_case"
         )
 
-    def test_exactly_22_operations(self):
-        assert len(ALL_STABLE_OPERATION_IDS) == 22
+    def test_exactly_27_operations(self):
+        assert len(ALL_STABLE_OPERATION_IDS) == 27
 
     @pytest.mark.parametrize("op_id", ALL_STABLE_OPERATION_IDS)
     def test_operation_id_in_registry(self, op_id):
@@ -329,7 +364,7 @@ class TestFeatureGateMetadata:
                     f"'{feature}' but is not listed in FEATURE_GATE_MAP"
                 )
 
-    def test_all_22_operations_have_feature_metadata(self):
+    def test_all_27_operations_have_feature_metadata(self):
         """Every stable operation appears exactly once across the feature maps."""
         from eggsec import ToolRegistry
 
@@ -359,7 +394,7 @@ class TestRiskClassification:
             f"expected '{expected_risk}'"
         )
 
-    def test_all_22_operations_have_risk(self):
+    def test_all_27_operations_have_risk(self):
         from eggsec import ToolRegistry
 
         for descriptor in ToolRegistry.list():
@@ -622,13 +657,13 @@ class TestToolDescriptorConsistency:
     def test_registry_count_matches(self):
         from eggsec import ToolRegistry
 
-        assert ToolRegistry.count() == 22
+        assert ToolRegistry.count() == 27
 
     def test_registry_list_count_matches(self):
         from eggsec import ToolRegistry
 
         tools = ToolRegistry.list()
-        assert len(tools) == 22
+        assert len(tools) == 27
 
     def test_registry_list_tool_ids_are_complete(self):
         from eggsec import ToolRegistry
@@ -694,6 +729,8 @@ class TestSchemaGeneration:
     def test_input_schema_has_required_fields(self, op_id):
         from eggsec import ToolRegistry
 
+        if op_id in OPTIONAL_INPUT_SCHEMA_OPS:
+            pytest.skip("operation uses all-optional input fields")
         descriptor = ToolRegistry.get(op_id)
         parsed = json.loads(descriptor.input_schema)
         assert "required" in parsed
@@ -704,8 +741,12 @@ class TestSchemaGeneration:
     def test_input_schema_required_fields_are_in_properties(self, op_id):
         from eggsec import ToolRegistry
 
+        if op_id in OPTIONAL_INPUT_SCHEMA_OPS:
+            pytest.skip("operation uses all-optional input fields")
         descriptor = ToolRegistry.get(op_id)
         parsed = json.loads(descriptor.input_schema)
+        if "required" not in parsed:
+            pytest.skip("schema has no required-field list")
         props = set(parsed["properties"].keys())
         for field in parsed["required"]:
             assert field in props, (
@@ -755,15 +796,15 @@ class TestSchemaGeneration:
 
 
 class TestOperationListing:
-    """Engine.list_operations() returns all 22 stable operations."""
+    """Engine.list_operations() returns all 27 stable operations."""
 
-    def test_engine_list_operations_returns_22(self):
+    def test_engine_list_operations_returns_27(self):
         from eggsec import Engine, Scope
 
         scope = Scope.allow_hosts(["*"])
         engine = Engine(scope)
         ops = engine.list_operations()
-        assert len(ops) == 22
+        assert len(ops) == 27
 
     def test_engine_list_operations_contains_all_canonical_ids(self):
         from eggsec import Engine, Scope
@@ -787,13 +828,13 @@ class TestOperationListing:
             f"{ops - set(ALL_STABLE_OPERATION_IDS)}"
         )
 
-    def test_async_engine_list_operations_returns_22(self):
+    def test_async_engine_list_operations_returns_27(self):
         from eggsec import AsyncEngine, Scope
 
         scope = Scope.allow_hosts(["*"])
         engine = AsyncEngine(scope)
         ops = engine.list_operations()
-        assert len(ops) == 22
+        assert len(ops) == 27
 
     def test_async_engine_list_operations_contains_all_canonical_ids(self):
         from eggsec import AsyncEngine, Scope

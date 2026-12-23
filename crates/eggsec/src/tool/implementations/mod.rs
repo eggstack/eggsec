@@ -4,6 +4,8 @@ pub mod c2;
 pub mod db_pentest;
 pub mod fuzzer;
 pub mod loadtest;
+#[cfg(feature = "wireless")]
+pub mod local_network;
 pub mod oast;
 pub mod pipeline;
 #[cfg(feature = "web-proxy-mcp")]

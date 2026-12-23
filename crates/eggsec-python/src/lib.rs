@@ -125,7 +125,6 @@ mod evasion;
 mod hunt;
 mod integrations;
 #[cfg(feature = "wireless")]
-#[cfg(feature = "wireless")]
 mod local_network;
 mod migration;
 mod notification;
@@ -134,6 +133,7 @@ mod postex;
 mod transport;
 #[cfg(feature = "websocket")]
 mod websocket;
+#[cfg(feature = "wireless")]
 mod wireless;
 
 pub use error::*;
@@ -1442,6 +1442,10 @@ fn api_surface() -> PyObject {
         add_entry!("wireless_scan", "experimental");
         add_entry!("async_wireless_scan", "experimental");
         add_entry!("wireless_analyze_networks", "experimental");
+        add_entry!("ble_scan", "experimental");
+        add_entry!("lan_discover", "experimental");
+        add_entry!("wireless_inventory", "experimental");
+        add_entry!("lan_scan", "experimental");
         add_entry!("evasion_scan", "experimental");
         add_entry!("async_evasion_scan", "experimental");
         add_entry!("evasion_list_techniques", "experimental");

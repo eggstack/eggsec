@@ -229,7 +229,7 @@ def main() -> None:
                 "sync=sorted(e.list_operations()); "
                 "async_=sorted(ae.list_operations()); "
                 "assert sync==async_, f'mismatch: sync={sync} async={async_}'; "
-                "assert len(sync)==22, f'expected 22 ops, got {len(sync)}'"
+                "assert len(sync)==27, f'expected 27 ops, got {len(sync)}'"
             ],
             capture_output=True, text=True, timeout=30,
         )
@@ -237,7 +237,7 @@ def main() -> None:
             err = result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "unknown error"
             fail(f"Sync/async mismatch: {err}")
         else:
-            pass_("Sync and Async engine list_operations() return same 22 operations.")
+            pass_("Sync and Async engine list_operations() return same 27 operations.")
     except FileNotFoundError:
         fail("Python not available for runtime check")
     except subprocess.TimeoutExpired:

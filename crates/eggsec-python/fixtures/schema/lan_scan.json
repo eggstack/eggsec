@@ -1,0 +1,42 @@
+{
+  "input_schema": {
+    "$id": "urn:eggsec:tool:lan_scan:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "LAN network scan request for the lan_scan tool",
+    "properties": {
+      "interface": {
+        "type": "string"
+      },
+      "max_hosts": {
+        "type": "integer"
+      },
+      "subnet": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "subnet"
+    ],
+    "title": "LAN network scan request",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  },
+  "output_schema": {
+    "$id": "urn:eggsec:tool:lan_scan:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Local network operation result for the lan_scan tool",
+    "properties": {
+      "payload": {
+        "type": "object"
+      },
+      "summary": {
+        "type": "string"
+      }
+    },
+    "title": "Local network operation result",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  }
+}

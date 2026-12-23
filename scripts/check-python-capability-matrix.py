@@ -276,7 +276,11 @@ def main() -> None:
     print()
     print("--- Check 4: Enum variant count matches constant count ---")
     content = OPERATION_REGISTRY_RS.read_text()
-    enum_variants = len(re.findall(r'^\s+(?:ScanPorts|ScanEndpoints|FingerprintServices|ReconDns|InspectTls|DetectTechnology|DetectWaf|ValidateWaf|FuzzHttp|LoadTest|ScanGitSecrets|GenerateSbom|RunConsolidatedRecon|GraphqlTest|OauthTest|AuthTest|DbProbe|NseRun|ScanDockerImage|ScanKubernetes|AnalyzeApk|AnalyzeIpa),?\s*$', content, re.MULTILINE))
+    enum_variants = len(re.findall(
+        r'^\s+(?:ScanPorts|ScanEndpoints|FingerprintServices|ReconDns|InspectTls|DetectTechnology|DetectWaf|ValidateWaf|FuzzHttp|LoadTest|ScanGitSecrets|GenerateSbom|RunConsolidatedRecon|GraphqlTest|OauthTest|AuthTest|DbProbe|NseRun|ScanDockerImage|ScanKubernetes|AnalyzeApk|AnalyzeIpa|WirelessScan|WirelessInventory|LanDiscover|BleScan|LanScan),?\s*$',
+        content,
+        re.MULTILINE,
+    ))
     constants = len(re.findall(r'pub const OP_\w+:', content))
     if enum_variants != constants:
         fail(f"Enum variant count ({enum_variants}) != constant count ({constants})")

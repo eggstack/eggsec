@@ -1,0 +1,36 @@
+{
+  "input_schema": {
+    "$id": "urn:eggsec:tool:ble_scan:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "BLE scan request for the ble_scan tool",
+    "properties": {
+      "dry_run": {
+        "type": "boolean"
+      },
+      "duration_secs": {
+        "type": "integer"
+      }
+    },
+    "title": "BLE scan request",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  },
+  "output_schema": {
+    "$id": "urn:eggsec:tool:ble_scan:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Local network operation result for the ble_scan tool",
+    "properties": {
+      "payload": {
+        "type": "object"
+      },
+      "summary": {
+        "type": "string"
+      }
+    },
+    "title": "Local network operation result",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  }
+}

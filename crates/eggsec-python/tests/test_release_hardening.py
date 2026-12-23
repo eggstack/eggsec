@@ -41,6 +41,11 @@ def test_stable_registry_and_policy_audit_contract():
         "scan_kubernetes",
         "analyze_apk",
         "analyze_ipa",
+        "wireless_scan",
+        "wireless_inventory",
+        "lan_discover",
+        "ble_scan",
+        "lan_scan",
     ]
 
     result = engine.run_port_scan(

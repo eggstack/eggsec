@@ -477,6 +477,23 @@ WirelessNetwork = WirelessNetworkPy
 WirelessVulnerability = WirelessVulnerabilityPy
 WirelessScanResult = WirelessScanResultPy
 WirelessScanConfig = WirelessScanConfigPy
+from .local_network import (
+    BleDevicePy as BleDevicePy,
+    BleScanResultPy as BleScanResultPy,
+    LanDevicePy as LanDevicePy,
+    LanDiscoverResultPy as LanDiscoverResultPy,
+    WirelessAdapterPy as WirelessAdapterPy,
+    WirelessInventoryResultPy as WirelessInventoryResultPy,
+    ble_scan as ble_scan,
+    lan_discover as lan_discover,
+    wireless_inventory as wireless_inventory,
+)
+BleDevice = BleDevicePy
+BleScanResult = BleScanResultPy
+LanDevice = LanDevicePy
+LanDiscoverResult = LanDiscoverResultPy
+WirelessAdapter = WirelessAdapterPy
+WirelessInventoryResult = WirelessInventoryResultPy
 from .evasion import (
     EvasionTargetTypePy as EvasionTargetTypePy,
     EvasionCategoryPy as EvasionCategoryPy,

@@ -1,0 +1,34 @@
+{
+  "input_schema": {
+    "$id": "urn:eggsec:tool:wireless_inventory:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Wireless adapter inventory for the wireless_inventory tool",
+    "properties": {
+      "json": {
+        "description": "Emit JSON instead of text output",
+        "type": "boolean"
+      }
+    },
+    "title": "Wireless adapter inventory",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  },
+  "output_schema": {
+    "$id": "urn:eggsec:tool:wireless_inventory:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Local network operation result for the wireless_inventory tool",
+    "properties": {
+      "payload": {
+        "type": "object"
+      },
+      "summary": {
+        "type": "string"
+      }
+    },
+    "title": "Local network operation result",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  }
+}

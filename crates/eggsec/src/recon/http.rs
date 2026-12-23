@@ -75,6 +75,10 @@ impl Client {
         RequestBuilder::new(self.clone(), Method::POST, url.as_ref().to_string())
     }
 
+    pub fn put(&self, url: impl AsRef<str>) -> RequestBuilder {
+        RequestBuilder::new(self.clone(), Method::PUT, url.as_ref().to_string())
+    }
+
     pub fn request(&self, method: Method, url: impl AsRef<str>) -> RequestBuilder {
         RequestBuilder::new(self.clone(), method, url.as_ref().to_string())
     }
@@ -86,6 +90,7 @@ pub struct RequestBuilder {
     url: String,
     headers: Vec<(String, String)>,
     body: RequestBody,
+    timeout: Option<Duration>,
 }
 
 impl RequestBuilder {
@@ -96,7 +101,13 @@ impl RequestBuilder {
             url,
             headers: Vec::new(),
             body: RequestBody::Empty,
+            timeout: None,
         }
+    }
+
+    pub fn timeout(mut self, duration: Duration) -> Self {
+        self.timeout = Some(duration);
+        self
     }
 
     pub fn header(mut self, name: impl AsRef<str>, value: impl AsRef<str>) -> Self {
@@ -145,8 +156,9 @@ impl RequestBuilder {
             url,
             headers,
             body,
+            timeout,
         } = self;
-        client.inner.execute(method, url, headers, body).await
+        client.inner.execute(method, url, headers, body, timeout).await
     }
 }
 
@@ -187,10 +199,14 @@ impl ClientInner {
         url: String,
         headers: Vec<(String, String)>,
         body: RequestBody,
+        request_timeout: Option<Duration>,
     ) -> Result<Response> {
         let url = Url::parse(&url)
             .map_err(|e| EggsecError::InvalidTarget(format!("invalid recon URL: {e}")))?;
-        let timeout_secs = self.timeout.as_secs().max(1);
+        let timeout_secs = request_timeout
+            .unwrap_or(self.timeout)
+            .as_secs()
+            .max(1);
         let mut req = ScopedHttpRequest::new(method, url).map_err(transport_error)?;
         let header_map: HashMap<String, String> = headers.into_iter().collect();
         req = req.with_headers(&header_map).map_err(transport_error)?;

@@ -146,6 +146,35 @@ pub fn create_default_registry() -> ToolRegistry {
         tracing::warn!("Failed to register tool: search: {}", e);
     }
 
+    #[cfg(feature = "wireless")]
+    {
+        let local_tools = [
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::wireless(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::wireless_inventory(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::ble_scan(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::lan_discover(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::lan_scan(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::dhcp_rogue_check(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::dns_trust_check(),
+            crate::tool::implementations::local_network::LocalNetworkDispatchTool::lan_exposed_services(),
+        ];
+        for tool in local_tools {
+            if let Err(e) = registry.register(tool) {
+                tracing::warn!("Failed to register local-network tool: {}", e);
+            }
+        }
+    }
+
+    #[cfg(feature = "packet-inspection")]
+    for tool in [
+        crate::tool::implementations::local_network::PacketCaptureTool::canonical(),
+        crate::tool::implementations::local_network::PacketCaptureTool::capture_alias(),
+    ] {
+        if let Err(e) = registry.register(tool) {
+            tracing::warn!("Failed to register packet tool: {}", e);
+        }
+    }
+
     #[cfg(feature = "web-proxy-mcp")]
     if let Err(e) = registry.register(crate::tool::implementations::proxy::ProxyTool::new()) {
         tracing::warn!("Failed to register tool: proxy: {}", e);

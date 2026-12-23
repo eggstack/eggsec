@@ -792,6 +792,13 @@ impl McpServer {
             return Some((name.to_string(), None));
         }
 
+        if let Some(meta) = crate::config::metadata_for_tool_id(name) {
+            let canonical = meta.id;
+            if canonical != name && self.registry.get(canonical).is_some() {
+                return Some((canonical.to_string(), None));
+            }
+        }
+
         for tool_info in self.registry.list() {
             if tool_info.capabilities.iter().any(|c| c.name == name) {
                 return Some((tool_info.id, Some(name.to_string())));

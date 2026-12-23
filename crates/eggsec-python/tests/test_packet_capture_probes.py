@@ -1842,8 +1842,9 @@ class TestPacketStreamAndCapturedPacket:
             original_len=64, info=info, raw_bytes=raw,
         )
         rb = pkt.raw_bytes()
+        assert isinstance(rb, bytes)
         assert len(rb) == 64
-        assert rb[:6] == [0, 17, 34, 51, 68, 85]
+        assert rb[:6] == raw[:6]
 
     def test_captured_packet_fields(self):
         info = eggsec.PacketInfo(
