@@ -118,6 +118,23 @@ impl BleTab {
             result.devices.len(),
             result.platform
         )));
+        let named = result
+            .devices
+            .iter()
+            .filter(|d| d.name.as_ref().is_some_and(|n| !n.is_empty()))
+            .count();
+        let rssi_values: Vec<i32> = result.devices.iter().filter_map(|d| d.rssi).collect();
+        if !rssi_values.is_empty() {
+            let min = rssi_values.iter().copied().min().unwrap_or(0);
+            let max = rssi_values.iter().copied().max().unwrap_or(0);
+            let avg = rssi_values.iter().sum::<i32>() / rssi_values.len() as i32;
+            self.results_view.add_line(Line::from(format!(
+                "Signal summary: named {named} · RSSI min {min} · max {max} · avg {avg} dBm"
+            )));
+        } else {
+            self.results_view
+                .add_line(Line::from(format!("Signal summary: named {named} · RSSI n/a")));
+        }
         self.results_view
             .add_line(Line::from("j/k select · Enter rescan · p packet capture"));
         for (i, d) in result.devices.iter().enumerate() {

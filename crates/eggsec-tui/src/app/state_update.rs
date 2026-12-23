@@ -382,10 +382,18 @@ impl super::App {
             TaskResult::PacketCapture {
                 packets_captured,
                 output_file,
+                #[cfg(feature = "packet-inspection")]
+                packets,
+                ..
             } => {
+                #[cfg(feature = "packet-inspection")]
                 self.tabs
                     .packet
-                    .set_capture_results(packets_captured, output_file);
+                    .set_capture_results(packets_captured, output_file, packets);
+                #[cfg(not(feature = "packet-inspection"))]
+                self.tabs
+                    .packet
+                    .set_capture_results(packets_captured, output_file, vec![]);
                 None
             }
             TaskResult::PacketTraceroute { hops } => {

@@ -13,6 +13,7 @@ pub mod ci;
 pub mod cluster;
 #[cfg(feature = "db-pentest")]
 pub mod db_pentest;
+pub mod device;
 #[cfg(feature = "evasion")]
 pub mod evasion;
 pub mod explain;
@@ -31,6 +32,7 @@ pub mod plan;
 pub mod postex;
 pub mod preflight;
 pub mod scan;
+pub use device::*;
 pub mod storage;
 pub mod stress;
 pub(crate) mod timeout;
@@ -284,6 +286,8 @@ pub enum Commands {
     Fingerprint(FingerprintArgs),
     #[command(about = "Run chained security assessment pipeline", long_about = SCAN_ABOUT)]
     Scan(ScanArgs),
+    #[command(subcommand, about = "Authorized LAN/WAN device probes (existing scan operations)")]
+    Device(device::DeviceCommand),
     #[command(about = "Resume a previous scan from session file", long_about = RESUME_ABOUT)]
     Resume(ResumeArgs),
 
@@ -505,6 +509,7 @@ impl Commands {
             Self::ScanEndpoints(_) => "scan-endpoints",
             Self::Fingerprint(_) => "fingerprint",
             Self::Scan(_) => "scan",
+            Self::Device(_) => "device",
             Self::Resume(_) => "resume",
             Self::Recon(_) => "recon",
             Self::Plan(_) => "plan",

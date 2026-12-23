@@ -103,6 +103,7 @@ pub mod container;
 mod container;
 #[cfg(feature = "cli")]
 pub mod dispatch;
+pub mod fixture_gate;
 pub mod distributed;
 pub mod domain;
 pub mod error;

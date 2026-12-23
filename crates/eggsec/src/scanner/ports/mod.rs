@@ -3,7 +3,10 @@
 //! Provides TCP port scanning with support for concurrent connections,
 //! spoofed scanning (with stress-testing feature), and various output formats.
 
+mod demo_fixture;
 mod spoofed;
+
+pub use demo_fixture::{demo_port_scan_results, is_fixture_target};
 
 use crate::error::Result;
 #[cfg(feature = "cli")]

@@ -152,7 +152,7 @@ impl WirelessTab {
         self.results_view
             .add_line(Line::from(format!("LAN: {} device(s)", self.device_count)));
         self.results_view.add_line(Line::from(
-            "j/k select · Enter scan host · p packet capture",
+            "j/k select · Enter quick port scan · f fingerprint · S full ports · R recon · p capture",
         ));
         if let Some(ref stored) = self.lan_results {
             for (i, d) in stored.devices.iter().enumerate() {
@@ -241,6 +241,28 @@ impl WirelessTab {
                 }
             }
         }
+    }
+
+    /// IP target for LAN-directed scans from the selected row.
+    pub fn selected_lan_ip(&self) -> Option<String> {
+        if self.surface != WirelessSurface::LanDiscover {
+            return None;
+        }
+        let idx = self.selected_device?;
+        Some(self.lan_results.as_ref()?.devices.get(idx)?.ip_address.clone())
+    }
+
+    pub fn device_scan_run_request(
+        &self,
+        kind: super::wireless_device::DeviceScanKind,
+    ) -> Option<eggsec_runtime::RunRequest> {
+        if self.focus_area != WirelessFocusArea::Results {
+            return None;
+        }
+        if let Some(ip) = self.selected_lan_ip() {
+            return Some(super::wireless_device::device_scan_request(kind, &ip));
+        }
+        None
     }
 
     /// When Results are focused and a row is selected, dispatch a device-targeted scan.
@@ -497,6 +519,28 @@ impl WirelessTab {
             Span::styled("Networks found: ", Style::default().fg(tc!(info))),
             Span::raw(network_count.to_string()),
         ]));
+
+        if !results.networks.is_empty() {
+            let mut signals: Vec<i32> = results.networks.iter().map(|n| n.signal_strength).collect();
+            signals.sort_unstable();
+            let min = signals.first().copied().unwrap_or(0);
+            let max = signals.last().copied().unwrap_or(0);
+            let avg = signals.iter().sum::<i32>() / signals.len() as i32;
+            let mut channels: Vec<u8> = results.networks.iter().map(|n| n.channel).collect();
+            channels.sort_unstable();
+            channels.dedup();
+            let ch_txt = channels
+                .iter()
+                .map(|c| c.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            self.results_view.add_line(Line::from(vec![
+                Span::styled("Signal summary: ", Style::default().fg(tc!(info))),
+                Span::raw(format!(
+                    "min {min} · max {max} · avg {avg} dBm · channels [{ch_txt}]"
+                )),
+            ]));
+        }
 
         self.results_view.add_line(Line::from(""));
         self.results_view.add_line(Line::from(

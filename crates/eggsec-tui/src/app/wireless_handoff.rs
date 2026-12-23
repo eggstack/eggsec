@@ -3,6 +3,7 @@
 use super::notifications::{Notification, NotificationSeverity};
 use super::App;
 use crate::tabs::wireless::WirelessFocusArea;
+use crate::tabs::wireless_device::DeviceScanKind;
 use crate::tabs::Tab;
 use eggsec_runtime::RunRequest;
 
@@ -82,6 +83,25 @@ impl App {
             self.overlay.notification = Some(Notification::new(detail, NotificationSeverity::Info));
             self.needs_redraw = true;
         }
+    }
+
+    #[cfg(feature = "wireless")]
+    pub(crate) fn dispatch_device_scan_from_selection(&mut self, kind: DeviceScanKind) -> bool {
+        if self.has_active_task() {
+            return false;
+        }
+        let req = match self.current_tab {
+            Tab::Wireless => self.tabs.wireless.device_scan_run_request(kind),
+            _ => None,
+        };
+        let Some(req) = req else {
+            self.overlay.notification = Some(Notification::new(
+                "Select a LAN host in Wireless results, then retry".to_string(),
+                NotificationSeverity::Warning,
+            ));
+            return true;
+        };
+        self.dispatch_auxiliary_run_request(req)
     }
 
     fn dispatch_auxiliary_run_request(&mut self, req: RunRequest) -> bool {
