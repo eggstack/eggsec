@@ -1382,6 +1382,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "cve-feeds"
+version = "0.1.0"
+dependencies = [
+ "parking_lot",
+ "reqwest",
+ "rustc-hash",
+ "rustls 0.23.46",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "urlencoding",
+]
+
+[[package]]
 name = "cyclonedx-bom"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1877,13 +1892,13 @@ dependencies = [
 
 [[package]]
 name = "eggfetch-core"
-version = "0.2.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6cd254b82aa20d1becb6e3e90a5103e8bcc2d7057bb13532096326e43cd98904"
+checksum = "0ce3da6bdaaeb29fc3f3f951f910429c5d83b5a9396b39da4f56292ec370dbe7"
 dependencies = [
  "base64 0.23.1",
  "bytes",
- "eggfetch-http-connect",
+ "eggfetch-http-connect 0.4.1",
  "futures-core",
  "futures-util",
  "getrandom 0.2.17",
@@ -1919,10 +1934,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "eggress-core"
-version = "1.0.10"
+name = "eggfetch-http-connect"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1522de7d4bd43bf21a288c75da71e8d13818719dd4a16e939665021efaa8b75f"
+checksum = "a8aa27a14449e9760e7f2f3c6a8461cb296f4db4da43ddf1659f889cff54019b"
+dependencies = [
+ "base64 0.23.1",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "eggress-core"
+version = "1.0.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1bbf0948d1487a68ce16d6dd68c7d554dedf08cbeb90907f2db49b7d9b8093d2"
 dependencies = [
  "bytes",
  "eggress-relay",
@@ -1940,9 +1966,9 @@ dependencies = [
 
 [[package]]
 name = "eggress-outbound"
-version = "1.0.10"
+version = "1.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b022665cf13b83e95c19feae85edd9a666db778ab2e35e91991799d0e8ab89ad"
+checksum = "00e4eeadab80d3eda7319bba96afbc42d0c7409b5d7a090cf43c83cd77987ad4"
 dependencies = [
  "bytes",
  "eggress-core",
@@ -1964,13 +1990,13 @@ dependencies = [
 
 [[package]]
 name = "eggress-protocol-http"
-version = "1.0.10"
+version = "1.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a673bca058568b65b8cfb16cf30f4875be491995907977600e801a62494cb451"
+checksum = "3ed64fa686d4ad9dedcb08720892e4fe600862b29c293f99209db2f83a2cf331"
 dependencies = [
  "base64 0.23.1",
  "bytes",
- "eggfetch-http-connect",
+ "eggfetch-http-connect 0.2.0",
  "eggress-core",
  "h2",
  "http",
@@ -1982,13 +2008,14 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]
 name = "eggress-protocol-socks"
-version = "1.0.10"
+version = "1.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b039b60322b0a6eed0863760820cf371cc288d97359aa05353b941f1f6ea7558"
+checksum = "df3758884734803b7096e3e739ce77b5c945f2dbc7981514a2e4a67aa0218c05"
 dependencies = [
  "bytes",
  "eggress-core",
@@ -2000,18 +2027,18 @@ dependencies = [
 
 [[package]]
 name = "eggress-relay"
-version = "1.0.10"
+version = "1.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a8577196656c0b8369b6f8675ef3464cdec0f379ea1f3550d55884b3753d5de7"
+checksum = "de3a8eae06d131b7d4f7b9a857db24144064ef3b958ff851a3ac8253855e7511"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "eggress-transport-tls"
-version = "1.0.10"
+version = "1.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f0dcaec182fb8da6eb9da1f881ff98ca1f99454f07739fb193460023d36693c0"
+checksum = "c34941bd0dd9bc4cc08a3767607b520a05ed9946d2e5fbe75a624a7f1a3a87e4"
 dependencies = [
  "bytes",
  "eggress-core",
@@ -2026,9 +2053,9 @@ dependencies = [
 
 [[package]]
 name = "eggress-uri"
-version = "1.0.10"
+version = "1.0.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaa253b7ad1afad3f15a5a3129e2fed2a4644dcfd8ecca8bb354f8f61736f60a"
+checksum = "b1e9d3188c5bb34e8751d93dbc98d89bd91a86734541c327d32a8231c9c65db7"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -2052,6 +2079,7 @@ dependencies = [
  "clap_complete",
  "criterion",
  "crossbeam",
+ "cve-feeds",
  "cyclonedx-bom",
  "dashmap",
  "directories",

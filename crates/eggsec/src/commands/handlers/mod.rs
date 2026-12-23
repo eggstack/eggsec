@@ -487,7 +487,7 @@ pub async fn handle_command(cli: Cli, ctx: &CommandContext) -> Result<()> {
                 audit::handle_audit_export(ctx, export_args).await
             }
         },
-        Some(Commands::Doctor) => handle_doctor(ctx).await,
+        Some(Commands::Doctor(args)) => handle_doctor(ctx, args).await,
         Some(Commands::PolicyExplain(args)) => handle_policy_explain(ctx, args).await,
         Some(Commands::ScopeExplain(args)) => handle_scope_explain(ctx, args).await,
         Some(Commands::Graphql(args)) => handle_graphql(ctx, args).await,

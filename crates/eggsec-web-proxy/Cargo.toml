@@ -25,8 +25,8 @@ eggsec-transport = { workspace = true }
 # listener-free HTTP/SOCKS TCP chain execution only. No umbrella facade,
 # no embed/runtime/server/routing, no optional protocol features.
 # See architecture/egress_reuse_decision.md addendum.
-eggress-outbound = { version = "=1.0.10", default-features = false }
-eggress-uri = { version = "=1.0.10" }
+eggress-outbound = { version = "=1.0.13", default-features = false }
+eggress-uri = { version = "=1.0.13" }
 
 # TLS / certificate generation
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }

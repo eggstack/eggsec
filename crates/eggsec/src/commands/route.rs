@@ -236,7 +236,7 @@ pub fn route_for_commands(cmd: &Commands) -> CommandRoute {
         | Commands::Notify(_) => CommandRoute::Helper {
             command_id: "helper",
         },
-        Commands::Doctor => CommandRoute::Helper {
+        Commands::Doctor(_) => CommandRoute::Helper {
             command_id: "doctor",
         },
         #[cfg(feature = "sbom")]

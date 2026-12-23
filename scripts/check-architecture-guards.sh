@@ -2748,8 +2748,8 @@ if missing:
     sys.exit(1)
 # Exact version/feature constraints on the approved edge.
 outbound = deps.get("eggress-outbound")
-if not isinstance(outbound, dict) or outbound.get("version") != "=1.0.10":
-    print(f"FAIL: eggress-outbound must be pinned to version \"=1.0.10\", got {outbound!r}")
+if not isinstance(outbound, dict) or outbound.get("version") != "=1.0.13":
+    print(f"FAIL: eggress-outbound must be pinned to version \"=1.0.13\", got {outbound!r}")
     sys.exit(1)
 if outbound.get("default-features", True) is not False:
     print(f"FAIL: eggress-outbound must set default-features = false, got {outbound!r}")
@@ -2759,14 +2759,14 @@ if outbound.get("features"):
     sys.exit(1)
 uri = deps.get("eggress-uri")
 if isinstance(uri, dict):
-    if uri.get("version") != "=1.0.10":
-        print(f"FAIL: eggress-uri must be pinned to version \"=1.0.10\", got {uri!r}")
+    if uri.get("version") != "=1.0.13":
+        print(f"FAIL: eggress-uri must be pinned to version \"=1.0.13\", got {uri!r}")
         sys.exit(1)
     if uri.get("features"):
         print(f"FAIL: eggress-uri must enable no optional features, got {uri.get('features')!r}")
         sys.exit(1)
-elif uri != "=1.0.10":
-    print(f"FAIL: eggress-uri must be pinned to version \"=1.0.10\", got {uri!r}")
+elif uri != "=1.0.13":
+    print(f"FAIL: eggress-uri must be pinned to version \"=1.0.13\", got {uri!r}")
     sys.exit(1)
 print(f"PASS: exact Eggress allowlist holds: {allowed} (1.0.10 pinned, no optional features).")
 PYEOF
@@ -2774,12 +2774,12 @@ PYEOF
 fi
 # Approved edge regex backstop (kept for message stability alongside the
 # manifest-aware check above).
-if ! rg -q 'eggress-outbound = \{ version = "=1\.0\.10", default-features = false \}' crates/eggsec-web-proxy/Cargo.toml 2>/dev/null; then
-  echo "FAIL: crates/eggsec-web-proxy/Cargo.toml must pin eggress-outbound = \"=1.0.10\" with default-features = false."
+if ! rg -q 'eggress-outbound = \{ version = "=1\.0\.13", default-features = false \}' crates/eggsec-web-proxy/Cargo.toml 2>/dev/null; then
+  echo "FAIL: crates/eggsec-web-proxy/Cargo.toml must pin eggress-outbound = \"=1.0.13\" with default-features = false."
   SECTION_FAIL=$((SECTION_FAIL + 1))
 fi
-if ! rg -q 'eggress-uri = \{ version = "=1\.0\.10" \}' crates/eggsec-web-proxy/Cargo.toml 2>/dev/null; then
-  echo "FAIL: crates/eggsec-web-proxy/Cargo.toml must pin eggress-uri = \"=1.0.10\"."
+if ! rg -q 'eggress-uri = \{ version = "=1\.0\.13" \}' crates/eggsec-web-proxy/Cargo.toml 2>/dev/null; then
+  echo "FAIL: crates/eggsec-web-proxy/Cargo.toml must pin eggress-uri = \"=1.0.13\"."
   SECTION_FAIL=$((SECTION_FAIL + 1))
 fi
 # No other workspace manifest may gain an eggress edge.
@@ -2824,12 +2824,12 @@ fi
 if [[ ! -f "architecture/egress_reuse_decision.md" ]]; then
   echo "FAIL: missing decision record: architecture/egress_reuse_decision.md"
   SECTION_FAIL=$((SECTION_FAIL + 1))
-elif ! rg -q '1\.0\.10' architecture/egress_reuse_decision.md 2>/dev/null; then
-  echo "FAIL: decision record must name the 1.0.10 adoption."
+elif ! rg -q '1\.0\.13' architecture/egress_reuse_decision.md 2>/dev/null; then
+  echo "FAIL: decision record must name the 1.0.13 adoption."
   SECTION_FAIL=$((SECTION_FAIL + 1))
 fi
 if [[ $SECTION_FAIL -eq 0 ]]; then
-  echo "PASS: Eggress narrow boundary holds (web-proxy only, 1.0.10 pinned, record current)."
+  echo "PASS: Eggress narrow boundary holds (web-proxy only, 1.0.13 pinned, record current)."
 else
   FAIL=$((FAIL + 1))
 fi
@@ -3612,8 +3612,8 @@ if ! rg -q 'rust-version = "1.89"' Cargo.toml 2>/dev/null; then
   echo "FAIL: workspace rust-version is not 1.89 (eggfetch-core 0.2.0 declares 1.89)."
   SECTION_FAIL=$((SECTION_FAIL + 1))
 fi
-if ! rg -q 'version = "0.2.0"' crates/eggsec-transport-eggfetch/Cargo.toml 2>/dev/null; then
-  echo "FAIL: adapter does not require eggfetch-core 0.2.0+."
+if ! rg -q 'version = "0\.[4-9]' crates/eggsec-transport-eggfetch/Cargo.toml 2>/dev/null; then
+  echo "FAIL: adapter does not require eggfetch-core 0.4.0+ (qualified consolidation line)."
   SECTION_FAIL=$((SECTION_FAIL + 1))
 fi
 if [[ $SECTION_FAIL -eq 0 ]]; then

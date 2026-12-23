@@ -1,0 +1,18 @@
+# Eggpack producer manifest sketch for eggsec (see docs/release/eggpack.md).
+product_id = "eggsec"
+repository = "https://github.com/eggstack/eggsec"
+
+[qualify]
+rust = "make check"
+release = "make release-check"
+python = "make check-python"
+
+[[artifacts]]
+kind = "cargo"
+package = "eggsec-cli"
+features = ["cli"]
+
+[[artifacts]]
+kind = "python"
+path = "crates/eggsec-python"
+name = "eggsec"

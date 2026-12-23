@@ -326,7 +326,7 @@ pub enum Commands {
     #[command(about = "Export and inspect the durable execution ledger")]
     Audit(AuditArgs),
     #[command(about = "Check system and runtime dependencies", long_about = DOCTOR_ABOUT)]
-    Doctor,
+    Doctor(crate::cli::misc::DoctorArgs),
     #[command(
         about = "Explain policy decisions for a target and profile",
         long_about = POLICY_EXPLAIN_ABOUT
@@ -493,7 +493,7 @@ impl Commands {
             Self::Ci(_) => "ci",
             Self::Config(_) => "config",
             Self::Audit(_) => "audit",
-            Self::Doctor => "doctor",
+            Self::Doctor(_) => "doctor",
             Self::PolicyExplain(_) => "policy-explain",
             Self::ScopeExplain(_) => "scope-explain",
             Self::Load(_) => "load",

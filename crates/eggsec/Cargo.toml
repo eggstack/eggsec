@@ -113,6 +113,7 @@ eggsec-secrets = { path = "../eggsec-secrets", version = "0.1.0" }
 eggsec-payloads = { path = "../eggsec-payloads", version = "0.1.0" }
 eggsec-runtime = { path = "../eggsec-runtime", version = "0.1.0" }
 eggsec-output = { path = "../eggsec-output", version = "0.1.0" }
+cve-feeds = { workspace = true }
 eggsec-tool-core = { path = "../eggsec-tool-core", version = "0.1.0" }
 eggsec-agent = { path = "../eggsec-agent", version = "0.1.0" }
 eggsec-transport = { workspace = true }
