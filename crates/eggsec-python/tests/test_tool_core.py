@@ -723,7 +723,7 @@ class TestToolRegistry:
 
     def test_count_is_22(self):
         from eggsec import ToolRegistry
-        assert ToolRegistry.count() == 22
+        assert ToolRegistry.count() == 27
 
     def test_get_scan_ports(self):
         from eggsec import ToolRegistry

@@ -205,6 +205,60 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
     );
   }
 
+  if (env.kind === "lan-discover" && env.payload) {
+    const devices =
+      (env.payload.devices as Array<{
+        ip_address?: string;
+        mac_address?: string | null;
+        device_kind?: string;
+        friendly_name?: string | null;
+        hostname?: string | null;
+      }>) ?? [];
+    const kindCounts: Record<string, number> = {};
+    for (const d of devices) {
+      const key = d.device_kind ?? "unknown";
+      kindCounts[key] = (kindCounts[key] ?? 0) + 1;
+    }
+    return (
+      <div>
+        <p>{env.summary}</p>
+        {Object.keys(kindCounts).length > 0 ? (
+          <ProtocolBars protocols={kindCounts} title="Device kinds" />
+        ) : null}
+        {devices.length === 0 ? (
+          <p className="muted">No LAN devices reported.</p>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "0.75rem" }}>
+            <thead>
+              <tr>
+                <th align="left">IP</th>
+                <th align="left">MAC</th>
+                <th align="left">Kind</th>
+                <th align="left">Label</th>
+              </tr>
+            </thead>
+            <tbody>
+              {devices.map((d) => (
+                <tr key={d.ip_address}>
+                  <td>{String(d.ip_address ?? "—")}</td>
+                  <td>{String(d.mac_address ?? "—")}</td>
+                  <td>{String(d.device_kind ?? "—")}</td>
+                  <td>
+                    {String(
+                      d.friendly_name?.trim() ||
+                        d.hostname?.trim() ||
+                        "—",
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    );
+  }
+
   if (env.kind === "ble-scan" && env.payload) {
     const devices =
       (env.payload.devices as Array<{ address?: string; name?: string | null; rssi?: number }>) ??

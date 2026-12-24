@@ -1,4 +1,4 @@
-"""Direct-function and engine equivalence tests for all 22 stable operations.
+"""Direct-function and engine equivalence tests for all 27 stable operations.
 
 Verifies that:
 - Direct functions (eggsec.scan_ports(...)) and engine dispatch (engine.run(OperationRequest(...)))
@@ -20,10 +20,10 @@ from fixtures.stable_core import HOST, StableCoreFixtures
 
 
 # ---------------------------------------------------------------------------
-# The canonical 22 stable operation IDs (from engine.list_operations()).
+# The canonical 27 stable operation IDs (from engine.list_operations()).
 # ---------------------------------------------------------------------------
 
-ALL_22_OPERATION_IDS = [
+ALL_27_OPERATION_IDS = [
     "scan_ports",
     "scan_endpoints",
     "fingerprint_services",
@@ -46,6 +46,11 @@ ALL_22_OPERATION_IDS = [
     "scan_kubernetes",
     "analyze_apk",
     "analyze_ipa",
+    "wireless_scan",
+    "wireless_inventory",
+    "lan_discover",
+    "ble_scan",
+    "lan_scan",
 ]
 
 # The 10 always-compiled operations with direct functions and expected result types.
@@ -134,11 +139,11 @@ def _strip_py_suffix(name: str) -> str:
 
 
 class TestAll22OperationsHavePaths:
-    def test_all_22_in_engine_list_operations(self):
-        """All 22 operation IDs must appear in engine.list_operations()."""
+    def test_all_27_in_engine_list_operations(self):
+        """All 27 operation IDs must appear in engine.list_operations()."""
         engine = _make_engine()
         listed = engine.list_operations()
-        for op_id in ALL_22_OPERATION_IDS:
+        for op_id in ALL_27_OPERATION_IDS:
             assert op_id in listed, f"Operation '{op_id}' missing from list_operations()"
 
     def test_always_compiled_have_direct_functions(self):

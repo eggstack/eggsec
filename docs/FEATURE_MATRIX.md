@@ -166,7 +166,7 @@ carries a machine-checked reason in `FULL_EXCLUDED_WITH_REASON`. Users build
 with explicit feature flags, the `full` lab aggregate, or the exhaustive
 per-feature sweep (`make check-features-individual`).
 
-The `eggsec-cli` crate has `default = ["tui"]`. Build with `--no-default-features` for headless
+The `eggsec-cli` crate has `default = ["tui", "wireless", "packet-inspection"]` (defensive local-network inventory and packet inspection; attack primitives remain behind `wireless-advanced` / `stress-testing`). Build with `--no-default-features` for headless
 usage, or `--no-default-features --features daemon-client` for daemon client mode.
 
 ---

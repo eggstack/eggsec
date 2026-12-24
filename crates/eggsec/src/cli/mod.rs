@@ -803,14 +803,14 @@ mod tests {
                 Cli::try_parse_from(["eggsec", "wireless", "en0", "scan", "--json", "--dry-run"])
                     .expect("wireless scan subcommand should accept --json");
             match parsed.command {
-                Commands::Wireless(crate::cli::WirelessArgs {
+                Some(Commands::Wireless(crate::cli::WirelessArgs {
                     command: Some(crate::cli::WirelessSubcommand::Scan(scan)),
                     ..
-                }) => {
+                })) => {
                     assert!(scan.json);
                     assert!(scan.dry_run);
                 }
-                other => panic!("unexpected wireless parse: {other:?}"),
+                _ => panic!("unexpected wireless parse"),
             }
         }
 

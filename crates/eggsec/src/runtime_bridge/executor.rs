@@ -12,6 +12,17 @@ use crate::dispatch::TaskResult;
 
 use super::bundle::approve_run_request_bundle;
 
+fn progress_label_for_no_target(operation: &str) -> String {
+    match operation {
+        "wireless-inventory" => "local wireless adapters".to_string(),
+        "lan-discover" => "local LAN".to_string(),
+        "dhcp-rogue-check" => "local DHCP segment".to_string(),
+        "dns-trust-check" => "system DNS resolvers".to_string(),
+        "ble-scan" => "local BLE radio".to_string(),
+        _ => "local inventory".to_string(),
+    }
+}
+
 /// Executor adapter that bridges `eggsec_runtime::RuntimeTaskExecutor` to the
 /// real Eggsec engine dispatch pipeline.
 ///
@@ -172,19 +183,17 @@ impl RuntimeTaskExecutor for EggsecRuntimeExecutor {
             })?;
 
             // Log the approved operation for audit.
+            let operation = bundle.approved().descriptor().operation.clone();
             let target_label = bundle
                 .approved()
                 .descriptor()
                 .target
                 .as_deref()
-                .unwrap_or("—");
+                .map(str::to_string)
+                .unwrap_or_else(|| progress_label_for_no_target(&operation));
             sink.log(
                 LogLevel::Info,
-                format!(
-                    "dispatching {} (target: {})",
-                    bundle.approved().descriptor().operation,
-                    target_label,
-                ),
+                format!("dispatching {operation} (target: {target_label})"),
             );
 
             // Dispatch through the engine, racing against cancellation via

@@ -505,11 +505,19 @@ export const OPERATIONS: OperationPage[] = [
         taskKind: "LanDiscover",
         fields: [
           { key: "interface", label: "Interface", type: "string" },
-          { key: "dry_run", label: "Dry run", type: "boolean" },
+          {
+            key: "depth",
+            label: "Depth",
+            type: "string",
+            defaultValue: "enriched",
+            help: "Use enriched for mDNS/SSDP merge (recommended with lab fixtures).",
+          },
+          { key: "dry_run", label: "Dry run", type: "boolean", defaultValue: true },
         ],
         buildParams: (v) => ({
           interface: str(v, "interface"),
-          dry_run: bool(v, "dry_run") ?? false,
+          depth: str(v, "depth") ?? "enriched",
+          dry_run: bool(v, "dry_run") ?? true,
         }),
       },
       {

@@ -1630,7 +1630,7 @@ class TestCrossFeatureConsistency:
                 assert matrix[name]["available"] == eggsec.has_feature(name)
 
     def test_all_stable_operations_in_list(self):
-        """All 22 stable operations must appear in engine.list_operations()."""
+        """All 27 stable operations must appear in engine.list_operations()."""
         engine = _make_engine()
         listed = engine.list_operations()
         all_ops = [
@@ -1641,6 +1641,8 @@ class TestCrossFeatureConsistency:
             "graphql_test", "oauth_test", "auth_test", "db_probe",
             "nse_run", "scan_docker_image", "scan_kubernetes",
             "analyze_apk", "analyze_ipa",
+            "wireless_scan", "wireless_inventory", "lan_discover",
+            "ble_scan", "lan_scan",
         ]
         for op_id in all_ops:
             assert op_id in listed, f"Operation '{op_id}' missing from list_operations()"

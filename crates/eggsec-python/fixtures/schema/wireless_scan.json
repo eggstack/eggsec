@@ -1,0 +1,38 @@
+{
+  "input_schema": {
+    "$id": "urn:eggsec:tool:wireless_scan:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Wireless scan request for the wireless_scan tool",
+    "properties": {
+      "duration_secs": {
+        "description": "Scan duration in seconds",
+        "type": "integer"
+      },
+      "interface": {
+        "description": "Optional interface name",
+        "type": "string"
+      }
+    },
+    "title": "Wireless scan request",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  },
+  "output_schema": {
+    "$id": "urn:eggsec:tool:wireless_scan:input",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Local network operation result for the wireless_scan tool",
+    "properties": {
+      "payload": {
+        "type": "object"
+      },
+      "summary": {
+        "type": "string"
+      }
+    },
+    "title": "Local network operation result",
+    "type": "object",
+    "x-eggsec-maturity": "experimental",
+    "x-eggsec-risk": "safe_active"
+  }
+}

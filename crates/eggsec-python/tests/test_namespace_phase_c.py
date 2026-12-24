@@ -109,7 +109,6 @@ class TestNamespaceHygiene:
         top_names = set(dir(eggsec))
         # These should NOT be in top-level dir
         experimental_names = {
-            "WirelessNetwork", "WirelessVulnerability", "WirelessScanResult",
             "EvasionTechnique", "EvasionDetection", "EvasionReport",
             "PostexTechnique", "PostexDetection", "PostexReport",
             "C2Campaign", "BeaconResult", "C2Report",
@@ -129,12 +128,13 @@ class TestNamespaceHygiene:
         assert "experimental" in top_names
 
     def test_stable_operations_in_all(self):
-        """All 22 stable operations should be in __all__."""
+        """Core stable operations should be in __all__."""
         stable_ops = [
             "scan_ports", "scan_endpoints", "fingerprint_services",
             "recon_dns", "inspect_tls", "detect_technology",
             "detect_waf", "validate_waf", "fuzz_http", "load_test_http",
             "run_consolidated_recon", "graphql_test", "oauth_test", "auth_test",
+            "wireless_scan", "wireless_inventory", "lan_discover", "ble_scan",
         ]
         for op in stable_ops:
             assert op in eggsec.__all__, f"{op} not in __all__"

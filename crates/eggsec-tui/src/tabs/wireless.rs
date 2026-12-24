@@ -1,6 +1,7 @@
 use crate::app::tab_error::TabError;
 use crate::components::visual::{
-    aggregate_wifi_channels, port_sweep_grid_lines, wifi_channel_spectrum_lines,
+    aggregate_wifi_channels, device_kind_counts, device_kind_mix_lines, port_sweep_grid_lines,
+    wifi_channel_spectrum_lines,
 };
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
@@ -1160,6 +1161,11 @@ impl TabRender for WirelessTab {
                     .lan_scan_results
                     .as_ref()
                     .is_some_and(|r| !r.hosts.is_empty());
+            let show_lan_kind_mix = matches!(self.surface, WirelessSurface::LanDiscover)
+                && self
+                    .lan_results
+                    .as_ref()
+                    .is_some_and(|r| !r.devices.is_empty());
             if show_spectrum {
                 let chunks = Layout::default()
                     .direction(Direction::Vertical)
@@ -1181,6 +1187,25 @@ impl TabRender for WirelessTab {
                             .border_style(Style::default().fg(tc!(border))),
                     );
                     f.render_widget(spectrum, spectrum_area);
+                }
+                self.results_view.render(f, list_area, Some(tc!(success)));
+            } else if show_lan_kind_mix {
+                let chunks = Layout::default()
+                    .direction(Direction::Vertical)
+                    .constraints([Constraint::Length(10), Constraint::Min(0)])
+                    .split(results_area);
+                let chart_area = chunks.first().copied().unwrap_or(results_area);
+                let list_area = chunks.get(1).copied().unwrap_or(results_area);
+                if let Some(ref lan) = self.lan_results {
+                    let counts = device_kind_counts(&lan.devices);
+                    let lines =
+                        device_kind_mix_lines("LAN device kinds", &counts, chart_area.width);
+                    let chart = Paragraph::new(lines).block(
+                        Block::default()
+                            .borders(Borders::BOTTOM)
+                            .border_style(Style::default().fg(tc!(border))),
+                    );
+                    f.render_widget(chart, chart_area);
                 }
                 self.results_view.render(f, list_area, Some(tc!(success)));
             } else if show_lan_port_map {

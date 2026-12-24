@@ -179,15 +179,3 @@ pub struct WirelessArgs {
     #[command(subcommand)]
     pub command: Option<WirelessSubcommand>,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use clap::Parser;
-
-    #[test]
-    fn scan_subcommand_accepts_json_long_flag() {
-        let args = WirelessScanArgs::try_parse_from(["--json"]).expect("parse --json");
-        assert!(args.json);
-    }
-}

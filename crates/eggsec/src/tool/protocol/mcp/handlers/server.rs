@@ -377,10 +377,13 @@ impl McpServer {
         // uses a hardcoded allowlist. Conservative defaults are available through
         // `mcp_tool_registrations_default_visible()`. See docs/TOOL_REGISTRATION.md.
         let profile_name = self.profile.as_str();
-        let mcp_exposable: FxHashSet<&str> = mcp_tool_registrations(profile_name)
+        let mut mcp_exposable: FxHashSet<&str> = mcp_tool_registrations(profile_name)
             .iter()
             .map(|r| r.tool_id)
             .collect();
+        if mcp_exposable.contains("packet") {
+            mcp_exposable.insert("packet-capture");
+        }
 
         let tools: Vec<_> = tools
             .into_iter()
@@ -451,10 +454,13 @@ impl McpServer {
         // uses a hardcoded allowlist. Conservative defaults are available through
         // `mcp_tool_registrations_default_visible()`. See docs/TOOL_REGISTRATION.md.
         let profile_name = self.profile.as_str();
-        let mcp_exposable: FxHashSet<&str> = mcp_tool_registrations(profile_name)
+        let mut mcp_exposable: FxHashSet<&str> = mcp_tool_registrations(profile_name)
             .iter()
             .map(|r| r.tool_id)
             .collect();
+        if mcp_exposable.contains("packet") {
+            mcp_exposable.insert("packet-capture");
+        }
 
         let tools: Vec<_> = tools
             .into_iter()
@@ -593,7 +599,7 @@ impl McpServer {
 
         let approved = match self
             .services
-            .approve(ExecutionSurface::McpServer, descriptor.clone())
+            .approve_execution(ExecutionSurface::McpServer, descriptor.clone())
         {
             Ok(approved) => {
                 // Emit audit event for allow outcome
@@ -601,8 +607,10 @@ impl McpServer {
                 let audit_event = audit_event_from_enforcement_outcome(
                     ExecutionSurface::McpServer,
                     self.services.enforcement(),
-                    approved.descriptor(),
-                    &crate::config::EnforcementOutcome::Allow(approved.decision().clone()),
+                    approved.approved().descriptor(),
+                    &crate::config::EnforcementOutcome::Allow(
+                        approved.approved().decision().clone(),
+                    ),
                     false, // confirmed: MCP never confirms
                     false, // override_ignored: MCP never accepts overrides
                     None,  // manual_override: MCP never has manual overrides
@@ -694,7 +702,7 @@ impl McpServer {
             .with_params(request_args)
             .with_options(options);
 
-        match self.services.dispatch_checked(&approved, request).await {
+        match self.services.dispatch_execution(&approved, request).await {
             Ok(response) => {
                 let content = if self.profile.is_coding_agent() {
                     let output = self.build_coding_agent_output(&target_value, &response);
@@ -790,6 +798,13 @@ impl McpServer {
     fn resolve_tool_id(&self, name: &str) -> Option<(String, Option<String>)> {
         if self.registry.get(name).is_some() {
             return Some((name.to_string(), None));
+        }
+
+        if let Some(meta) = crate::config::metadata_for_tool_id(name) {
+            let canonical = meta.id;
+            if canonical != name && self.registry.get(canonical).is_some() {
+                return Some((canonical.to_string(), None));
+            }
         }
 
         for tool_info in self.registry.list() {

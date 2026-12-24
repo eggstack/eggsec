@@ -1465,9 +1465,9 @@ else
   echo "SKIP: executor.rs not found."
 fi
 
-# 64. Python operation registry has exactly 22 stable operations
+# 64. Python operation registry has exactly 27 stable operations
 echo ""
-echo "--- Check 64: Python operation registry has exactly 22 operations ---"
+echo "--- Check 64: Python operation registry has exactly 27 operations ---"
 if [[ -f "crates/eggsec-python/src/operation_registry.rs" ]]; then
   # Count entries strictly inside the `ALL` array.
   #
@@ -1496,14 +1496,14 @@ if [[ -f "crates/eggsec-python/src/operation_registry.rs" ]]; then
   ' crates/eggsec-python/src/operation_registry.rs 2>/dev/null)
   VARIANT_ENTRIES=${VARIANT_ENTRIES:-0}
 
-  if [[ "$ALL_ENTRIES" -ne 22 ]]; then
-    echo "FAIL: operation_registry.rs has $ALL_ENTRIES entries in ALL (expected 22)"
+  if [[ "$ALL_ENTRIES" -ne 27 ]]; then
+    echo "FAIL: operation_registry.rs has $ALL_ENTRIES entries in ALL (expected 27)"
     FAIL=$((FAIL + 1))
   elif [[ "$VARIANT_ENTRIES" -ne "$ALL_ENTRIES" ]]; then
     echo "FAIL: operation_registry.rs has $VARIANT_ENTRIES StableOperation variants but $ALL_ENTRIES entries in ALL"
     FAIL=$((FAIL + 1))
   else
-    echo "PASS: operation_registry.rs has exactly 22 entries in ALL, matching 22 variants."
+    echo "PASS: operation_registry.rs has exactly 27 entries in ALL, matching 27 variants."
   fi
 else
   echo "SKIP: operation_registry.rs not found."

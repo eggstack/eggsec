@@ -8,7 +8,9 @@ export interface ProgressSummary {
 export function formatProgressMessage(raw: string): string {
   return raw
     .replaceAll("(target: local-subnet)", "(target: local /24, route-inferred)")
-    .replaceAll("target: local-subnet", "target: local /24, route-inferred");
+    .replaceAll("target: local-subnet", "target: local /24, route-inferred")
+    .replaceAll("(target: —)", "(target: local inventory)")
+    .replaceAll("target: —", "local LAN");
 }
 
 function parseEventLine(line: string): Record<string, unknown> | null {

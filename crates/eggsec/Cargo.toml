@@ -308,7 +308,16 @@ tool-api = []
 insecure-tls = []
 
 # REST API server with MCP (Model Context Protocol) for AI agent integration
-rest-api = ["tool-api", "axum", "tower", "tower-http", "async-stream", "email-notifications", "config-watch"]
+rest-api = [
+    "tool-api",
+    "cli",
+    "axum",
+    "tower",
+    "tower-http",
+    "async-stream",
+    "email-notifications",
+    "config-watch",
+]
 
 # Config file watching (notify + debouncer). Enables hot-reload for TUI/daemon.
 config-watch = ["dep:notify", "dep:notify-debouncer-mini"]

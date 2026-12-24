@@ -2,6 +2,8 @@
 
 mod port_map;
 
+#[cfg(feature = "wireless")]
+mod device_kind_mix;
 #[cfg(feature = "packet-inspection")]
 mod protocol_mix;
 #[cfg(feature = "wireless")]
@@ -14,6 +16,8 @@ pub use port_map::{port_map_lines, port_sweep_grid_lines, PortMapEntry};
 #[cfg(feature = "packet-inspection")]
 pub use protocol_mix::{protocol_counts_from_packet_infos, protocol_mix_lines};
 
+#[cfg(feature = "wireless")]
+pub use device_kind_mix::{device_kind_counts, device_kind_mix_lines};
 #[cfg(feature = "wireless")]
 pub use rssi_bars::{rssi_bar_lines, RssiBarItem};
 #[cfg(feature = "wireless")]

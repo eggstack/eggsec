@@ -590,7 +590,7 @@ class TestUdpReachability(unittest.TestCase):
         )
         self.assertEqual(cfg.host, "10.0.0.1")
         self.assertEqual(cfg.port, 53)
-        self.assertEqual(cfg.payload, [0])
+        self.assertEqual(cfg.payload, b"\x00")
         self.assertEqual(cfg.timeout_ms, 5000)
         self.assertEqual(cfg.attempts, 3)
 
@@ -625,7 +625,7 @@ class TestUdpReachability(unittest.TestCase):
         self.assertTrue(r.reachable)
         self.assertEqual(r.responses_received, 3)
         self.assertEqual(r.rtt_ms, 1.5)
-        self.assertEqual(r.response, [1, 2])
+        self.assertEqual(r.response, b"\x01\x02")
 
     def test_result_unreachable(self):
         """UdpReachabilityResultPy stores unreachable result."""

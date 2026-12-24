@@ -543,6 +543,9 @@ fn build_run_request(kind: &str, target: &str) -> Result<eggsec_runtime::RunRequ
         "pipeline" => TaskKind::Pipeline(PipelineParams {
             target: target.into(),
             profile: None,
+            output_format: None,
+            output_file: None,
+            session_path: None,
         }),
         "auth-test" => TaskKind::AuthTest(AuthTestParams {
             target: target.into(),

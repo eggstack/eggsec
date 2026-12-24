@@ -1078,6 +1078,34 @@ impl AsyncEngine {
                     .unwrap_or_else(|| request.target.clone());
                 self.run_ipa_async(ipa_path)
             }
+            #[cfg(not(feature = "wireless"))]
+            StableOperation::WirelessScan
+            | StableOperation::WirelessInventory
+            | StableOperation::LanDiscover
+            | StableOperation::BleScan
+            | StableOperation::LanScan => Err(pyo3::exceptions::PyValueError::new_err(
+                "Local-network operations require the wireless feature in this build".to_string(),
+            )),
+            #[cfg(feature = "wireless")]
+            StableOperation::WirelessScan
+            | StableOperation::WirelessInventory
+            | StableOperation::LanDiscover
+            | StableOperation::BleScan
+            | StableOperation::LanScan => {
+                let state = Arc::clone(&self.state);
+                let request = request.clone();
+                let cancel_token = cancel_token.clone();
+                runtime_async::spawn_async(async move {
+                    Python::attach(|py| {
+                        let engine = crate::engine::Engine {
+                            state,
+                            #[cfg(feature = "daemon-client")]
+                            daemon_backend: None,
+                        };
+                        Ok(engine.dispatch(py, request, cancel_token))
+                    })
+                })
+            }
             _ => Err(pyo3::exceptions::PyValueError::new_err(format!(
                 "Operation '{}' is not available in this build configuration",
                 request.operation

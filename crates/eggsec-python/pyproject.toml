@@ -87,7 +87,9 @@ reportMissingTypeStubs = false
 reportUntypedFunctionDecorator = false
 
 [tool.maturin]
-features = ["pyo3/extension-module"]
+# Default crate features (wireless, packet-inspection) must be listed explicitly:
+# maturin disables Cargo default features when `features` is set.
+features = ["pyo3/extension-module", "wireless", "packet-inspection"]
 python-source = "python"
 module-name = "eggsec._core"
 include = [

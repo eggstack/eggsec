@@ -172,7 +172,7 @@ class TestFeatureUnavailability:
         from eggsec import ToolRegistry
         tools = ToolRegistry.list()
         tool_ids = {t.tool_id for t in tools}
-        # All 22 stable operations should be present regardless of features
+        # All 27 stable operations should be present regardless of features
         expected = {
             "scan_ports", "scan_endpoints", "fingerprint_services",
             "recon_dns", "inspect_tls", "detect_technology",
@@ -182,6 +182,8 @@ class TestFeatureUnavailability:
             "auth_test", "db_probe", "nse_run",
             "scan_docker_image", "scan_kubernetes",
             "analyze_apk", "analyze_ipa",
+            "wireless_scan", "wireless_inventory", "lan_discover",
+            "ble_scan", "lan_scan",
         }
         missing = expected - tool_ids
         assert not missing, f"Missing operations: {missing}"
@@ -194,6 +196,11 @@ class TestFeatureUnavailability:
             "nse_run": "nse",
             "analyze_apk": "mobile",
             "analyze_ipa": "mobile",
+            "wireless_scan": "wireless",
+            "wireless_inventory": "wireless",
+            "lan_discover": "wireless",
+            "ble_scan": "wireless",
+            "lan_scan": "wireless",
         }
         for tool_id, expected_feature in feature_ops.items():
             desc = ToolRegistry.get(tool_id)
