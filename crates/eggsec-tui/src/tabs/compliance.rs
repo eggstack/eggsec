@@ -1,3 +1,4 @@
+use crate::components::visual::{score_gauge_lines, severity_mix_lines};
 use crate::components::{empty_state_paragraph, Selector, SelectorItem};
 use crate::tabs::core::{render_config_block, render_error_block, render_input_fields, TabCore};
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
@@ -10,6 +11,7 @@ use ratatui::{
     widgets::{Block, Borders},
     Frame,
 };
+use rustc_hash::FxHashMap;
 
 pub struct ComplianceTab {
     pub core: TabCore,
@@ -84,6 +86,23 @@ impl ComplianceTab {
             format!("Overall Score: {:.1}%", report.overall_score),
             Style::default().fg(tc!(warning)),
         )));
+        for line in score_gauge_lines("Score", report.overall_score, 72) {
+            self.core.results_view.add_line(line);
+        }
+        let mut failed_sev = FxHashMap::default();
+        for finding in &report.findings {
+            if finding.status == ComplianceStatus::Fail {
+                *failed_sev
+                    .entry(finding.severity.as_str().to_string())
+                    .or_default() += 1;
+            }
+        }
+        if !failed_sev.is_empty() {
+            self.core.results_view.add_line(Line::from(""));
+            for line in severity_mix_lines("Failed by severity", &failed_sev, 72) {
+                self.core.results_view.add_line(line);
+            }
+        }
         self.core.results_view.add_line(Line::from(Span::styled(
             format!("Risk Level: {:?}", summary.risk_level),
             Style::default().fg(match summary.risk_level {

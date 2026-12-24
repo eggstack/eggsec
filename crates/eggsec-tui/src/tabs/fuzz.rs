@@ -1,3 +1,4 @@
+use crate::components::visual::{labeled_mix_lines, severity_mix_lines};
 use crate::components::{Checkbox, InputField, InputGroup, Selector, SelectorItem};
 use crate::tabs::core::{
     self, field_as, field_str, render_config_block, render_results_area, start_scan, FuzzFocusArea,
@@ -14,6 +15,7 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
+use rustc_hash::FxHashMap;
 
 pub struct FuzzTab {
     pub core: TabCore,
@@ -150,6 +152,40 @@ impl FuzzTab {
             "  A03 Injection: {} | A10 SSRF: {}",
             s.owasp_summary.a03_injection, s.owasp_summary.a10_ssrf
         )));
+        let mut owasp = FxHashMap::default();
+        if s.owasp_summary.a03_injection > 0 {
+            owasp.insert("A03 injection".to_string(), s.owasp_summary.a03_injection);
+        }
+        if s.owasp_summary.a10_ssrf > 0 {
+            owasp.insert("A10 SSRF".to_string(), s.owasp_summary.a10_ssrf);
+        }
+        if !owasp.is_empty() {
+            view.add_line(Line::from(""));
+            for line in labeled_mix_lines("OWASP mapping", &owasp, 72) {
+                view.add_line(line);
+            }
+        }
+        let mut sev = FxHashMap::default();
+        for result in &s.results {
+            let label = if result.is_redos_suspected {
+                "critical"
+            } else if !result.leaks_found.is_empty() {
+                "high"
+            } else if result.is_anomaly {
+                "medium"
+            } else if result.is_waf_blocked {
+                "low"
+            } else {
+                continue;
+            };
+            *sev.entry(label.to_string()).or_default() += 1;
+        }
+        if !sev.is_empty() {
+            view.add_line(Line::from(""));
+            for line in severity_mix_lines("Finding severity", &sev, 72) {
+                view.add_line(line);
+            }
+        }
 
         let critical: Vec<_> = s
             .results

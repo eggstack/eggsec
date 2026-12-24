@@ -1066,45 +1066,6 @@ pub fn outcome_kind(result: &TaskResult) -> String {
 /// Convert a [`TaskResult`] into a frontend-neutral [`TaskResultEnvelope`].
 ///
 /// Phase 3 closure: this is the single engine-owned result/envelope mapping.
-fn packet_capture_payload(
-    packets_captured: usize,
-    output_file: Option<String>,
-    result: &TaskResult,
-) -> serde_json::Value {
-    #[cfg(feature = "packet-inspection")]
-    {
-        use rustc_hash::FxHashMap;
-        let mut protocols: FxHashMap<String, usize> = FxHashMap::default();
-        if let TaskResult::PacketCapture { packets, .. } = result {
-            for pkt in packets {
-                let name = pkt
-                    .ip
-                    .as_ref()
-                    .map(|ip| ip.protocol_name.as_str())
-                    .unwrap_or("L2");
-                *protocols.entry(name.to_string()).or_default() += 1;
-            }
-        }
-        let proto_json: serde_json::Map<String, serde_json::Value> = protocols
-            .into_iter()
-            .map(|(k, v): (String, usize)| (k, serde_json::json!(v)))
-            .collect();
-        serde_json::json!({
-            "packets_captured": packets_captured,
-            "output_file": output_file,
-            "protocols": proto_json,
-        })
-    }
-    #[cfg(not(feature = "packet-inspection"))]
-    {
-        let _ = result;
-        serde_json::json!({
-            "packets_captured": packets_captured,
-            "output_file": output_file,
-        })
-    }
-}
-
 /// Both the embedded TUI adapter and the daemon-backed `EggsecRuntimeExecutor`
 /// consume it; neither maintains a parallel `TaskResult` match. The `kind`
 /// strings are stable wire discriminators (e.g. `waf` for detection,
@@ -1320,91 +1281,7 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
         TaskResult::C2(r) => ("c2".into(), Some(format!("{}", r.campaign.mitre_profile))),
     };
 
-    let payload = match result {
-        TaskResult::PortScan(r) => serde_json::json!({
-            "host": r.host,
-            "ports_scanned": r.ports_scanned,
-            "total_open_ports": r.total_open_ports,
-            "duration_ms": r.duration_ms,
-            "open_ports": r.open_ports.iter().map(|p| serde_json::json!({
-                "port": p.port,
-                "service": p.service,
-                "status": format!("{:?}", p.status),
-            })).collect::<Vec<_>>(),
-        }),
-        TaskResult::WafDetection(r) => serde_json::json!({
-            "waf_name": r.waf_name,
-            "confidence": r.confidence,
-            "status_code": r.status_code,
-            "server_header": r.server_header,
-            "matched_headers": r.matched_headers,
-            "matched_cookies": r.matched_cookies,
-            "matched_patterns": r.matched_patterns,
-            "request_error": r.request_error,
-        }),
-        #[cfg(feature = "wireless")]
-        TaskResult::Wireless(r) => serde_json::json!({
-            "interface": r.interface,
-            "networks": r.networks.iter().map(|n| serde_json::json!({
-                "ssid": n.ssid,
-                "bssid": n.bssid,
-                "channel": n.channel,
-                "security": n.security_type.as_str(),
-                "signal_strength": n.signal_strength,
-            })).collect::<Vec<_>>(),
-        }),
-        #[cfg(feature = "wireless")]
-        TaskResult::LanDiscover(r) => serde_json::json!({
-            "source": r.source,
-            "interface": r.interface,
-            "depth": format!("{:?}", r.depth),
-            "duration_secs": r.duration_secs,
-            "devices": r.devices.iter().map(|d| serde_json::json!({
-                "ip_address": d.ip_address,
-                "mac_address": d.mac_address,
-                "interface": d.interface,
-                "state": d.state,
-                "hostname": d.hostname,
-                "device_kind": d.device_kind.as_str(),
-                "friendly_name": d.friendly_name,
-            })).collect::<Vec<_>>(),
-        }),
-        #[cfg(feature = "wireless")]
-        TaskResult::BleScan(r) => serde_json::json!({
-            "platform": r.platform,
-            "devices": r.devices.iter().map(|d| serde_json::json!({
-                "address": d.address,
-                "name": d.name,
-                "rssi": d.rssi,
-            })).collect::<Vec<_>>(),
-        }),
-        #[cfg(feature = "wireless")]
-        TaskResult::LanScan(r) => serde_json::json!({
-            "subnet": r.subnet,
-            "source": r.source,
-            "hosts_probed": r.hosts_probed,
-            "hosts_alive": r.hosts_alive,
-            "duration_secs": r.duration_secs,
-            "hosts": r.hosts.iter().map(|h| serde_json::json!({
-                "ip_address": h.ip_address,
-                "mac_address": h.mac_address,
-                "discovery": h.discovery,
-                "open_ports": h.open_ports.iter().map(|p| serde_json::json!({
-                    "port": p.port,
-                    "service": p.service,
-                    "banner": p.banner,
-                    "product": p.product,
-                    "version": p.version,
-                })).collect::<Vec<_>>(),
-            })).collect::<Vec<_>>(),
-        }),
-        TaskResult::PacketCapture {
-            packets_captured,
-            output_file,
-            ..
-        } => packet_capture_payload(*packets_captured, output_file.clone(), result),
-        _ => serde_json::json!({}),
-    };
+    let payload = super::envelope_payload::envelope_payload(result);
 
     TaskResultEnvelope {
         kind,

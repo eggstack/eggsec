@@ -1,3 +1,4 @@
+use crate::components::visual::{labeled_mix_lines, latency_percentile_lines, LabeledMs};
 use crate::components::{InputField, InputGroup, Selector};
 use crate::tabs::core::{render_results_area, start_scan, StandardFocusAreaSelector, TabCore};
 use crate::tabs::{TabInput, TabRender, TabState};
@@ -260,6 +261,40 @@ impl LoadTab {
             )),
         ]));
 
+        self.core.results_view.add_line(Line::from(""));
+        for line in latency_percentile_lines(
+            "Latency distribution",
+            &[
+                LabeledMs {
+                    label: "min",
+                    ms: min_ms,
+                },
+                LabeledMs {
+                    label: "p50",
+                    ms: p50,
+                },
+                LabeledMs {
+                    label: "p90",
+                    ms: p90,
+                },
+                LabeledMs {
+                    label: "p95",
+                    ms: p95,
+                },
+                LabeledMs {
+                    label: "p99",
+                    ms: p99,
+                },
+                LabeledMs {
+                    label: "max",
+                    ms: max_ms,
+                },
+            ],
+            72,
+        ) {
+            self.core.results_view.add_line(line);
+        }
+
         let status_codes = results.status_codes.clone();
         if !status_codes.is_empty() {
             self.core.results_view.add_line(Line::from(""));
@@ -269,17 +304,13 @@ impl LoadTab {
             )));
             let mut codes: Vec<_> = status_codes.iter().collect();
             codes.sort_by_key(|(k, _)| *k);
-            for (code, count) in codes {
-                let color = match *code {
-                    200..=299 => tc!(success),
-                    300..=399 => tc!(secondary),
-                    400..=499 => tc!(warning),
-                    _ => tc!(error),
-                };
-                self.core.results_view.add_line(Line::from(vec![
-                    Span::styled(format!("  {}:", code), Style::default().fg(color)),
-                    Span::raw(format!(" {}", count)),
-                ]));
+            let mut hist = rustc_hash::FxHashMap::default();
+            for (code, count) in &codes {
+                hist.insert(code.to_string(), **count as usize);
+            }
+            self.core.results_view.add_line(Line::from(""));
+            for line in labeled_mix_lines("HTTP status codes", &hist, 72) {
+                self.core.results_view.add_line(line);
             }
         }
 

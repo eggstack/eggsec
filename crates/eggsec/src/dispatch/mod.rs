@@ -16,6 +16,7 @@
 //! ```
 
 pub mod canonical_execution;
+mod envelope_payload;
 pub mod executor;
 pub mod executors;
 

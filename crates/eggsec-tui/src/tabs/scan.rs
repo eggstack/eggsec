@@ -195,6 +195,16 @@ impl ScanTab {
     }
 
     pub fn set_report(&mut self, report: PipelineReport) {
+        for stage_row in &report.stage_results {
+            if stage_row.success {
+                self.set_stage_completed(stage_row.stage, stage_row.duration_ms, "completed");
+            } else {
+                self.set_stage_failed(
+                    stage_row.stage,
+                    stage_row.error.as_deref().unwrap_or("failed"),
+                );
+            }
+        }
         self.report = Some(report);
         self.state = AppState::Completed;
     }
