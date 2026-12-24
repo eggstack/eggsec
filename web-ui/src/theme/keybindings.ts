@@ -33,6 +33,46 @@ export const EGGSEC_WEB_KEYBINDINGS = {
     key: "Escape",
     modifiers: [],
   },
+  toggleSidebar: {
+    label: "Toggle navigation panel",
+    key: "b",
+    modifiers: ["ctrl"],
+  },
+  help: {
+    label: "Keyboard shortcuts",
+    key: "/",
+    modifiers: ["ctrl"],
+  },
+  nextTab: {
+    label: "Next surface",
+    key: "n",
+    modifiers: [],
+  },
+  prevTab: {
+    label: "Previous surface",
+    key: "p",
+    modifiers: [],
+  },
+  pageUp: {
+    label: "Scroll up one page",
+    key: "u",
+    modifiers: ["ctrl"],
+  },
+  pageDown: {
+    label: "Scroll down one page",
+    key: "d",
+    modifiers: ["ctrl"],
+  },
+  scrollTop: {
+    label: "Scroll to top",
+    key: "Home",
+    modifiers: [],
+  },
+  scrollBottom: {
+    label: "Scroll to end",
+    key: "End",
+    modifiers: [],
+  },
   focusSidebar: {
     label: "Focus navigation",
     key: "1",
@@ -51,13 +91,19 @@ function modifiersMatch(event: KeyboardEvent, wanted: readonly Modifier[]): bool
 
 function eventKey(binding: KeyBinding): string {
   if (binding.key === "Escape") return "Escape";
+  if (binding.key === "Home") return "Home";
+  if (binding.key === "End") return "End";
   return binding.key.length === 1 ? binding.key.toLowerCase() : binding.key;
 }
 
 export function matchesBinding(event: KeyboardEvent, binding: KeyBinding): boolean {
   const mods = binding.modifiers ?? [];
   if (!modifiersMatch(event, mods)) return false;
-  const ek = event.key === "Escape" ? "Escape" : event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  let ek = event.key;
+  if (ek === "Escape") ek = "Escape";
+  else if (ek === "Home") ek = "Home";
+  else if (ek === "End") ek = "End";
+  else if (ek.length === 1) ek = ek.toLowerCase();
   return ek === eventKey(binding);
 }
 

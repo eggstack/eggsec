@@ -33,22 +33,74 @@ body {
 }
 
 .app {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  min-height: 100vh;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  width: 100%;
 }
 
 .sidebar {
   background: var(--panel);
   border-right: 1px solid var(--border);
-  padding: 1rem 0.75rem;
+  padding: 0.75rem 0.5rem 1rem;
   overflow-y: auto;
+  overflow-x: hidden;
+  height: 100vh;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar.collapsed {
+  width: 3.25rem !important;
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0 0.35rem 0.5rem;
 }
 
 .sidebar h1 {
   font-size: 1.1rem;
-  margin: 0 0.5rem 1rem;
+  margin: 0;
   font-weight: 600;
+}
+
+.sidebar-toggle {
+  padding: 0.35rem 0.5rem;
+  min-width: 2rem;
+}
+
+.sidebar-session {
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  margin: 0 0 0.5rem;
+}
+
+.sidebar-theme {
+  padding: 0 0.5rem 0.65rem;
+}
+
+.sidebar-nav {
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar-resizer {
+  width: 5px;
+  cursor: col-resize;
+  flex-shrink: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.sidebar-resizer:hover {
+  background: color-mix(in srgb, var(--border) 45%, transparent);
 }
 
 .nav-group {
@@ -91,14 +143,18 @@ body {
 .main-column {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   min-width: 0;
+  flex: 1;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .main {
   padding: 1.25rem 1.5rem;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
+  min-height: 0;
 }
 
 .card {
@@ -697,12 +753,102 @@ select option {
   margin-top: 0.65rem;
 }
 
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.dashboard-stat .stat-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.dashboard-stat .stat-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0.25rem 0;
+}
+
+.dashboard-stat .stat-detail {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.dashboard-stat .stat-actions {
+  margin-top: 0.75rem;
+}
+
+.dashboard-wide {
+  grid-column: 1 / -1;
+}
+
+.panel-cli-hint {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+}
+
+.settings-dl {
+  display: grid;
+  grid-template-columns: minmax(6rem, 8rem) 1fr;
+  gap: 0.35rem 1rem;
+  font-size: 0.9rem;
+}
+
+.settings-dl dt {
+  color: var(--muted);
+  margin: 0;
+}
+
+.settings-dl dd {
+  margin: 0;
+}
+
+.help-overlay {
+  max-width: 36rem;
+}
+
+.help-table td:first-child {
+  white-space: nowrap;
+  width: 40%;
+}
+
+.kbd-inline kbd {
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  margin-right: 0.2rem;
+}
+
 @media (max-width: 800px) {
   .app {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
   .sidebar {
+    width: 100% !important;
+    height: auto;
+    max-height: 40vh;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+  .sidebar-resizer {
+    display: none;
+  }
+  .main-column {
+    height: auto;
+    overflow: visible;
+  }
+  .main {
+    overflow: visible;
   }
 }
