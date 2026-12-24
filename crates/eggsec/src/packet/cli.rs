@@ -43,6 +43,15 @@ pub async fn handle_packet_capture(
             return Ok(());
         }
 
+        if !crate::platform::capture_live_ready() {
+            let report = crate::platform::capture_privilege_report();
+            anyhow::bail!(
+                "Capture privilege missing: {} — {}",
+                report.detail,
+                crate::platform::packet_capture_privilege_fix()
+            );
+        }
+
         let config = CaptureConfig {
             interface: args.interface.expect("interface checked for None above"),
             filter: args.filter,

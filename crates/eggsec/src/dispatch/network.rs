@@ -219,6 +219,15 @@ pub async fn run_packet_capture(
         });
     }
 
+    if !crate::platform::capture_live_ready() {
+        let report = crate::platform::capture_privilege_report();
+        anyhow::bail!(
+            "Capture privilege missing: {} — {}",
+            report.detail,
+            crate::platform::packet_capture_privilege_fix()
+        );
+    }
+
     let interfaces = datalink::interfaces();
     let iface = interfaces
         .into_iter()
