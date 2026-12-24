@@ -5,6 +5,7 @@ import { PortSweepGrid } from "./visual/PortSweepGrid";
 import { ProtocolBars } from "./visual/ProtocolBars";
 import { RssiBars } from "./visual/RssiBars";
 import { WifiChannelSpectrum } from "./visual/WifiChannelSpectrum";
+import { formatRichEnvelope } from "./resultViews";
 
 type OutcomeEnvelope = {
   kind?: string;
@@ -286,38 +287,8 @@ export function formatResultSummary(result: unknown, failureReason: string | nul
     );
   }
 
-  if (env.kind === "packet-capture" && env.payload) {
-    const protocols = env.payload.protocols as Record<string, number> | undefined;
-    return (
-      <div>
-        <p>{env.summary}</p>
-        {protocols && Object.keys(protocols).length > 0 ? (
-          <ProtocolBars protocols={protocols} />
-        ) : (
-          <p className="muted">Captured {String(env.payload.packets_captured ?? "—")} packet(s).</p>
-        )}
-      </div>
-    );
-  }
-
-  if (env.kind === "waf" && env.payload) {
-    const p = env.payload;
-    const name = p.waf_name as string | null | undefined;
-    return (
-      <div>
-        <p>{env.summary}</p>
-        <ul className="muted" style={{ margin: "0.5rem 0 0", paddingLeft: "1.2rem" }}>
-          <li>WAF name: {name ?? "—"}</li>
-          <li>Confidence: {String(p.confidence ?? "—")}%</li>
-          <li>HTTP status: {String(p.status_code ?? "—")}</li>
-          {p.server_header != null && <li>Server: {String(p.server_header)}</li>}
-          {(p.matched_patterns as string[] | undefined)?.length ? (
-            <li>Matched patterns: {(p.matched_patterns as string[]).join(", ")}</li>
-          ) : null}
-        </ul>
-      </div>
-    );
-  }
+  const rich = formatRichEnvelope(env);
+  if (rich) return rich;
 
   return <p>{env.summary ?? `Result kind: ${env.kind ?? "unknown"}`}</p>;
 }

@@ -1,7 +1,7 @@
 use crate::app::tab_error::TabError;
 use crate::components::visual::{
     aggregate_wifi_channels, device_kind_counts, device_kind_mix_lines, port_sweep_grid_lines,
-    wifi_channel_spectrum_lines,
+    severity_mix_lines, wifi_channel_spectrum_lines,
 };
 use crate::components::{
     empty_state_paragraph, InputField, InputGroup, ProgressGauge, ScrollableText,
@@ -26,6 +26,8 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
+use rustc_hash::FxHashMap;
+use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WirelessSurface {
@@ -305,6 +307,31 @@ impl WirelessTab {
         self.results_view
             .add_line(Line::from("Rogue DHCP check complete"));
         if let Some(ref r) = self.dhcp_results {
+            let mut sev = FxHashMap::default();
+            for f in &r.findings {
+                *sev.entry(f.severity.as_str().to_string()).or_default() += 1;
+            }
+            if !sev.is_empty() {
+                for line in severity_mix_lines("Finding severity", &sev, 72) {
+                    self.results_view.add_line(line);
+                }
+                self.results_view.add_line(Line::from(""));
+            }
+            if !r.offers.is_empty() {
+                self.results_view.add_line(Line::from(Span::styled(
+                    "DHCP offers:",
+                    Style::default().fg(tc!(accent)),
+                )));
+                for o in &r.offers {
+                    self.results_view.add_line(Line::from(format!(
+                        "  server={} offered={} gateway={}",
+                        o.server_ip,
+                        o.offered_ip,
+                        o.gateway.as_deref().unwrap_or("—")
+                    )));
+                }
+                self.results_view.add_line(Line::from(""));
+            }
             for f in &r.findings {
                 self.results_view.add_line(Line::from(format!(
                     "[{}] {} — {}",
@@ -325,6 +352,25 @@ impl WirelessTab {
         self.results_view
             .add_line(Line::from("DNS trust check complete"));
         if let Some(ref r) = self.dns_results {
+            let mut sev = FxHashMap::default();
+            for f in &r.findings {
+                *sev.entry(f.severity.as_str().to_string()).or_default() += 1;
+            }
+            if !sev.is_empty() {
+                for line in severity_mix_lines("Finding severity", &sev, 72) {
+                    self.results_view.add_line(line);
+                }
+                self.results_view.add_line(Line::from(""));
+            }
+            self.results_view.add_line(Line::from(format!(
+                "System: {}",
+                r.system_resolver_answer.as_deref().unwrap_or("—")
+            )));
+            self.results_view.add_line(Line::from(format!(
+                "Reference: {}",
+                r.reference_resolver_answer.as_deref().unwrap_or("—")
+            )));
+            self.results_view.add_line(Line::from(""));
             for f in &r.findings {
                 self.results_view.add_line(Line::from(format!(
                     "[{}] {} — {}",
@@ -359,6 +405,23 @@ impl WirelessTab {
         self.results_view.add_line(Line::from(
             "j/k select host · Enter quick port scan · p capture (with interface)",
         ));
+        let open_ports: HashSet<u16> = result.findings.iter().map(|f| f.port).collect();
+        let probed: Vec<u16> = EXPOSED_SERVICE_PORTS.to_vec();
+        for line in port_sweep_grid_lines(&probed, &open_ports, "Exposed service ports (all hosts)")
+        {
+            self.results_view.add_line(line);
+        }
+        let mut sev = FxHashMap::default();
+        for f in &result.findings {
+            *sev.entry(f.severity.as_str().to_string()).or_default() += 1;
+        }
+        if !sev.is_empty() {
+            self.results_view.add_line(Line::from(""));
+            for line in severity_mix_lines("Severity", &sev, 72) {
+                self.results_view.add_line(line);
+            }
+        }
+        self.results_view.add_line(Line::from(""));
         for (i, host) in hosts.iter().enumerate() {
             let selected = self.selected_device == Some(i);
             let prefix = if selected { "> " } else { "  " };

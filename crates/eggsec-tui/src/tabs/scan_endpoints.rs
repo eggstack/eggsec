@@ -1,4 +1,5 @@
 use crate::app::tab_error::TabError;
+use crate::components::visual::labeled_mix_lines;
 use crate::components::{Checkbox, InputField};
 use crate::tabs::core::{
     field_as, render_input_fields, render_results_area, start_scan, StandardFocusArea, TabCore,
@@ -13,6 +14,7 @@ use ratatui::{
     widgets::{Block, Borders},
     Frame,
 };
+use rustc_hash::FxHashMap;
 
 pub struct ScanEndpointsTab {
     pub core: TabCore,
@@ -114,6 +116,17 @@ impl ScanEndpointsTab {
             Span::styled("Interesting: ", Style::default().fg(tc!(error))),
             Span::raw(interesting_findings.to_string()),
         ]));
+
+        let mut status_hist = FxHashMap::default();
+        for e in &results.results {
+            *status_hist.entry(e.status_code.to_string()).or_default() += 1;
+        }
+        if !status_hist.is_empty() {
+            self.core.results_view.add_line(Line::from(""));
+            for line in labeled_mix_lines("Status codes", &status_hist, 72) {
+                self.core.results_view.add_line(line);
+            }
+        }
 
         self.core.results_view.add_line(Line::from(""));
         self.core.results_view.add_line(Line::from(vec![

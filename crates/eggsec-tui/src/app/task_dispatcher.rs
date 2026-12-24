@@ -248,6 +248,12 @@ mod tests {
         let envelope = eggsec::dispatch::task_result_envelope(&result);
         assert_eq!(envelope.kind, "load-test");
         assert!(envelope.summary.unwrap().contains("500"));
+        let percentiles = envelope
+            .payload
+            .get("latency_percentiles")
+            .and_then(|v| v.as_array());
+        assert!(percentiles.is_some());
+        assert_eq!(percentiles.unwrap().len(), 6);
     }
 
     #[test]

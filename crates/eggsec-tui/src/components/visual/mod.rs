@@ -1,6 +1,7 @@
 //! Small theme-aware charts for scan/capture results (no third-party chart deps).
 
 mod port_map;
+mod shared_charts;
 
 #[cfg(feature = "wireless")]
 mod device_kind_mix;
@@ -12,6 +13,10 @@ mod rssi_bars;
 mod wifi_channels;
 
 pub use port_map::{port_map_lines, port_sweep_grid_lines, PortMapEntry};
+pub use shared_charts::{
+    confidence_gauge_lines, labeled_mix_lines, latency_percentile_lines, score_gauge_lines,
+    severity_mix_lines, LabeledMs,
+};
 
 #[cfg(feature = "packet-inspection")]
 pub use protocol_mix::{protocol_counts_from_packet_infos, protocol_mix_lines};
