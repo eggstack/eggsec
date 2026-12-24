@@ -181,6 +181,14 @@ impl PacketCapture {
             return Err(CaptureError::AlreadyRunning);
         }
 
+        if !crate::platform::capture_live_ready() {
+            let report = crate::platform::capture_privilege_report();
+            return Err(CaptureError::CapturePrivilegeMissing {
+                detail: report.detail,
+                fix: crate::platform::packet_capture_privilege_fix().to_string(),
+            });
+        }
+
         let interface = self.get_interface()?;
         let rx = self.create_receiver(&interface)?;
 
@@ -486,6 +494,8 @@ pub enum CaptureError {
     InterfaceNotFound(String),
     #[error("Packet capture requires root privileges")]
     RequiresRoot,
+    #[error("Capture privilege missing: {detail} — {fix}")]
+    CapturePrivilegeMissing { detail: String, fix: String },
     #[error("Unsupported channel type")]
     UnsupportedChannel,
     #[error("Failed to create channel: {0}")]

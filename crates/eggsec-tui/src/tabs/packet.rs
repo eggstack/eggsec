@@ -38,6 +38,7 @@ pub struct PacketTab {
     pub results_view: ScrollableText,
     pub decode_view: ScrollableText,
     pub is_root: bool,
+    pub capture_live_ready: bool,
     pub error: Option<TabError>,
     #[cfg(feature = "packet-inspection")]
     pub capture_packets: Vec<eggsec::packet::PacketInfo>,
@@ -70,6 +71,7 @@ impl PacketTab {
         // call in every build. Compiling it out made `can_run()` fail even
         // under `sudo` for the privilege-free interface listing.
         let is_root = eggsec::platform::is_root();
+        let capture_live_ready = eggsec::platform::capture_live_ready();
 
         Self {
             view_selector,
@@ -80,6 +82,7 @@ impl PacketTab {
             results_view: ScrollableText::new("Packets"),
             decode_view: ScrollableText::new("Decode"),
             is_root,
+            capture_live_ready,
             error: None,
             #[cfg(feature = "packet-inspection")]
             capture_packets: Vec::new(),
@@ -106,6 +109,39 @@ impl PacketTab {
             return false;
         }
         true
+    }
+
+    fn has_required_privilege(&self) -> bool {
+        if !self.privileges_required() {
+            return true;
+        }
+        if self.current_view == PacketView::Capture {
+            return self.capture_live_ready;
+        }
+        self.is_root || eggsec::platform::has_cap_net_raw()
+    }
+
+    fn privilege_error_lines(&self) -> Vec<Line<'static>> {
+        let fix = eggsec::platform::packet_capture_privilege_fix();
+        if self.current_view == PacketView::Capture {
+            vec![
+                Line::from(vec![
+                    Span::styled("Error: ", Style::default().fg(tc!(error))),
+                    Span::raw("Capture privilege missing for live capture."),
+                ]),
+                Line::from(""),
+                Line::from(fix.to_string()),
+            ]
+        } else {
+            vec![
+                Line::from(vec![
+                    Span::styled("Error: ", Style::default().fg(tc!(error))),
+                    Span::raw("Root or CAP_NET_RAW required for this packet operation."),
+                ]),
+                Line::from(""),
+                Line::from("Run with sudo or grant CAP_NET_RAW for raw send/traceroute paths."),
+            ]
+        }
     }
 
     pub fn target(&self) -> &str {
@@ -536,7 +572,11 @@ impl PacketTab {
 
     pub fn execute(&mut self) {
         if !self.can_run() {
-            self.state = AppState::Error("Root privileges required".to_string());
+            self.state = AppState::Error(if self.current_view == PacketView::Capture {
+                "Capture privilege missing".to_string()
+            } else {
+                "Root privileges required".to_string()
+            });
             return;
         }
 
@@ -587,15 +627,11 @@ impl PacketTab {
     }
 
     pub fn can_run(&mut self) -> bool {
-        if self.privileges_required() && !self.is_root {
+        if self.privileges_required() && !self.has_required_privilege() {
             self.results_view.clear();
-            self.results_view.add_line(Line::from(vec![
-                Span::styled("Error: ", Style::default().fg(tc!(error))),
-                Span::raw("Root privileges required for packet operations."),
-            ]));
-            self.results_view.add_line(Line::from(""));
-            self.results_view
-                .add_line(Line::from("Run with sudo or as root."));
+            for line in self.privilege_error_lines() {
+                self.results_view.add_line(line);
+            }
             return false;
         }
         true
@@ -715,9 +751,13 @@ impl TabRender for PacketTab {
 
         render_input_fields(f, &input_chunks, &self.inputs, false);
 
-        if self.privileges_required() && !self.is_root {
-            let warning = Paragraph::new("Warning: Root privileges required for packet operations")
-                .style(Style::default().fg(tc!(warning)));
+        if self.privileges_required() && !self.has_required_privilege() {
+            let warning_text = if self.current_view == PacketView::Capture {
+                "Warning: Capture privilege missing (see doctor fix for one-time setup)"
+            } else {
+                "Warning: Root or CAP_NET_RAW required for this packet operation"
+            };
+            let warning = Paragraph::new(warning_text).style(Style::default().fg(tc!(warning)));
             f.render_widget(
                 warning,
                 Rect {
@@ -1200,6 +1240,16 @@ mod tests {
     fn test_privileged_view_allowed_as_root() {
         let mut tab = create_test_tab();
         tab.is_root = true;
+        tab.capture_live_ready = true;
+        tab.current_view = PacketView::Capture;
+        assert!(tab.can_run());
+    }
+
+    #[test]
+    fn test_capture_allowed_with_bpf_or_cap_without_root() {
+        let mut tab = create_test_tab();
+        tab.is_root = false;
+        tab.capture_live_ready = true;
         tab.current_view = PacketView::Capture;
         assert!(tab.can_run());
     }

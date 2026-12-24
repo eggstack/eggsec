@@ -130,6 +130,7 @@ pub struct PlatformReport {
     pub is_root: bool,
     pub cap_net_raw: bool,
     pub cap_net_admin: bool,
+    pub capture_ready: bool,
     pub compiled_features: Vec<String>,
     pub domains: Vec<DomainPrerequisites>,
 }
@@ -148,6 +149,7 @@ impl PlatformReport {
             is_root: is_root(),
             cap_net_raw: has_cap_net_raw(),
             cap_net_admin: has_cap_net_admin(),
+            capture_ready: capture_live_ready(),
             compiled_features: compiled_features(),
             domains,
         }
@@ -161,10 +163,17 @@ impl PlatformReport {
             "host: {} / {} (kernel {})\n",
             self.os, self.arch, self.kernel
         ));
+        let raw_note = if self.cap_net_raw && !self.is_root {
+            " (effective)"
+        } else {
+            ""
+        };
         out.push_str(&format!(
-            "privileges: root={} cap_net_raw={} cap_net_admin={}\n",
+            "privileges: root={} capture_ready={} cap_net_raw={}{} promisc_admin={}\n",
             yes_no(self.is_root),
+            yes_no(self.capture_ready),
             yes_no(self.cap_net_raw),
+            raw_note,
             yes_no(self.cap_net_admin)
         ));
         out.push_str(&format!(
@@ -269,16 +278,196 @@ fn libc_geteuid() -> u32 {
     unsafe { geteuid() }
 }
 
-/// Best-effort `CAP_NET_RAW` probe: true only when root on Linux. Unprivileged
-/// users cannot hold the capability, so reporting `is_root` as the proxy
-/// avoids attempting any privileged operation.
-pub fn has_cap_net_raw() -> bool {
-    current_os() == "linux" && is_root()
+/// Linux capability numbers from `capabilities(7)`.
+const CAP_NET_ADMIN: u32 = 12;
+const CAP_NET_RAW: u32 = 13;
+
+/// True when `eff` has capability bit `cap` set.
+pub(crate) fn cap_effective_has(eff: u64, cap: u32) -> bool {
+    eff & (1u64 << cap) != 0
 }
 
-/// Best-effort `CAP_NET_ADMIN` probe: same conservative proxy as RAW.
+#[cfg(target_os = "linux")]
+fn linux_cap_effective() -> Option<u64> {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find(|l| l.starts_with("CapEff:"))?
+        .split_whitespace()
+        .nth(1)
+        .and_then(|hex| u64::from_str_radix(hex.trim(), 16).ok())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn linux_cap_effective() -> Option<u64> {
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn linux_cap_effective_has(cap: u32) -> bool {
+    if is_root() {
+        return true;
+    }
+    linux_cap_effective().is_some_and(|eff| cap_effective_has(eff, cap))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn linux_cap_effective_has(_cap: u32) -> bool {
+    is_root()
+}
+
+#[cfg(unix)]
+fn unix_supplementary_gids() -> Vec<u32> {
+    unsafe extern "C" {
+        fn getgroups(size: i32, list: *mut u32) -> i32;
+    }
+    let mut buf = vec![0u32; 64];
+    loop {
+        let n = unsafe { getgroups(buf.len() as i32, buf.as_mut_ptr()) };
+        if n < 0 {
+            tracing::debug!("getgroups failed");
+            return Vec::new();
+        }
+        if (n as usize) < buf.len() {
+            buf.truncate(n as usize);
+            return buf;
+        }
+        buf.resize(n as usize + 8, 0);
+    }
+}
+
+#[cfg(not(unix))]
+fn unix_supplementary_gids() -> Vec<u32> {
+    Vec::new()
+}
+
+fn gid_for_group(name: &str) -> Option<u32> {
+    std::fs::read_to_string("/etc/group")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            let parts: Vec<&str> = line.split(':').collect();
+            if parts.len() >= 3 && parts[0] == name {
+                parts[2].parse().ok()
+            } else {
+                None
+            }
+        })
+}
+
+/// True when the effective user is a member of `name` per `/etc/group` + `getgroups`.
+pub(crate) fn in_group(name: &str) -> bool {
+    let Some(gid) = gid_for_group(name) else {
+        return false;
+    };
+    unix_supplementary_gids().contains(&gid)
+}
+
+#[cfg(target_os = "macos")]
+fn macos_can_open_bpf_device() -> bool {
+    use std::fs::OpenOptions;
+    use std::path::Path;
+    for i in 0..16 {
+        let path = format!("/dev/bpf{i}");
+        if !Path::new(&path).exists() {
+            continue;
+        }
+        if OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .is_ok()
+        {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(not(target_os = "macos"))]
+fn macos_can_open_bpf_device() -> bool {
+    false
+}
+
+#[cfg(target_os = "macos")]
+fn macos_bpf_capture_ready() -> bool {
+    macos_can_open_bpf_device() || in_group("access_bpf") || in_group("_access_bpf")
+}
+
+#[cfg(not(target_os = "macos"))]
+fn macos_bpf_capture_ready() -> bool {
+    false
+}
+
+/// Operator-facing one-time setup for live capture (doctor / TUI / CLI errors).
+pub fn packet_capture_privilege_fix() -> &'static str {
+    match current_os().as_str() {
+        "linux" => "one-time Linux setup: grant effective CAP_NET_RAW (and CAP_NET_ADMIN for promiscuous capture) via sudo setcap cap_net_raw,cap_net_admin+ep $(command -v eggsec-cli), or run live work in scripts/setup_packet_netns.sh; Docker/Kubernetes: --cap-add=NET_RAW,NET_ADMIN on the eggsec container. Warning: file-capping the whole eggsec-cli binary exposes more than a small dedicated capture helper (Wireshark dumpcap-style split is a future improvement).",
+        "macos" => "one-time macOS setup: install ChmodBPF (Wireshark macOS install docs) so /dev/bpf* nodes exist, add your user to the access_bpf group, then open a new session — daily capture needs no root shell.",
+        _ => "live capture needs Linux (effective CAP_NET_RAW) or macOS (BPF device or access_bpf group); fixture parser tests need no privilege.",
+    }
+}
+
+/// Read-only report used by doctor, TUI, and capture preflight.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CapturePrivilegeReport {
+    pub capture_ready: bool,
+    pub promisc_admin: bool,
+    pub detail: String,
+}
+
+/// True when live datalink capture is expected to succeed (authorized interfaces).
+pub fn capture_live_ready() -> bool {
+    capture_privilege_report().capture_ready
+}
+
+/// Collect capture privilege facts for this process (read-only).
+pub fn capture_privilege_report() -> CapturePrivilegeReport {
+    let promisc_admin = has_cap_net_admin();
+    let (capture_ready, detail) = match current_os().as_str() {
+        "linux" => {
+            let raw = has_cap_net_raw();
+            let detail = if raw {
+                if is_root() {
+                    "root (CAP_NET_RAW effective)".to_string()
+                } else {
+                    "CAP_NET_RAW in CapEff".to_string()
+                }
+            } else {
+                "no effective CAP_NET_RAW".to_string()
+            };
+            (raw, detail)
+        }
+        "macos" => {
+            let bpf_open = macos_can_open_bpf_device();
+            let group = in_group("access_bpf") || in_group("_access_bpf");
+            let ready = bpf_open || group;
+            let detail = if bpf_open {
+                "macOS /dev/bpf accessible".to_string()
+            } else if group {
+                "macOS access_bpf group membership".to_string()
+            } else {
+                "macOS BPF device not accessible (ChmodBPF / access_bpf)".to_string()
+            };
+            (ready, detail)
+        }
+        other => (false, format!("live capture not supported on os={other}")),
+    };
+    CapturePrivilegeReport {
+        capture_ready,
+        promisc_admin,
+        detail,
+    }
+}
+
+/// Best-effort effective `CAP_NET_RAW` (Linux `CapEff` or root; not macOS BPF).
+pub fn has_cap_net_raw() -> bool {
+    current_os() == "linux" && linux_cap_effective_has(CAP_NET_RAW)
+}
+
+/// Best-effort effective `CAP_NET_ADMIN` (Linux `CapEff` or root).
 pub fn has_cap_net_admin() -> bool {
-    current_os() == "linux" && is_root()
+    current_os() == "linux" && linux_cap_effective_has(CAP_NET_ADMIN)
 }
 
 /// Fail-closed privilege gate (Phase A ownership cleanup).
@@ -360,10 +549,11 @@ pub fn list_interfaces() -> Vec<String> {
 /// One-line capability summary for logs and skip messages.
 pub fn capabilities_summary() -> String {
     format!(
-        "os={} arch={} root={} net_raw={} net_admin={}",
+        "os={} arch={} root={} capture_ready={} net_raw={} net_admin={}",
         current_os(),
         current_arch(),
         yes_no(is_root()),
+        yes_no(capture_live_ready()),
         yes_no(has_cap_net_raw()),
         yes_no(has_cap_net_admin())
     )
@@ -532,8 +722,22 @@ fn mobile_dynamic_matrix() -> DomainPrerequisites {
     }
 }
 
+fn packet_live_os_prereq() -> Prerequisite {
+    match current_os().as_str() {
+        "linux" | "macos" => {
+            Prerequisite::available("os", "Operating system", format!("os={}", current_os()))
+        }
+        other => Prerequisite::unsupported(
+            "os-live-capture",
+            "Linux or macOS for live capture",
+            format!("current os={other}"),
+            "run live capture on Linux (CAP_NET_RAW) or macOS (BPF/access_bpf); fixture parser tests run anywhere",
+        ),
+    }
+}
+
 fn packet_matrix() -> DomainPrerequisites {
-    let os = os_prereq(true);
+    let os = packet_live_os_prereq();
     let compiled = cfg!(feature = "packet-inspection");
     let feature = if compiled {
         Prerequisite::available(
@@ -549,33 +753,50 @@ fn packet_matrix() -> DomainPrerequisites {
             "cargo check -p eggsec --features packet-inspection (needs libpcap-dev)",
         )
     };
-    let priv_raw = privilege_prereq(
-        "priv-net-raw",
-        "CAP_NET_RAW / root",
-        has_cap_net_raw(),
-        if has_cap_net_raw() {
-            "running with capture privilege"
-        } else {
-            "running without capture privilege; live capture will skip"
-        },
-        "run live captures in scripts/setup_packet_netns.sh or with sudo/CAP_NET_RAW; fixture tests need nothing",
+    let cap_report = capture_privilege_report();
+    let priv_capture = privilege_prereq(
+        "priv-capture-effective",
+        "Effective capture privilege",
+        cap_report.capture_ready,
+        &cap_report.detail,
+        packet_capture_privilege_fix(),
     );
+    let os_live_ok = os.status == PrereqStatus::Available;
+    let mut rows = vec![os, feature, priv_capture];
+    if current_os() == "macos" {
+        let bpf = if macos_bpf_capture_ready() {
+            Prerequisite::available(
+                "os-macos-bpf",
+                "macOS BPF ACL",
+                "BPF device or access_bpf group",
+            )
+        } else {
+            Prerequisite::privilege_required(
+                "os-macos-bpf",
+                "macOS BPF ACL",
+                "ChmodBPF / access_bpf not detected",
+                packet_capture_privilege_fix(),
+            )
+        };
+        rows.push(bpf);
+    }
     let ifaces = list_interfaces();
-    let iface = if ifaces.iter().any(|n| n == "lo") {
-        Prerequisite::available("iface-lo", "Loopback interface", "lo present")
+    let iface = if ifaces.iter().any(|n| n == "lo" || n == "lo0") {
+        Prerequisite::available("iface-lo", "Loopback interface", "loopback present")
     } else {
         Prerequisite::missing(
             "iface-lo",
             "Loopback interface",
-            "lo not listed",
-            "live loopback checks need lo; fixture parser tests still run",
+            "loopback not listed",
+            "live loopback checks need lo/lo0; fixture parser tests still run",
         )
     };
-    let live_supported = compiled && os.status == PrereqStatus::Available && has_cap_net_raw();
+    rows.push(iface);
+    let live_supported = compiled && os_live_ok && cap_report.capture_ready;
     DomainPrerequisites {
         domain: "packet-inspection".to_string(),
         features: vec!["packet-inspection".to_string()],
-        prerequisites: vec![os, feature, priv_raw, iface],
+        prerequisites: rows,
         fixture_supported: true,
         live_supported,
         fixture_command: "cargo test -p eggsec --lib packet:: (parser/craft/hexdump, no privilege)".to_string(),
@@ -891,6 +1112,51 @@ mod tests {
         let _ = list_interfaces();
         let _ = capabilities_summary();
         let _ = compiled_features();
+    }
+
+    #[test]
+    fn cap_effective_has_net_raw_bit() {
+        assert!(cap_effective_has(1 << CAP_NET_RAW, CAP_NET_RAW));
+        assert!(!cap_effective_has(0, CAP_NET_RAW));
+        assert!(cap_effective_has(1 << CAP_NET_ADMIN, CAP_NET_ADMIN));
+    }
+
+    #[test]
+    fn capture_privilege_report_is_populated() {
+        let report = capture_privilege_report();
+        assert_eq!(report.capture_ready, capture_live_ready());
+        assert!(!report.detail.is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_reads_cap_eff_from_proc_status() {
+        let eff = linux_cap_effective();
+        if is_root() {
+            assert!(has_cap_net_raw());
+            assert!(has_cap_net_admin());
+        } else if let Some(bits) = eff {
+            let raw = cap_effective_has(bits, CAP_NET_RAW);
+            assert_eq!(raw, has_cap_net_raw());
+        }
+    }
+
+    #[test]
+    fn packet_matrix_allows_macos_when_bpf_signal_present() {
+        if current_os() != "macos" {
+            return;
+        }
+        let matrix = report_for("packet-inspection");
+        assert!(
+            matrix.prerequisites.iter().any(|p| p.id == "os-macos-bpf"),
+            "macOS matrix should include BPF ACL row"
+        );
+        let os_row = matrix
+            .prerequisites
+            .iter()
+            .find(|p| p.id == "os")
+            .expect("os row");
+        assert_eq!(os_row.status, PrereqStatus::Available);
     }
 
     #[test]
