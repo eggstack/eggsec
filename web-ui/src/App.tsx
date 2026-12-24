@@ -5,6 +5,7 @@ import {
   cancelTask,
   createSession,
   declareClient,
+  getApiBase,
   getCapabilities,
   getHealth,
   getStoredClientId,
@@ -15,6 +16,7 @@ import {
   subscribeEvents,
   type DaemonMessage,
 } from "./api/client";
+import { isOperationNavVisible } from "./catalog/featurePolicy";
 import {
   buildTaskKind,
   OPERATIONS,
@@ -24,15 +26,23 @@ import {
 } from "./catalog/operations";
 import { CollapsibleJson } from "./components/CollapsibleJson";
 import { CommandPalette, type PaletteCommand } from "./components/CommandPalette";
-import { ResultPanel } from "./components/ResultPanel";
-import { useGlobalKeybindings } from "./hooks/useGlobalKeybindings";
+import { HelpOverlay } from "./components/HelpOverlay";
 import {
-  summarizeCapabilities,
-  summarizeProgressLines,
-  summarizeSessionsPayload,
-} from "./lib/eventSummaries";
+  ClusterPanelView,
+  ProxyPanelView,
+  ReportPanelView,
+} from "./components/panels/LocalToolPanels";
+import {
+  DashboardPanelView,
+  HistoryPanelView,
+  SettingsPanelView,
+} from "./components/panels/SessionPanels";
+import { ResultPanel } from "./components/ResultPanel";
+import { Sidebar } from "./components/Sidebar";
+import { useGlobalKeybindings } from "./hooks/useGlobalKeybindings";
+import { useSidebarLayout } from "./hooks/useSidebarLayout";
+import { summarizeProgressLines } from "./lib/eventSummaries";
 import { isTaskRunning, taskPillLabel, type TabTaskState } from "./lib/taskState";
-import { EGGSEC_WEB_KEYBINDINGS } from "./theme/keybindings";
 import { useTheme } from "./theme/ThemeProvider";
 
 type Phase = "connect" | "app";
@@ -63,7 +73,11 @@ function contextKey(operationId: string, variantId: string) {
 export function App() {
   const { themes, theme, setThemeId, cycleTheme } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("connect");
+  const mainScrollRef = useRef<HTMLDivElement>(null);
+  const { width: sidebarWidth, collapsed: sidebarCollapsed, toggleCollapsed, beginResize } =
+    useSidebarLayout();
   const [apiBase, setApiBaseInput] = useState("");
   const [connectError, setConnectError] = useState<string | null>(null);
   const [health, setHealth] = useState<DaemonMessage | null>(null);
@@ -71,7 +85,7 @@ export function App() {
   const [clientId, setClientId] = useState<string | null>(getStoredClientId());
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<unknown[]>([]);
-  const [activeOp, setActiveOp] = useState("scan_ports");
+  const [activeOp, setActiveOp] = useState("dashboard");
   const [variantId, setVariantId] = useState<string>("");
   const [formValues, setFormValues] = useState<Record<string, string | boolean | number>>({});
   const [taskByContext, setTaskByContext] = useState<Record<string, TabTaskState>>({});
@@ -83,7 +97,15 @@ export function App() {
     [capabilities],
   );
 
-  const operation = OPERATIONS.find((o) => o.id === activeOp) ?? OPERATIONS[0];
+  const visibleOperations = useMemo(
+    () => OPERATIONS.filter(isOperationNavVisible),
+    [],
+  );
+
+  const operation =
+    visibleOperations.find((o) => o.id === activeOp) ??
+    visibleOperations[0] ??
+    OPERATIONS[0];
   const variant: OperationVariant | undefined =
     operation.variants.find((v) => v.id === variantId) ?? operation.variants[0];
 
@@ -110,6 +132,10 @@ export function App() {
       };
     });
   }, []);
+
+  useEffect(() => {
+    setVariantId("");
+  }, [operation.id]);
 
   useEffect(() => {
     if (variant) {
@@ -265,15 +291,37 @@ export function App() {
 
   const navByCategory = useMemo(() => {
     const map = new Map<string, OperationPage[]>();
-    for (const op of OPERATIONS) {
+    for (const op of visibleOperations) {
       if (!map.has(op.category)) map.set(op.category, []);
       map.get(op.category)!.push(op);
     }
     return map;
+  }, [visibleOperations]);
+
+  const scrollMainBy = useCallback((delta: number) => {
+    const el = mainScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ top: delta, behavior: "smooth" });
   }, []);
 
+  const setMainScroll = useCallback((top: number) => {
+    const el = mainScrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top, behavior: "smooth" });
+  }, []);
+
+  const stepVisibleOp = useCallback(
+    (dir: 1 | -1) => {
+      const idx = visibleOperations.findIndex((o) => o.id === operation.id);
+      if (idx < 0) return;
+      const next = visibleOperations[(idx + dir + visibleOperations.length) % visibleOperations.length];
+      setActiveOp(next.id);
+    },
+    [visibleOperations, operation.id],
+  );
+
   const paletteCommands = useMemo((): PaletteCommand[] => {
-    const nav: PaletteCommand[] = OPERATIONS.map((op) => ({
+    const nav: PaletteCommand[] = visibleOperations.map((op) => ({
       id: `nav:${op.id}`,
       title: op.title,
       subtitle: op.category,
@@ -322,14 +370,36 @@ export function App() {
       },
     ];
     return [...nav, ...themeCmds, ...misc];
-  }, [themes, theme.displayName, setThemeId, cycleTheme, clientId, refreshSessions]);
+  }, [
+    visibleOperations,
+    themes,
+    theme.displayName,
+    setThemeId,
+    cycleTheme,
+    clientId,
+    refreshSessions,
+  ]);
 
   useGlobalKeybindings({
     paletteOpen,
+    helpOpen,
     onClosePalette: () => setPaletteOpen(false),
+    onCloseHelp: () => setHelpOpen(false),
     onCommandPalette: () => setPaletteOpen(true),
     onThemeCycle: () => cycleTheme(1),
     onThemePicker: () => setPaletteOpen(true),
+    onToggleSidebar: toggleCollapsed,
+    onHelp: () => setHelpOpen(true),
+    onNextTab: () => stepVisibleOp(1),
+    onPrevTab: () => stepVisibleOp(-1),
+    onPageUp: () => scrollMainBy(-(mainScrollRef.current?.clientHeight ?? 480) * 0.85),
+    onPageDown: () => scrollMainBy((mainScrollRef.current?.clientHeight ?? 480) * 0.85),
+    onScrollTop: () => setMainScroll(0),
+    onScrollBottom: () => {
+      const el = mainScrollRef.current;
+      if (el) setMainScroll(el.scrollHeight);
+    },
+    mainScrollRef,
     onCancelTask: () => {
       if (tabTask.taskId) void onCancel();
     },
@@ -342,8 +412,8 @@ export function App() {
       <div className="connect-screen card">
         <h2>Connect to Eggsec daemon</h2>
         <p className="muted">
-          Loopback HTTP API (default <code>127.0.0.1:9876</code>). The TUI remains the canonical
-          interface; this UI is a graphical client of the same daemon.
+          Loopback HTTP API (default <code>127.0.0.1:9876</code>). This dashboard is a first-class
+          graphical client of the same daemon as the TUI.
         </p>
         <label className="label" htmlFor="api-base">
           API base URL
@@ -369,58 +439,22 @@ export function App() {
         onClose={() => setPaletteOpen(false)}
         commands={paletteCommands}
       />
-      <aside className="sidebar">
-        <h1>Eggsec Web UI</h1>
-        <p className="muted" style={{ padding: "0 0.5rem", fontSize: "0.8rem" }}>
-          Session {sessionId?.slice(0, 8) ?? "—"}
-        </p>
-        <div className="theme-select" style={{ padding: "0 0.5rem 0.75rem" }}>
-          <label className="label" htmlFor="theme-picker">
-            Theme
-          </label>
-          <select
-            id="theme-picker"
-            value={theme.id}
-            onChange={(e) => setThemeId(e.target.value)}
-            title={EGGSEC_WEB_KEYBINDINGS.themeCycle.label}
-          >
-            {themes.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.displayName}
-              </option>
-            ))}
-          </select>
-        </div>
-        {Array.from(navByCategory.entries()).map(([cat, ops]) => (
-          <div key={cat} className="nav-group">
-            <div className="nav-group-title">{cat}</div>
-            {ops.map((op) => (
-              <button
-                key={op.id}
-                type="button"
-                className={`nav-btn${activeOp === op.id ? " active" : ""}`}
-                onClick={() => setActiveOp(op.id)}
-              >
-                {op.title}
-                {op.compileFeature && !capabilityAvailable(op.variants[0]?.capability ?? "") && (
-                  <span className="badge warn">limited</span>
-                )}
-              </button>
-            ))}
-          </div>
-        ))}
-        <div className="kbd-hints">
-          <div>
-            <kbd>Ctrl</kbd>+<kbd>P</kbd> palette
-          </div>
-          <div>
-            <kbd>Ctrl</kbd>+<kbd>T</kbd> cycle theme
-          </div>
-          <div>
-            <kbd>Esc</kbd> cancel task (when idle focus)
-          </div>
-        </div>
-      </aside>
+      <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <Sidebar
+        width={sidebarWidth}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={toggleCollapsed}
+        onBeginResize={beginResize}
+        themes={themes}
+        themeId={theme.id}
+        onThemeId={setThemeId}
+        sessionId={sessionId}
+        navByCategory={navByCategory}
+        activeOp={operation.id}
+        activeTitle={operation.title}
+        onSelectOp={setActiveOp}
+        capabilityAvailable={capabilityAvailable}
+      />
       <main className="main-column">
         <header className="chrome-bar">
           <span>
@@ -431,36 +465,40 @@ export function App() {
             {tabTask.taskId ? ` · ${tabTask.taskId.slice(0, 8)}` : ""}
           </span>
         </header>
-        <div className="main">
-        <OperationView
-          operation={operation}
-          variant={variant}
-          variantId={variantId}
-          setVariantId={setVariantId}
-          formValues={formValues}
-          setFormValues={setFormValues}
-          caps={caps}
-          capabilityAvailable={capabilityAvailable}
-          runTask={runTask}
-          onCancel={onCancel}
-          tabTask={tabTask}
-          health={health}
-          capabilities={capabilities}
-          sessions={sessions}
-          clientId={clientId}
-          onNewSession={async () => {
-            if (!clientId) return;
-            const s = await createSession(clientId, "TuiManual");
-            const sid =
-              typeof s.session_id === "string"
-                ? s.session_id
-                : typeof (s as { session_id?: string }).session_id === "string"
-                  ? (s as { session_id: string }).session_id
-                  : null;
-            if (sid) setSessionId(sid);
-            await refreshSessions(clientId);
-          }}
-        />
+        <div className="main" ref={mainScrollRef}>
+          <OperationView
+            operation={operation}
+            variant={variant}
+            variantId={variantId}
+            setVariantId={setVariantId}
+            formValues={formValues}
+            setFormValues={setFormValues}
+            capabilityAvailable={capabilityAvailable}
+            runTask={runTask}
+            onCancel={onCancel}
+            tabTask={tabTask}
+            health={health}
+            capabilities={capabilities}
+            sessions={sessions}
+            clientId={clientId}
+            sessionId={sessionId}
+            apiBase={getApiBase()}
+            taskContextCount={Object.keys(taskByContext).length}
+            onJump={setActiveOp}
+            taskByContext={taskByContext}
+            onNewSession={async () => {
+              if (!clientId) return;
+              const s = await createSession(clientId, "TuiManual");
+              const sid =
+                typeof s.session_id === "string"
+                  ? s.session_id
+                  : typeof (s as { session_id?: string }).session_id === "string"
+                    ? (s as { session_id: string }).session_id
+                    : null;
+              if (sid) setSessionId(sid);
+              await refreshSessions(clientId);
+            }}
+          />
         </div>
       </main>
     </div>
@@ -474,7 +512,6 @@ function OperationView(props: {
   setVariantId: (id: string) => void;
   formValues: Record<string, string | boolean | number>;
   setFormValues: (v: Record<string, string | boolean | number>) => void;
-  caps: Set<string>;
   capabilityAvailable: (n: string) => boolean;
   runTask: () => Promise<void>;
   onCancel: () => Promise<void>;
@@ -483,6 +520,11 @@ function OperationView(props: {
   capabilities: DaemonMessage | null;
   sessions: unknown[];
   clientId: string | null;
+  sessionId: string | null;
+  apiBase: string;
+  taskContextCount: number;
+  onJump: (opId: string) => void;
+  taskByContext: Record<string, TabTaskState>;
   onNewSession: () => Promise<void>;
 }) {
   const {
@@ -499,70 +541,64 @@ function OperationView(props: {
     health,
     capabilities,
     sessions,
+    clientId,
+    sessionId,
+    apiBase,
+    taskContextCount,
+    onJump,
+    taskByContext,
     onNewSession,
   } = props;
 
   if (operation.id === "dashboard") {
-    const sessionSummary = summarizeSessionsPayload(sessions);
-    const capSummary = summarizeCapabilities(capabilities);
     return (
-      <>
-        <div className="card">
-          <h2>Dashboard</h2>
-          <p className="muted">Daemon health and open sessions.</p>
-          <p>
-            Health:{" "}
-            <span className="status-ok">
-              {String((health as { status?: string })?.status ?? "unknown")}
-            </span>
-          </p>
-          <p className="muted">
-            Protocol v{String((health as { protocol_version?: number })?.protocol_version ?? "?")}
-          </p>
-          <button type="button" className="btn secondary" onClick={() => void onNewSession()}>
-            New session
-          </button>
-          <CollapsibleJson label="Raw health JSON" data={health} />
-        </div>
-        <div className="card">
-          <h3>Sessions</h3>
-          <p>{sessionSummary.headline}</p>
-          {sessionSummary.rows.length > 0 && (
-            <ul className="summary-list">
-              {sessionSummary.rows.map((row) => (
-                <li key={row.label}>
-                  <code>{row.label}</code> — {row.value}
-                </li>
-              ))}
-            </ul>
-          )}
-          <CollapsibleJson label="Raw sessions JSON" data={sessions} />
-        </div>
-        <div className="card">
-          <h3>Advertised capabilities</h3>
-          <p>{capSummary.headline}</p>
-          {capSummary.bullets.length > 0 && (
-            <ul className="summary-list">
-              {capSummary.bullets.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          )}
-          <CollapsibleJson label="Raw capabilities JSON" data={capabilities} />
-        </div>
-      </>
+      <DashboardPanelView
+        health={health}
+        capabilities={capabilities}
+        sessions={sessions}
+        clientId={clientId}
+        sessionId={sessionId}
+        onNewSession={onNewSession}
+        taskContexts={taskContextCount}
+        onJump={onJump}
+      />
     );
   }
 
-  if (operation.uiOnly) {
+  if (operation.id === "history") {
+    return (
+      <HistoryPanelView clientId={clientId} sessionId={sessionId} taskByContext={taskByContext} />
+    );
+  }
+
+  if (operation.id === "settings") {
+    return (
+      <SettingsPanelView
+        clientId={clientId}
+        sessionId={sessionId}
+        apiBase={apiBase}
+        capabilities={capabilities}
+      />
+    );
+  }
+
+  if (operation.id === "report") {
+    return <ReportPanelView />;
+  }
+
+  if (operation.id === "cluster") {
+    return <ClusterPanelView />;
+  }
+
+  if (operation.id === "proxy") {
+    return <ProxyPanelView />;
+  }
+
+  if (operation.variants.length === 0) {
     return (
       <div className="card">
         <h2>{operation.title}</h2>
         <p className="muted">{operation.description}</p>
-        <div className="unavailable">
-          <strong>TUI-first surface</strong>
-          <p>{operation.uiOnlyReason ?? "Use the TUI for this workflow."}</p>
-        </div>
       </div>
     );
   }

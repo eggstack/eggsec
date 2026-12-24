@@ -71,8 +71,7 @@ export const OPERATIONS: OperationPage[] = [
     id: "dashboard",
     title: "Dashboard",
     category: "Dashboard",
-    description: "Session overview and quick status.",
-    uiOnly: true,
+    description: "Session overview, capabilities, and recent activity.",
     variants: [],
   },
   {
@@ -805,31 +804,175 @@ export const OPERATIONS: OperationPage[] = [
     ],
   },
   {
-    id: "intercept",
-    title: "Intercept",
-    category: "Traffic",
-    description: "Web proxy interception (complex — prefer TUI for MITM workflows).",
-    compileFeature: "web-proxy",
-    uiOnly: true,
-    uiOnlyReason:
-      "Interactive proxy intercept is best controlled from the TUI. Use daemon tasks when headless intercept APIs are wired.",
+    id: "resume",
+    title: "Resume",
+    category: "History",
+    description: "Resume a saved pipeline checkpoint from a session file.",
+    variants: [
+      {
+        id: "resume",
+        label: "Resume checkpoint",
+        capability: "resume",
+        taskKind: "Resume",
+        fields: [
+          {
+            key: "session_path",
+            label: "Session file path",
+            type: "string",
+            required: true,
+            placeholder: "/path/to/checkpoint.session.json",
+          },
+        ],
+        buildParams: (v) => ({
+          session_path: str(v, "session_path")!,
+        }),
+      },
+    ],
+  },
+  {
+    id: "report",
+    title: "Report",
+    category: "Reporting",
+    description: "Convert scans, diff trends, and schedule reports (engine-local).",
     variants: [],
+  },
+  {
+    id: "cluster",
+    title: "Cluster",
+    category: "Configuration",
+    description: "Distributed worker/coordinator commands (CLI-operated).",
+    variants: [],
+  },
+  {
+    id: "proxy",
+    title: "Proxy",
+    category: "Traffic",
+    description: "Manage outbound proxy pools and health checks (engine-local).",
+    variants: [],
+  },
+  {
+    id: "storage",
+    title: "Storage",
+    category: "Workflow",
+    description: "Findings database integration.",
+    compileFeature: "database",
+    variants: [
+      {
+        id: "storage",
+        label: "Storage query",
+        capability: "storage",
+        taskKind: "Storage",
+        fields: [
+          {
+            key: "mode",
+            label: "Mode",
+            type: "select",
+            required: true,
+            options: [
+              { value: "connect", label: "Connect" },
+              { value: "list_scans", label: "List scans" },
+              { value: "list_findings", label: "List findings" },
+              { value: "search_cve", label: "Search by CVE" },
+            ],
+          },
+          { key: "host", label: "Host", type: "string", placeholder: "localhost" },
+          { key: "port", label: "Port", type: "number", defaultValue: 5432 },
+          { key: "database", label: "Database", type: "string" },
+          { key: "username", label: "Username", type: "string" },
+          {
+            key: "password_env",
+            label: "Password env var",
+            type: "string",
+            defaultValue: "EGSEC_STORAGE_PASSWORD",
+            help: "Password is read from this environment variable on the daemon host.",
+          },
+          { key: "scan_id", label: "Scan ID (list findings)", type: "string" },
+          { key: "cve_id", label: "CVE ID (search)", type: "string" },
+          { key: "severity_filter", label: "Severity filter", type: "string" },
+        ],
+        buildParams: (v) => {
+          const mode = str(v, "mode") ?? "connect";
+          const query = str(v, "scan_id") ?? str(v, "cve_id");
+          return {
+            storage_type: "postgres",
+            host: str(v, "host"),
+            port: num(v, "port"),
+            database: str(v, "database"),
+            username: str(v, "username"),
+            password_env: str(v, "password_env"),
+            mode,
+            scan_id: mode === "list_findings" ? query : undefined,
+            cve_id: mode === "search_cve" ? query : undefined,
+            severity_filter: str(v, "severity_filter"),
+          };
+        },
+      },
+    ],
+  },
+  {
+    id: "integrations",
+    title: "Integrations",
+    category: "Workflow",
+    description: "Issue tracker integration (Jira, GitHub, GitLab).",
+    compileFeature: "external-integrations",
+    variants: [
+      {
+        id: "integrations",
+        label: "Integration action",
+        capability: "integration",
+        taskKind: "Integrations",
+        fields: [
+          {
+            key: "integration_type",
+            label: "Tracker / mode",
+            type: "select",
+            required: true,
+            options: [
+              { value: "jira", label: "Jira" },
+              { value: "github", label: "GitHub" },
+              { value: "gitlab", label: "GitLab" },
+            ],
+          },
+        ],
+        buildParams: (v) => ({
+          integration_type: str(v, "integration_type")!,
+          config: null,
+        }),
+      },
+    ],
+  },
+  {
+    id: "workflow",
+    title: "Workflow",
+    category: "Workflow",
+    description: "Finding lifecycle workflow report.",
+    compileFeature: "finding-workflow",
+    variants: [
+      {
+        id: "workflow",
+        label: "Workflow report",
+        capability: "workflow",
+        taskKind: "Workflow",
+        fields: [],
+        buildParams: () => ({
+          workflow_id: null,
+          steps: null,
+        }),
+      },
+    ],
   },
   {
     id: "history",
     title: "History",
     category: "History",
-    description: "Persisted session history (read via daemon list endpoints).",
-    uiOnly: true,
+    description: "Tasks completed in this daemon session.",
     variants: [],
   },
   {
     id: "settings",
     title: "Settings",
     category: "Configuration",
-    description: "Scope and enforcement overrides remain in the TUI/CLI.",
-    uiOnly: true,
-    uiOnlyReason: "Scope files and manual enforcement overrides are owned by the TUI/CLI surfaces.",
+    description: "Client, session, and capability posture for this GUI attach.",
     variants: [],
   },
 ];

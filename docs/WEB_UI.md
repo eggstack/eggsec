@@ -75,7 +75,15 @@ Shortcuts (mirrors TUI where practical):
 
 - `Ctrl+P` — command palette (jump to tab, pick theme, new session, cancel)
 - `Ctrl+T` — cycle packaged themes alphabetically
+- `Ctrl+/` — keyboard shortcut reference
+- `Ctrl+B` — collapse/expand the navigation panel (drag the separator to resize when expanded)
+- `n` / `p` — next / previous surface (when focus is not in a form field)
+- `Ctrl+U` / `Ctrl+D` — scroll the main pane by one page
+- `Home` / `End` — scroll the main pane to top / bottom
+- `Esc` — cancel the active task (when focus is not in a form field)
 - Theme drop-down in the sidebar
+
+Lab-only Cargo features (`stress-testing`, `db-pentest`, `web-proxy` intercept, `c2`, etc.) are omitted from the web navigation by policy; use the TUI/CLI on builds that enable them.
 
 ## Desktop shell (Tauri)
 
