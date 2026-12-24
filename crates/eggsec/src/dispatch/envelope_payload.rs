@@ -239,7 +239,23 @@ pub fn envelope_payload(result: &TaskResult) -> serde_json::Value {
             "duration_ms": stats.duration_ms,
         }),
         #[cfg(feature = "nse")]
-        TaskResult::Nse(r) => to_value("nse", r),
+        TaskResult::Nse(r) => {
+            let mut payload = serde_json::json!({
+                "target": r.target,
+                "script": r.script,
+                "output": r.output,
+                "errors": r.errors,
+                "success": r.success,
+            });
+            if let Some(ref report) = r.report {
+                if let Ok(report_json) = serde_json::to_value(report) {
+                    if let Some(map) = payload.as_object_mut() {
+                        map.insert("report".to_string(), report_json);
+                    }
+                }
+            }
+            payload
+        }
         #[cfg(feature = "advanced-hunting")]
         TaskResult::Hunt(r) => {
             let mut counts = FxHashMap::default();
