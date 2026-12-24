@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const WIDTH_KEY = "eggsec.webUi.sidebarWidth";
 const COLLAPSED_KEY = "eggsec.webUi.sidebarCollapsed";
 
-const MIN_WIDTH = 200;
-const MAX_WIDTH = 420;
-const DEFAULT_WIDTH = 260;
+const MIN_WIDTH = 220;
+const MAX_WIDTH = 480;
+const DEFAULT_WIDTH = 288;
 
 function readWidth(): number {
   const raw = localStorage.getItem(WIDTH_KEY);

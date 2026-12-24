@@ -451,6 +451,7 @@ export function App() {
         sessionId={sessionId}
         navByCategory={navByCategory}
         activeOp={operation.id}
+        activeTitle={operation.title}
         onSelectOp={setActiveOp}
         capabilityAvailable={capabilityAvailable}
       />
