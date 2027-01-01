@@ -1,0 +1,70 @@
+name: Exact registry dependency remediation rehearsal
+on:
+  push:
+    branches: [work/dependency-advisory-registry-rehearsal]
+    paths: [.github/workflows/dependency-advisory-rehearsal.yml]
+permissions:
+  contents: read
+jobs:
+  resolver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 464cb9e09ca9a906e47a4450350f9d59073c1356
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: stable
+      - uses: taiki-e/install-action@c02248eec042a8a90b2335f60bb37dc287b54068
+        with:
+          tool: cargo-deny@0.19.0
+      - name: Check for any tracked Rust use before removing optional dependency
+        run: |
+          set -euo pipefail
+          set +e
+          git grep -n -E 'eventsource_stream|\.eventsource\(|Eventsource' -- '*.rs'
+          status=$?
+          set -e
+          test "$status" = 1
+          git grep -n 'eventsource-stream' -- ':!Cargo.lock' || true
+          git grep -n 'maxminddb' -- '*.rs' '*.toml'
+          rustup toolchain install 1.89.0 --profile minimal
+      - name: Resolve smallest registry-only change with pinned MSRV
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("crates/eggsec/Cargo.toml")
+          s = p.read_text()
+          edits = [
+              ('maxminddb = "0.27"', 'maxminddb = "0.31"'),
+              ('[dependencies.eventsource-stream]\nversion = "0.2"\noptional = true\n\n', ''),
+              ('ai-integration = ["tool-api", "eventsource-stream", "semver"]',
+               'ai-integration = ["tool-api", "semver"]'),
+          ]
+          for before, after in edits:
+              assert s.count(before) == 1
+              s = s.replace(before, after)
+          p.write_text(s)
+          PY
+          cargo +1.89.0 update -p maxminddb --precise 0.31.0
+          echo EXACT_LOCK_DIFF_BEGIN
+          git diff --no-color -- Cargo.lock
+          echo EXACT_LOCK_DIFF_END
+          sha256sum Cargo.lock
+          git diff --no-color -- crates/eggsec/Cargo.toml
+          ! grep -F 'name = "eventsource-stream"' Cargo.lock
+          cargo +1.89.0 tree --locked --workspace --all-features -i maxminddb
+      - name: Verify MSRV and AI optional feature compatibility
+        run: |
+          cargo +1.89.0 check --locked -p eggsec --no-default-features
+          cargo check --locked -p eggsec --features ai-integration
+      - name: Run existing controlled offline geolocation fixtures
+        run: cargo test --locked -p eggsec --lib recon::geolocation::tests -- --test-threads=1
+      - name: Dependency policy without exceptions
+        run: make check-deps
