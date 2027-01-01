@@ -13,11 +13,15 @@ use std::path::Path;
 use crate::error::{EggsecError, Result};
 use crate::scanner::templates::models::VulnerabilityTemplate;
 
+/// Historical unversioned Ed25519 envelope. Only the template is signed.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SignedTemplate {
     pub template: VulnerabilityTemplate,
     pub signature: String,
+    /// Informational; the verifier uses its independently configured key.
     pub public_key: String,
+    /// Informational, not authenticated by the legacy signature.
     pub signer_info: SignerInfo,
 }
 
@@ -152,6 +156,10 @@ impl TemplateVerifier {
         })
     }
 
+    pub(crate) fn has_public_key(&self) -> bool {
+        self.verifying_key.is_some()
+    }
+
     pub fn verify(&self, signed_template: &SignedTemplate) -> Result<VerificationResult> {
         let verifying_key = self.verifying_key.as_ref().ok_or_else(|| {
             EggsecError::Validation("No public key configured for verification".to_string())
@@ -222,6 +230,7 @@ impl Default for TemplateVerifier {
 pub struct VerificationResult {
     pub valid: bool,
     pub template_id: String,
+    /// Envelope metadata, not authenticated signer identity or timestamp.
     pub signer_info: SignerInfo,
     pub error: Option<String>,
 }

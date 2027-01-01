@@ -129,6 +129,8 @@ impl TemplateMarketplace {
     }
 
     pub async fn download_template(&self, template_id: &str) -> Result<VulnerabilityTemplate> {
+        validate_template_id(template_id)?;
+        self.trusted_verifier()?;
         let url = format!(
             "{}/api/v1/templates/{}/download",
             self.base_url, template_id
@@ -153,42 +155,54 @@ impl TemplateMarketplace {
             .await
             .map_err(|e| EggsecError::Network(format!("Failed to read template content: {}", e)))?;
 
-        let loader = TemplateLoader::default();
-        let mut final_template = loader.parse_template(&content)?;
-
-        if self.verify_downloaded {
-            if let Some(verifier) = &self.verifier {
-                let signed: SignedTemplate = serde_yaml_neo::from_str(&content)
-                    .or_else(|_| serde_json::from_str(&content))
-                    .map_err(|_| {
-                        EggsecError::Validation(format!(
-                            "Template {} is not a signed template envelope",
-                            template_id
-                        ))
-                    })?;
-
-                let verification = verifier.verify(&signed)?;
-                if !verification.valid {
-                    return Err(EggsecError::Validation(format!(
-                        "Template {} has invalid signature: {}",
-                        template_id,
-                        verification
-                            .error
-                            .unwrap_or_else(|| "unknown verification error".to_string())
-                    )));
-                }
-                final_template = signed.template;
-            } else {
-                tracing::warn!(
-                    "Template {} downloaded but no verifier configured - signature not verified",
-                    template_id
-                );
-            }
-        }
-
+        let template = self.decode_template(template_id, &content)?;
         self.save_to_cache(template_id, &content)?;
+        Ok(template)
+    }
 
-        Ok(final_template)
+    fn trusted_verifier(&self) -> Result<Option<&TemplateVerifier>> {
+        if !self.verify_downloaded {
+            return Ok(None);
+        }
+        self.verifier
+            .as_ref()
+            .filter(|verifier| verifier.has_public_key())
+            .map(Some)
+            .ok_or_else(|| {
+                EggsecError::Validation(
+                    "Verified marketplace templates require an explicitly configured public key"
+                        .to_string(),
+                )
+            })
+    }
+
+    fn decode_template(&self, template_id: &str, content: &str) -> Result<VulnerabilityTemplate> {
+        let loader = TemplateLoader::default();
+        let template = if let Some(verifier) = self.trusted_verifier()? {
+            let signed: SignedTemplate = serde_yaml_neo::from_str(content)
+                .or_else(|_| serde_json::from_str(content))
+                .map_err(|_| {
+                    EggsecError::Validation(
+                        "Unsupported or invalid legacy signed template envelope".to_string(),
+                    )
+                })?;
+            let verification = verifier.verify(&signed)?;
+            if !verification.valid {
+                return Err(EggsecError::Validation(
+                    "Marketplace template signature verification failed".to_string(),
+                ));
+            }
+            loader.validate_template(&signed.template)?;
+            signed.template
+        } else {
+            loader.parse_template(content)?
+        };
+        if template.id != template_id {
+            return Err(EggsecError::Validation(
+                "Marketplace template ID does not match requested ID".to_string(),
+            ));
+        }
+        Ok(template)
     }
 
     fn save_to_cache(&self, template_id: &str, content: &str) -> Result<()> {
@@ -217,10 +231,7 @@ impl TemplateMarketplace {
         let content = std::fs::read_to_string(&cache_path)
             .map_err(|e| EggsecError::Config(format!("Failed to read cache file: {}", e)))?;
 
-        let loader = TemplateLoader::default();
-        let template = loader.parse_template(&content)?;
-
-        Ok(Some(template))
+        self.decode_template(template_id, &content).map(Some)
     }
 
     pub fn list_cached_templates(&self) -> Result<Vec<PathBuf>> {
@@ -260,6 +271,7 @@ impl TemplateMarketplace {
     }
 
     pub async fn sync_templates(&self, template_dir: &Path) -> Result<Vec<String>> {
+        self.trusted_verifier()?;
         let listing = self.list_templates(1, 100, None).await?;
         let mut synced = Vec::new();
 
@@ -374,5 +386,268 @@ mod tests {
             .unwrap()
             .with_cache_dir(dir.path().to_path_buf());
         assert!(validate_template_id("../escape").is_err());
+    }
+
+    fn signed_fixture() -> (SignedTemplate, String) {
+        use crate::scanner::templates::models::TemplateInfo;
+        use crate::scanner::templates::verify::{SignerInfo, TemplateSigner};
+
+        let signer = TemplateSigner::from_keypair(
+            &[7; 32],
+            SignerInfo {
+                name: "fixture".to_string(),
+                email: None,
+                organization: None,
+                timestamp: chrono::Utc::now(),
+            },
+        )
+        .unwrap();
+        let signed = signer
+            .sign(&VulnerabilityTemplate {
+                id: "fixture".to_string(),
+                info: TemplateInfo {
+                    name: "Fixture".to_string(),
+                    author: "fixture".to_string(),
+                    severity: "info".to_string(),
+                    description: String::new(),
+                    tags: vec![],
+                    references: vec![],
+                    remediation: String::new(),
+                },
+                matchers: vec![],
+                requests: vec![],
+            })
+            .unwrap();
+        (signed, signer.public_key_string())
+    }
+
+    #[tokio::test]
+    async fn verified_download_requires_key_before_connecting() {
+        let mp = TemplateMarketplace::new("http://127.0.0.1:0").unwrap();
+        let error = mp.download_template("fixture").await.unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("explicitly configured public key"));
+        let mp = mp.with_verifier(TemplateVerifier::new());
+        let error = mp.download_template("fixture").await.unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("explicitly configured public key"));
+    }
+
+    #[tokio::test]
+    async fn verified_download_and_cache_require_the_current_trusted_key() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let (signed, public_key) = signed_fixture();
+        let body = serde_yaml_neo::to_string(&signed).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let fixture_body = body.clone();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut head = Vec::new();
+            while !head.ends_with(b"\r\n\r\n") {
+                assert!(head.len() < 4096);
+                head.push(stream.read_u8().await.unwrap());
+            }
+            assert!(head.starts_with(b"GET /api/v1/templates/fixture/download HTTP/1.1\r\n"));
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                fixture_body.len(),
+                fixture_body,
+            );
+            stream.write_all(response.as_bytes()).await.unwrap();
+        });
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut mp = TemplateMarketplace::new(&format!("http://{address}"))
+            .unwrap()
+            .with_cache_dir(dir.path().to_path_buf())
+            .with_verifier(TemplateVerifier::with_public_key(&public_key).unwrap());
+        mp.http_client = reqwest::Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let downloaded = mp.download_template("fixture").await.unwrap();
+        tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(downloaded.id, "fixture");
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("fixture.yaml")).unwrap(),
+            body
+        );
+        assert_eq!(
+            mp.get_cached_template("fixture").unwrap().unwrap().id,
+            "fixture"
+        );
+        let wrong_key = crate::scanner::templates::verify::TemplateSigner::from_keypair(
+            &[8; 32],
+            signed.signer_info.clone(),
+        )
+        .unwrap()
+        .public_key_string();
+        let mp = mp.with_verifier(TemplateVerifier::with_public_key(&wrong_key).unwrap());
+        assert!(mp.get_cached_template("fixture").is_err());
+        let mp = mp.with_verifier(TemplateVerifier::with_public_key(&public_key).unwrap());
+
+        let mut tampered = signed.clone();
+        tampered.template.info.name = "changed".to_string();
+        mp.save_to_cache("fixture", &serde_yaml_neo::to_string(&tampered).unwrap())
+            .unwrap();
+        assert!(mp.get_cached_template("fixture").is_err());
+
+        let mut future_envelope = serde_json::to_value(&signed).unwrap();
+        future_envelope["schema_version"] = serde_json::json!(2);
+        mp.save_to_cache("fixture", &future_envelope.to_string())
+            .unwrap();
+        assert!(mp.get_cached_template("fixture").is_err());
+
+        mp.save_to_cache("different", &body).unwrap();
+        assert!(mp.get_cached_template("different").is_err());
+    }
+
+    #[test]
+    fn explicit_unsigned_cache_policy_never_appears_verified() {
+        let (signed, public_key) = signed_fixture();
+        let dir = tempfile::tempdir().unwrap();
+        let mp = TemplateMarketplace::new("http://127.0.0.1:0")
+            .unwrap()
+            .with_cache_dir(dir.path().to_path_buf());
+        mp.save_to_cache(
+            "fixture",
+            &serde_yaml_neo::to_string(&signed.template).unwrap(),
+        )
+        .unwrap();
+        assert!(mp.get_cached_template("fixture").is_err());
+        let mp = mp.with_verifier(TemplateVerifier::with_public_key(&public_key).unwrap());
+        assert!(mp.get_cached_template("fixture").is_err());
+        let mp = mp.with_verify_downloaded(false);
+        assert_eq!(
+            mp.get_cached_template("fixture").unwrap().unwrap().id,
+            "fixture"
+        );
+    }
+}
+
+#[cfg(test)]
+mod private_qualification {
+    use crate::scanner::templates::{
+        SignerInfo, TemplateInfo, TemplateMarketplace, TemplateSigner, TemplateVerifier,
+        VulnerabilityTemplate,
+    };
+    use std::time::Duration;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    fn fixture() -> (VulnerabilityTemplate, TemplateSigner) {
+        let template = VulnerabilityTemplate {
+            id: "fixture".into(),
+            info: TemplateInfo {
+                name: "Fixture".into(),
+                author: "test".into(),
+                severity: "info".into(),
+                description: String::new(),
+                tags: vec![],
+                references: vec![],
+                remediation: String::new(),
+            },
+            matchers: vec![],
+            requests: vec![],
+        };
+        let signer = TemplateSigner::from_keypair(
+            &[9; 32],
+            SignerInfo {
+                name: "local test".into(),
+                email: None,
+                organization: None,
+                timestamp: chrono::Utc::now(),
+            },
+        )
+        .unwrap();
+        (template, signer)
+    }
+    async fn fixture_server(body: String) -> (String, tokio::task::JoinHandle<bool>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let task = tokio::spawn(async move {
+            let Ok(Ok((mut s, _))) =
+                tokio::time::timeout(Duration::from_secs(2), listener.accept()).await
+            else {
+                return false;
+            };
+            let mut head = Vec::new();
+            tokio::time::timeout(Duration::from_secs(2), async {
+                while !head.ends_with(b"\r\n\r\n") {
+                    assert!(head.len() < 4096);
+                    head.push(s.read_u8().await.unwrap());
+                }
+                assert!(head.starts_with(b"GET /api/v1/templates/fixture/download HTTP/1.1\r\n"));
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                s.write_all(response.as_bytes()).await.unwrap();
+            })
+            .await
+            .unwrap();
+            true
+        });
+        (format!("http://{address}"), task)
+    }
+    #[tokio::test]
+    async fn default_unsigned_is_refused_before_connection() {
+        let (template, _) = fixture();
+        let dir = tempfile::tempdir().unwrap();
+        let (url, task) = fixture_server(serde_yaml_neo::to_string(&template).unwrap()).await;
+        let mp = TemplateMarketplace::new(&url)
+            .unwrap()
+            .with_cache_dir(dir.path().into());
+        let result = mp.download_template("fixture").await;
+        let contacted = task.await.unwrap();
+        assert!(result.is_err(), "unsigned default download accepted");
+        assert!(!contacted, "missing key caused network connection");
+        assert!(!dir.path().join("fixture.yaml").exists());
+    }
+    #[tokio::test]
+    async fn explicit_unsigned_download_and_cache_remain_available() {
+        let (template, _) = fixture();
+        let dir = tempfile::tempdir().unwrap();
+        let (url, task) = fixture_server(serde_yaml_neo::to_string(&template).unwrap()).await;
+        let mp = TemplateMarketplace::new(&url)
+            .unwrap()
+            .with_cache_dir(dir.path().into())
+            .with_verify_downloaded(false);
+        assert_eq!(mp.download_template("fixture").await.unwrap().id, "fixture");
+        assert!(task.await.unwrap());
+        assert_eq!(
+            mp.get_cached_template("fixture").unwrap().unwrap().id,
+            "fixture"
+        );
+    }
+    #[tokio::test]
+    async fn wrong_key_signed_download_is_refused_after_real_request() {
+        let (template, signer) = fixture();
+        let signed = signer.sign(&template).unwrap();
+        let other = TemplateSigner::from_keypair(&[10; 32], signed.signer_info.clone()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let (url, task) = fixture_server(serde_yaml_neo::to_string(&signed).unwrap()).await;
+        let mp = TemplateMarketplace::new(&url)
+            .unwrap()
+            .with_cache_dir(dir.path().into())
+            .with_verifier(TemplateVerifier::with_public_key(&other.public_key_string()).unwrap());
+        let error = mp.download_template("fixture").await.unwrap_err();
+        assert!(error.to_string().contains("signature verification failed"));
+        assert!(task.await.unwrap());
+        assert!(!dir.path().join("fixture.yaml").exists());
+    }
+    #[test]
+    fn invalid_public_key_is_rejected() {
+        assert!(TemplateVerifier::with_public_key("invalid key").is_err());
     }
 }
