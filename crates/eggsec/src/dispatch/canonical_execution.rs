@@ -2031,10 +2031,9 @@ async fn execute_canonical_inner(
                 })
             }
         }
-        CanonicalOperationRequest::WirelessInventory(p) => {
+        CanonicalOperationRequest::WirelessInventory(_) => {
             #[cfg(feature = "wireless")]
             {
-                drop(p);
                 super::security::run_wireless_inventory_task(fanout_tx.clone())
                     .await
                     .map_err(|e| ExecutionError::ExecutionFailed {
@@ -2044,7 +2043,6 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "wireless"))]
             {
-                drop(p);
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "wireless".to_string(),
@@ -2110,7 +2108,7 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "wireless"))]
             {
-                drop(p);
+                let _disabled_params = p;
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "wireless".to_string(),
@@ -2170,7 +2168,7 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "wireless"))]
             {
-                drop(p);
+                let _disabled_params = p;
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "wireless".to_string(),
