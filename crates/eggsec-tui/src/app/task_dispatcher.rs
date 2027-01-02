@@ -322,7 +322,7 @@ mod tests {
     }
 
     #[test]
-    fn envelope_waf_detection_unknown_name() {
+    fn envelope_waf_detection_no_match() {
         let result = TaskResult::WafDetection(eggsec::waf::WafDetectionResult {
             waf_name: None,
             confidence: 0,
@@ -335,7 +335,10 @@ mod tests {
         });
         let envelope = eggsec::dispatch::task_result_envelope(&result);
         assert_eq!(envelope.kind, "waf");
-        assert!(envelope.summary.unwrap().contains("unknown"));
+        assert_eq!(envelope.summary.as_deref(), Some("No WAF detected"));
+        assert_eq!(envelope.payload["waf_name"], serde_json::Value::Null);
+        assert_eq!(envelope.payload["confidence"], 0);
+        assert_eq!(envelope.payload["request_error"], serde_json::Value::Null);
     }
 
     #[test]

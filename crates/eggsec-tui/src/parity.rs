@@ -241,11 +241,63 @@ mod tests {
 
     #[test]
     fn canonical_operations_without_tui_tabs_are_intentional() {
-        // Canonical operations with no TUI tab are intentionally
-        // CLI/programmatic-only. New operations must be classified here.
+        // Canonical operations without a dedicated TUI tab must be covered
+        // by a real multiplexer or intentionally CLI/programmatic-only.
         let tui_ops: BTreeSet<&str> = tab_specs().iter().filter_map(|s| s.operation).collect();
         // Aliases that resolve to a TUI-covered canonical op count as covered.
         let covered_via_alias: BTreeSet<&str> = BTreeSet::from(["waf", "scan-pipeline"]);
+        // The wireless tab exposes these six operations through its
+        // existing mode selector, not separate tabs. Its palette aliases
+        // and catalog metadata are available even when the feature is disabled.
+        let wireless_mux: BTreeSet<&str> = BTreeSet::from([
+            "wireless-inventory",
+            "lan-discover",
+            "lan-scan",
+            "dhcp-rogue-check",
+            "dns-trust-check",
+            "lan-exposed-services",
+        ]);
+        let wireless_spec = spec_for(Tab::Wireless).expect("wireless tab spec");
+        assert_eq!(
+            wireless_spec.surface_route(),
+            crate::tabs::TuiSurfaceRoute::Multiplexer("wireless")
+        );
+        for op in &wireless_mux {
+            assert!(
+                wireless_spec.aliases().contains(op),
+                "missing wireless alias '{op}'"
+            );
+            let meta = metadata_for_tool_id(op).expect("wireless operation metadata");
+            assert_eq!(meta.id, *op);
+            assert!(meta.tui_exposable);
+            assert!(meta.required_features.contains(&"wireless"));
+            assert!(
+                !tui_ops.contains(op),
+                "wireless mode '{op}' now has a dedicated tab"
+            );
+        }
+        #[cfg(feature = "wireless")]
+        {
+            use crate::tabs::wireless::{LocalLabCheck, WirelessSurface, WirelessTab};
+            let mut tab = WirelessTab::new();
+            for (surface, expected) in [
+                (WirelessSurface::AdapterInventory, "wireless-inventory"),
+                (WirelessSurface::LanDiscover, "lan-discover"),
+                (WirelessSurface::LanScan, "lan-scan"),
+            ] {
+                tab.surface = surface;
+                assert_eq!(tab.canonical_operation_id(), expected);
+            }
+            tab.surface = WirelessSurface::LocalLab;
+            for (check, expected) in [
+                (LocalLabCheck::DhcpRogue, "dhcp-rogue-check"),
+                (LocalLabCheck::DnsTrust, "dns-trust-check"),
+                (LocalLabCheck::ExposedServices, "lan-exposed-services"),
+            ] {
+                tab.local_lab_check = check;
+                assert_eq!(tab.canonical_operation_id(), expected);
+            }
+        }
         let intentionally_cli_only: BTreeSet<&str> = BTreeSet::from([
             "waf-bypass",      // via `waf --bypass` flag path
             "waf-regression",  // via scan WAF Regression profile / `waf --regression` flags
@@ -266,7 +318,7 @@ mod tests {
                         *canonical == meta.id
                             && (tui_ops.contains(alias) || covered_via_alias.contains(alias))
                     });
-            if !direct && !via_alias {
+            if !direct && !via_alias && !wireless_mux.contains(meta.id) {
                 assert!(
                     intentionally_cli_only.contains(meta.id),
                     "canonical operation '{}' has no TUI tab and no intentional classification",
