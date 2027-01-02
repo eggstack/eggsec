@@ -1,15 +1,14 @@
 use crate::components::{empty_state_paragraph, Checkbox};
 use crate::tabs::core::{
-    self, render_config_block, render_error_block, render_input_fields, StandardFocusArea, TabCore,
+    render_config_block, render_error_block, render_input_fields, StandardFocusArea, TabCore,
 };
 use crate::tabs::{AppState, TabInput, TabRender, TabState};
-use crate::{tab_input_3area, tab_state_boilerplate, tc};
+use crate::{tab_state_boilerplate, tc};
 use eggsec::browser::{BrowserConfig, BrowserReport};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
     text::{Line, Span},
-    widgets::{Block, Borders},
     Frame,
 };
 
@@ -28,7 +27,7 @@ impl BrowserTab {
             .add(crate::components::InputField::new("Target URL"))
             .add(
                 crate::components::InputField::new("Timeout (ms)")
-                    .with_value(&eggsec_core::constants::DEFAULT_BROWSER_TIMEOUT_MS.to_string()),
+                    .with_value(eggsec_core::constants::DEFAULT_BROWSER_TIMEOUT_MS.to_string()),
             );
 
         let option_checkboxes = vec![
@@ -187,7 +186,7 @@ impl TabRender for BrowserTab {
             .constraints([Constraint::Length(14), Constraint::Min(0)])
             .split(area);
 
-        let input_area = chunks.get(0).copied().unwrap_or(area);
+        let input_area = chunks.first().copied().unwrap_or(area);
         let results_area = chunks.get(1).copied().unwrap_or_default();
 
         let config_inner = render_config_block(

@@ -347,7 +347,7 @@ impl TabRender for IntegrationsTab {
             .constraints([Constraint::Length(input_height), Constraint::Min(0)])
             .split(area);
 
-        let Some(input_area) = chunks.get(0).copied() else {
+        let Some(input_area) = chunks.first().copied() else {
             return;
         };
         let Some(results_area) = chunks.get(1).copied() else {

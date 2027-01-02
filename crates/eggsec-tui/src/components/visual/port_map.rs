@@ -43,11 +43,9 @@ pub fn port_map_lines(entries: &[PortMapEntry], width: u16) -> Vec<Line<'static>
     let mut glyphs: Vec<(char, ratatui::style::Color)> = vec![('·', tc!(border)); bar_w];
 
     for entry in entries {
-        let pos = if span == 0 {
-            0
-        } else {
-            ((entry.port - min_port) as usize * (bar_w - 1)) / span
-        };
+        let pos = ((entry.port - min_port) as usize * (bar_w - 1))
+            .checked_div(span)
+            .unwrap_or(0);
         let (g, color) = status_glyph(entry.status);
         glyphs[pos] = (g.chars().next().unwrap_or('█'), color);
     }

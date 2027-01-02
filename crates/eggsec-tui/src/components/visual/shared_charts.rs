@@ -131,8 +131,3 @@ pub fn score_gauge_lines(label: &str, percent: f32, width: u16) -> Vec<Line<'sta
         Span::styled(format!(" {:.1}%", pct), Style::default().fg(tc!(muted))),
     ])]
 }
-
-/// WAF confidence 0–100.
-pub fn confidence_gauge_lines(confidence: u8, width: u16) -> Vec<Line<'static>> {
-    score_gauge_lines("Confidence", confidence as f32, width)
-}
