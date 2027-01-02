@@ -19,7 +19,7 @@ use ratatui::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BleFocus {
+pub enum BleFocus {
     Results,
 }
 

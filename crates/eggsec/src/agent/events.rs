@@ -66,7 +66,7 @@ pub struct WebhookEvent {
 #[derive(Clone, Debug)]
 pub enum SecurityEvent {
     ScanComplete(ScanCompleteEvent),
-    FindingDetected(FindingDetectedEvent),
+    FindingDetected(Box<FindingDetectedEvent>),
     ThresholdExceeded(ThresholdEvent),
     ScheduleTriggered(ScheduleEvent),
     ExternalWebhook(WebhookEvent),

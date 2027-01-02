@@ -92,7 +92,9 @@ impl AgentExecutionService for crate::tool::service::EngineServices {
         // a caller supplies a mismatched bundle.
         if self.enforcement().execution_profile != crate::config::ExecutionProfile::AgentStrict {
             let decision = self.evaluate(&descriptor).decision().clone();
-            return Err(crate::config::EnforcementError::Denied { decision });
+            return Err(crate::config::EnforcementError::Denied {
+                decision: Box::new(decision),
+            });
         }
         self.approve(ExecutionSurface::SecurityAgent, descriptor)
     }
@@ -103,7 +105,9 @@ impl AgentExecutionService for crate::tool::service::EngineServices {
     ) -> Result<ApprovedExecution, crate::config::EnforcementError> {
         if self.enforcement().execution_profile != crate::config::ExecutionProfile::AgentStrict {
             let decision = self.evaluate(&descriptor).decision().clone();
-            return Err(crate::config::EnforcementError::Denied { decision });
+            return Err(crate::config::EnforcementError::Denied {
+                decision: Box::new(decision),
+            });
         }
         self.approve_execution(ExecutionSurface::SecurityAgent, descriptor)
     }
@@ -170,7 +174,9 @@ pub(crate) mod test_helpers {
         ) -> Result<ApprovedOperation, crate::config::EnforcementError> {
             if self.enforcement.execution_profile != crate::config::ExecutionProfile::AgentStrict {
                 let decision = self.evaluate(&descriptor).decision().clone();
-                return Err(crate::config::EnforcementError::Denied { decision });
+                return Err(crate::config::EnforcementError::Denied {
+                    decision: Box::new(decision),
+                });
             }
             self.enforcement
                 .approve(ExecutionSurface::SecurityAgent, descriptor)
@@ -182,7 +188,9 @@ pub(crate) mod test_helpers {
         ) -> Result<ApprovedExecution, crate::config::EnforcementError> {
             if self.enforcement.execution_profile != crate::config::ExecutionProfile::AgentStrict {
                 let decision = self.evaluate(&descriptor).decision().clone();
-                return Err(crate::config::EnforcementError::Denied { decision });
+                return Err(crate::config::EnforcementError::Denied {
+                    decision: Box::new(decision),
+                });
             }
             self.enforcement
                 .approve_execution(ExecutionSurface::SecurityAgent, descriptor)

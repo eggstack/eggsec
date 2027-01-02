@@ -290,16 +290,15 @@ impl EnforcementOutcome {
 /// Structured error returned by [`EnforcementContext::approve`] and
 /// [`EnforcementContext::approve_manual`] when an operation is not authorized.
 #[derive(Debug, thiserror::Error)]
-#[allow(clippy::result_large_err)]
 pub enum EnforcementError {
     /// Operation denied by policy (Deny outcome).
     #[error("operation denied by policy")]
-    Denied { decision: PolicyDecision },
+    Denied { decision: Box<PolicyDecision> },
 
     /// Manual confirmation required but not available for this surface.
     #[error("manual confirmation required")]
     ConfirmationRequired {
-        decision: PolicyDecision,
+        decision: Box<PolicyDecision>,
         required_classes: Vec<ConfirmationClass>,
     },
 
@@ -307,7 +306,7 @@ pub enum EnforcementError {
     #[error("manual override unavailable for surface {surface}")]
     ManualOverrideUnavailable {
         surface: ExecutionSurface,
-        decision: PolicyDecision,
+        decision: Box<PolicyDecision>,
     },
 
     /// Caller-provided surface does not match the enforcement context's profile.
@@ -335,7 +334,7 @@ impl EnforcementError {
         match self {
             Self::Denied { decision }
             | Self::ConfirmationRequired { decision, .. }
-            | Self::ManualOverrideUnavailable { decision, .. } => Some(decision),
+            | Self::ManualOverrideUnavailable { decision, .. } => Some(decision.as_ref()),
             Self::SurfaceProfileMismatch { .. } => None,
         }
     }
@@ -578,7 +577,6 @@ impl EnforcementContext {
     /// [`EnforcementError::SurfaceProfileMismatch`].
     ///
     /// Use this for REST, MCP, Agent, and CI surfaces.
-    #[allow(clippy::result_large_err)]
     pub fn approve(
         &self,
         surface: ExecutionSurface,
@@ -603,16 +601,20 @@ impl EnforcementContext {
                 self.execution_profile,
                 None,
             )),
-            EnforcementOutcome::Warn(decision) => Err(EnforcementError::Denied { decision }),
+            EnforcementOutcome::Warn(decision) => Err(EnforcementError::Denied {
+                decision: Box::new(decision),
+            }),
             EnforcementOutcome::RequireConfirmation(decision) => {
                 let required_classes =
                     confirmation_classes_for(&descriptor, &decision, &self.execution_policy);
                 Err(EnforcementError::ConfirmationRequired {
-                    decision,
+                    decision: Box::new(decision),
                     required_classes,
                 })
             }
-            EnforcementOutcome::Deny(decision) => Err(EnforcementError::Denied { decision }),
+            EnforcementOutcome::Deny(decision) => Err(EnforcementError::Denied {
+                decision: Box::new(decision),
+            }),
         }
     }
 
@@ -628,7 +630,6 @@ impl EnforcementContext {
     /// [`EnforcementError::SurfaceProfileMismatch`].
     ///
     /// Use this for CLI and TUI manual dispatch paths.
-    #[allow(clippy::result_large_err)]
     pub fn approve_manual(
         &self,
         surface: ExecutionSurface,
@@ -664,7 +665,9 @@ impl EnforcementContext {
                         None,
                     ))
                 } else {
-                    Err(EnforcementError::Denied { decision })
+                    Err(EnforcementError::Denied {
+                        decision: Box::new(decision),
+                    })
                 }
             }
             EnforcementOutcome::RequireConfirmation(decision) => {
@@ -672,7 +675,7 @@ impl EnforcementContext {
                     let required_classes =
                         confirmation_classes_for(&descriptor, &decision, &self.execution_policy);
                     return Err(EnforcementError::ConfirmationRequired {
-                        decision,
+                        decision: Box::new(decision),
                         required_classes,
                     });
                 }
@@ -685,7 +688,7 @@ impl EnforcementContext {
                             &self.execution_policy,
                         );
                         return Err(EnforcementError::ConfirmationRequired {
-                            decision,
+                            decision: Box::new(decision),
                             required_classes,
                         });
                     }
@@ -703,12 +706,14 @@ impl EnforcementContext {
                     ))
                 } else {
                     Err(EnforcementError::ConfirmationRequired {
-                        decision,
+                        decision: Box::new(decision),
                         required_classes,
                     })
                 }
             }
-            EnforcementOutcome::Deny(decision) => Err(EnforcementError::Denied { decision }),
+            EnforcementOutcome::Deny(decision) => Err(EnforcementError::Denied {
+                decision: Box::new(decision),
+            }),
         }
     }
 

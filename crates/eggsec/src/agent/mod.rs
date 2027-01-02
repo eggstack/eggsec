@@ -370,7 +370,7 @@ impl Agent {
     pub async fn with_engine_services(
         config: AgentConfig,
         execution_services: std::sync::Arc<dyn AgentExecutionService>,
-        alert_router: Box<dyn AlertSenderTrait + Send + Sync>,
+        alert_router: Box<AlertRouter>,
     ) -> Result<Self> {
         let enforcement_probe = config.enforcement.as_ref().ok_or_else(|| {
             anyhow::anyhow!(
@@ -1145,7 +1145,7 @@ impl Agent {
                             ExecutionSurface::SecurityAgent,
                             enforcement,
                             &descriptor,
-                            &crate::config::EnforcementOutcome::Deny(decision.clone()),
+                            &crate::config::EnforcementOutcome::Deny(decision.as_ref().clone()),
                             false,
                             false,
                             None,
@@ -1179,7 +1179,7 @@ impl Agent {
                             enforcement,
                             &descriptor,
                             &crate::config::EnforcementOutcome::RequireConfirmation(
-                                decision.clone(),
+                                decision.as_ref().clone(),
                             ),
                             false,
                             false,
@@ -1203,7 +1203,7 @@ impl Agent {
                             ExecutionSurface::SecurityAgent,
                             enforcement,
                             &descriptor,
-                            &crate::config::EnforcementOutcome::Deny(decision.clone()),
+                            &crate::config::EnforcementOutcome::Deny(decision.as_ref().clone()),
                             false,
                             false,
                             None,

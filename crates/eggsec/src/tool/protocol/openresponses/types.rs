@@ -114,7 +114,7 @@ pub enum MessageContent {
     Finding {
         #[serde(rename = "type")]
         content_type: String,
-        finding: AiFinding,
+        finding: Box<AiFinding>,
     },
 }
 

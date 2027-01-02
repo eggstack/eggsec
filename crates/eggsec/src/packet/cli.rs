@@ -536,7 +536,7 @@ fn parse_and_print_packet(data: &[u8]) -> Option<String> {
             crate::packet::TransportProtocol::Tcp(tcp) => {
                 output.push_str(&format!("TCP: {} → {}\n", tcp.src_port, tcp.dst_port));
                 output.push_str(&format!("  Seq: {}, Ack: {}\n", tcp.seq_num, tcp.ack_num));
-                output.push_str(&format!("  Flags: {}\n", tcp.flags.to_string()));
+                output.push_str(&format!("  Flags: {}\n", tcp.flags));
             }
             crate::packet::TransportProtocol::Udp(udp) => {
                 output.push_str(&format!("UDP: {} → {}\n", udp.src_port, udp.dst_port));

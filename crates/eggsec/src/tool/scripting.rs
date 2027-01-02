@@ -4,7 +4,7 @@
 //! with sandbox restrictions for security.
 
 use rustc_hash::FxHashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -199,7 +199,7 @@ impl ScriptSandbox {
         self.allowed_modules.contains(&module.to_string())
     }
 
-    pub fn is_allowed_path(&self, path: &PathBuf) -> bool {
+    pub fn is_allowed_path(&self, path: &Path) -> bool {
         if self.allowed_paths.is_empty() {
             return true;
         }
