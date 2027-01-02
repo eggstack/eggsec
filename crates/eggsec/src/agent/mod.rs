@@ -370,7 +370,7 @@ impl Agent {
     pub async fn with_engine_services(
         config: AgentConfig,
         execution_services: std::sync::Arc<dyn AgentExecutionService>,
-        alert_router: Box<dyn AlertSenderTrait + Send + Sync>,
+        alert_router: Box<AlertRouter>,
     ) -> Result<Self> {
         let enforcement_probe = config.enforcement.as_ref().ok_or_else(|| {
             anyhow::anyhow!(
@@ -876,7 +876,7 @@ impl Agent {
                             config.scan_depth,
                             None,
                             config.get_target_type(),
-                            config.scope.as_ref().map(|s| convert_scope(s)),
+                            config.scope.as_ref().map(convert_scope),
                         )
                         .await;
 
@@ -1009,7 +1009,7 @@ impl Agent {
     pub async fn execute_scan(&self, target: &str, scan_type: &str) -> Result<ToolResponse> {
         // Look up target in portfolio to get target_type and scope
         let (target_type, scope) = if let Some(config) = self.portfolio.get_target(target) {
-            let scope = config.scope.as_ref().map(|s| convert_scope(s));
+            let scope = config.scope.as_ref().map(convert_scope);
             (config.get_target_type(), scope)
         } else {
             // Default to Url if target not in portfolio
@@ -1145,7 +1145,7 @@ impl Agent {
                             ExecutionSurface::SecurityAgent,
                             enforcement,
                             &descriptor,
-                            &crate::config::EnforcementOutcome::Deny(decision.clone()),
+                            &crate::config::EnforcementOutcome::Deny(decision.as_ref().clone()),
                             false,
                             false,
                             None,
@@ -1179,7 +1179,7 @@ impl Agent {
                             enforcement,
                             &descriptor,
                             &crate::config::EnforcementOutcome::RequireConfirmation(
-                                decision.clone(),
+                                decision.as_ref().clone(),
                             ),
                             false,
                             false,
@@ -1203,7 +1203,7 @@ impl Agent {
                             ExecutionSurface::SecurityAgent,
                             enforcement,
                             &descriptor,
-                            &crate::config::EnforcementOutcome::Deny(decision.clone()),
+                            &crate::config::EnforcementOutcome::Deny(decision.as_ref().clone()),
                             false,
                             false,
                             None,
@@ -1599,14 +1599,9 @@ fn cron_should_run_target(
     };
 
     // If last scan is in the same minute as now, don't run again (cron triggers at minute granularity)
-    if last.minute() == now.minute()
+    !(last.minute() == now.minute()
         && last.hour() == now.hour()
-        && last.date_naive() == now.date_naive()
-    {
-        return false;
-    }
-
-    true
+        && last.date_naive() == now.date_naive())
 }
 
 #[cfg(test)]

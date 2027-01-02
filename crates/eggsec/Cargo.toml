@@ -86,7 +86,7 @@ scraper.workspace = true
 lru = "0.18"
 semver = { version = "1", optional = true }
 rustls-pki-types = "1"
-maxminddb = "0.27"
+maxminddb = "0.31"
 
 rcgen = { version = "0.14", features = ["pem"] }
 async-trait.workspace = true
@@ -168,10 +168,6 @@ optional = true
 
 [dependencies.axum]
 version = "0.8"
-optional = true
-
-[dependencies.eventsource-stream]
-version = "0.2"
 optional = true
 
 [dependencies.tower]
@@ -369,7 +365,7 @@ vuln-management = []
   full = ["cli", "stress-testing", "packet-inspection", "rest-api", "nse", "ai-integration", "websocket", "headless-browser", "database", "container", "sbom", "advanced-hunting", "compliance", "external-integrations", "finding-workflow", "vuln-management", "wireless", "wireless-advanced", "mobile", "mobile-dynamic", "db-pentest", "web-proxy", "evasion", "postex", "c2", "email-notifications", "logging-subscriber", "config-watch"]
 
 # AI integration for analysis, payload generation, WAF bypass suggestions
-ai-integration = ["tool-api", "eventsource-stream", "semver"]
+ai-integration = ["tool-api", "semver"]
 
 # WebSocket security testing with real connections
 websocket = ["dep:tokio-tungstenite"]

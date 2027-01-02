@@ -264,9 +264,6 @@ impl PacketTab {
         output_file: Option<String>,
         packets: Vec<eggsec::packet::PacketInfo>,
     ) {
-        use ratatui::style::{Modifier, Style};
-        use ratatui::text::{Line, Span};
-
         #[cfg(feature = "packet-inspection")]
         {
             self.capture_packets = packets;

@@ -115,7 +115,7 @@ impl OastTool {
         let server_url = self.validated_server_url()?;
         let response = self
             .client
-            .get(&format!("{}/register", server_url))
+            .get(format!("{}/register", server_url))
             .send()
             .await
             .map_err(|e| EggsecError::Network(e.to_string()))?;
@@ -136,7 +136,7 @@ impl OastTool {
         let server_url = self.validated_server_url()?;
         let response = self
             .client
-            .get(&format!(
+            .get(format!(
                 "{}/poll?id={}&token={}",
                 server_url, session_id, session_id
             ))

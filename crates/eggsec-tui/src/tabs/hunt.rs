@@ -63,7 +63,7 @@ impl HuntTab {
         HuntConfig {
             check_attack_chains: self
                 .option_checkboxes
-                .get(0)
+                .first()
                 .map(|cb| cb.checked)
                 .unwrap_or(false),
             check_business_logic: self
@@ -232,7 +232,7 @@ impl TabRender for HuntTab {
             .constraints([Constraint::Length(14), Constraint::Min(0)])
             .split(area);
 
-        let input_area = chunks.get(0).copied().unwrap_or(area);
+        let input_area = chunks.first().copied().unwrap_or(area);
         let results_area = chunks.get(1).copied().unwrap_or_default();
 
         let is_config_focused = self.focus_area == StandardFocusArea::Inputs
@@ -268,7 +268,7 @@ impl TabRender for HuntTab {
             .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
             .split(*cb_area);
 
-        let Some(left_chunk) = cb_chunks.get(0) else {
+        let Some(left_chunk) = cb_chunks.first() else {
             return;
         };
         let Some(right_chunk) = cb_chunks.get(1) else {

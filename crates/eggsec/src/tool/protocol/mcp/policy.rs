@@ -630,11 +630,7 @@ fn is_loopback_or_private(target: &str) -> bool {
 
     // Check well-known hostnames
     let lower = host.to_lowercase();
-    if lower == "localhost" || lower == "local" {
-        return true;
-    }
-
-    false
+    lower == "localhost" || lower == "local"
 }
 
 /// Check if target is a cloud metadata endpoint.

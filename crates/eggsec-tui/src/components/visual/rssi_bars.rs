@@ -11,7 +11,8 @@ pub struct RssiBarItem<'a> {
 }
 
 /// Map RSSI (dBm) to a 0..=8 bar height index (absolute scale).
-pub fn rssi_to_bar_level(rssi: i32) -> usize {
+#[cfg(test)]
+fn rssi_to_bar_level(rssi: i32) -> usize {
     let clamped = rssi.clamp(-95, -30);
     let normalized = (clamped + 95) as f32 / 65.0;
     ((normalized * 8.0).round() as usize).min(8)
@@ -26,12 +27,6 @@ fn relative_bar_width(rssi: i32, min: i32, max: i32) -> usize {
     }
     let t = (rssi - min) as f32 / (max - min) as f32;
     (t * BAR_WIDTH as f32).round().clamp(1.0, BAR_WIDTH as f32) as usize
-}
-
-const BAR_BLOCKS: [char; 9] = [' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉', '█'];
-
-pub fn rssi_bar_char(level: usize) -> char {
-    BAR_BLOCKS[level.min(8)]
 }
 
 /// Horizontal RSSI bars for BLE / Wi‑Fi device lists (relative width per scan).

@@ -108,7 +108,7 @@ impl<W: fmt::Write> HexDumper<W> {
                 hex_part.push_str("   ");
             }
 
-            write!(self.writer, "{} |{}|\n", hex_part, ascii_part)?;
+            writeln!(self.writer, "{} |{}|", hex_part, ascii_part)?;
         }
 
         self.current_line_offset += data.len();
@@ -116,7 +116,7 @@ impl<W: fmt::Write> HexDumper<W> {
     }
 
     pub fn finish(mut self) -> fmt::Result {
-        write!(self.writer, "{:08x}\n", self.current_line_offset)?;
+        writeln!(self.writer, "{:08x}", self.current_line_offset)?;
         Ok(())
     }
 }

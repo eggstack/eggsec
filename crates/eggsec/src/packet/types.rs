@@ -93,8 +93,10 @@ impl TcpFlags {
             cwr: (bits & 0x80) != 0,
         }
     }
+}
 
-    pub fn to_string(&self) -> String {
+impl std::fmt::Display for TcpFlags {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut flags = Vec::new();
         if self.cwr {
             flags.push("CWR");
@@ -121,9 +123,9 @@ impl TcpFlags {
             flags.push("FIN");
         }
         if flags.is_empty() {
-            "None".to_string()
+            f.write_str("None")
         } else {
-            flags.join(", ")
+            f.write_str(&flags.join(", "))
         }
     }
 }

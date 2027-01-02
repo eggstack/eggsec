@@ -92,9 +92,8 @@ pub fn scan_repo(repo_path: &Path) -> anyhow::Result<SupplyChainScanResult> {
         .filter_map(|e| match e {
             Ok(entry) => Some(entry),
             Err(ref e)
-                if e.io_error().map_or(false, |io| {
-                    io.kind() == std::io::ErrorKind::PermissionDenied
-                }) =>
+                if e.io_error()
+                    .is_some_and(|io| io.kind() == std::io::ErrorKind::PermissionDenied) =>
             {
                 tracing::warn!("Permission denied walking supply chain: {}", e);
                 None

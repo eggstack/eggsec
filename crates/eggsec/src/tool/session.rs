@@ -285,7 +285,7 @@ pub enum Condition {
     Redirects,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LoginResult {
     pub success: bool,
     pub session_cookies: FxHashMap<String, String>,
@@ -293,19 +293,6 @@ pub struct LoginResult {
     pub error_message: Option<String>,
     pub final_url: Option<String>,
     pub response_code: Option<u16>,
-}
-
-impl Default for LoginResult {
-    fn default() -> Self {
-        Self {
-            success: false,
-            session_cookies: FxHashMap::default(),
-            extracted_values: FxHashMap::default(),
-            error_message: None,
-            final_url: None,
-            response_code: None,
-        }
-    }
 }
 
 /// Current session state
@@ -712,7 +699,7 @@ impl LoginExecutor {
             Condition::Redirects => variables
                 .get("_response_status")
                 .and_then(|s| s.parse::<i32>().ok())
-                .map(|c: i32| c >= 300 && c < 400)
+                .map(|c: i32| (300..400).contains(&c))
                 .unwrap_or(false),
         }
     }

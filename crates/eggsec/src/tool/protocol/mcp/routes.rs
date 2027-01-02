@@ -36,9 +36,9 @@ impl McpIncoming {
     }
 }
 
-fn validate_batch_size(requests: &[McpRequest], max: usize) -> Result<(), McpResponse> {
+fn validate_batch_size(requests: &[McpRequest], max: usize) -> Result<(), Box<McpResponse>> {
     if requests.len() > max {
-        return Err(McpResponse {
+        return Err(Box::new(McpResponse {
             jsonrpc: "2.0".to_string(),
             id: None,
             result: None,
@@ -46,7 +46,7 @@ fn validate_batch_size(requests: &[McpRequest], max: usize) -> Result<(), McpRes
                 "Batch size exceeds limit of {}",
                 max
             ))),
-        });
+        }));
     }
     Ok(())
 }
@@ -57,7 +57,7 @@ async fn process_batch(
     max_batch_size: usize,
 ) -> Vec<McpResponse> {
     if let Err(error_response) = validate_batch_size(&requests, max_batch_size) {
-        return vec![error_response];
+        return vec![*error_response];
     }
 
     let mut responses = Vec::with_capacity(requests.len());
@@ -229,7 +229,7 @@ async fn handle_mcp(
     let max_batch_size = state.mcp_server.policy.max_batch_size;
 
     if let Err(error_response) = validate_batch_size(&requests, max_batch_size) {
-        return (StatusCode::BAD_REQUEST, Json(vec![error_response]));
+        return (StatusCode::BAD_REQUEST, Json(vec![*error_response]));
     }
 
     let mut responses = Vec::with_capacity(requests.len());

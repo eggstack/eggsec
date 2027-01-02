@@ -310,31 +310,30 @@ fn extract_target_from_query(query: &str) -> Target {
 
     let words: Vec<&str> = query.split_whitespace().collect();
     for word in &words {
-        if word.contains('.') && word.split('.').count() == 4 {
-            if let Ok(_) = word.parse::<std::net::IpAddr>() {
-                return Target::ip(*word);
-            }
+        if word.contains('.')
+            && word.split('.').count() == 4
+            && word.parse::<std::net::IpAddr>().is_ok()
+        {
+            return Target::ip(*word);
         }
         if word.parse::<u16>().is_ok() && words.iter().any(|w| w.to_lowercase().contains("port")) {
             continue;
         }
-        if word.contains('/') {
-            if let Ok(_) = word.parse::<std::net::IpAddr>() {
-                return Target::cidr(*word);
-            }
+        if word.contains('/') && word.parse::<std::net::IpAddr>().is_ok() {
+            return Target::cidr(*word);
         }
     }
 
     for word in &words {
-        if word.len() > 3 && !words.iter().take(3).any(|w| *w == *word) {
-            if word
+        if word.len() > 3
+            && !words.iter().take(3).any(|w| *w == *word)
+            && word
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
-            {
-                if !word.starts_with("http") && word.contains('.') {
-                    return Target::domain(*word);
-                }
-            }
+            && !word.starts_with("http")
+            && word.contains('.')
+        {
+            return Target::domain(*word);
         }
     }
 

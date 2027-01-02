@@ -334,7 +334,6 @@ impl TabInput for NseTab {
             if c == 's' {
                 self.detail_view_active = true;
                 self.report_search.clear();
-                return;
             }
         }
     }

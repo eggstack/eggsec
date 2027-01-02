@@ -200,8 +200,8 @@ pub async fn run_lan_exposed_services(
     } else {
         default_lab_subnet()
     };
-    let max_hosts = opts.max_hosts.max(1).min(64);
-    let concurrency = opts.concurrency.max(1).min(32);
+    let max_hosts = opts.max_hosts.clamp(1, 64);
+    let concurrency = opts.concurrency.clamp(1, 32);
     let mut hosts = enumerate_hosts(&subnet, max_hosts)?;
     if let Some(scope) = scope {
         hosts = filter_hosts_by_scope(&hosts, scope);

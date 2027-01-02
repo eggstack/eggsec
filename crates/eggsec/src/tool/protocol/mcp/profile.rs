@@ -1,16 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum McpProfile {
+    #[default]
     OpsAgent,
     CodingAgent,
-}
-
-impl Default for McpProfile {
-    fn default() -> Self {
-        McpProfile::OpsAgent
-    }
 }
 
 impl McpProfile {
