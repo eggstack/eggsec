@@ -11,21 +11,11 @@ pub struct Alert {
     pub recommended_actions: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
 pub struct WebhookConfig {
     pub url: String,
     pub secret: Option<crate::types::SensitiveString>,
     pub headers: FxHashMap<String, String>,
-}
-
-impl Default for WebhookConfig {
-    fn default() -> Self {
-        Self {
-            url: String::new(),
-            secret: None,
-            headers: FxHashMap::default(),
-        }
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -47,8 +47,8 @@ impl DoNotDoList {
 
     pub fn is_target_allowed(&self, target: &str) -> bool {
         !self.forbidden_targets.iter().any(|t| {
-            if t.starts_with('*') {
-                target.contains(&t[1..])
+            if let Some(suffix) = t.strip_prefix('*') {
+                target.contains(suffix)
             } else if t.ends_with('*') {
                 target.starts_with(&t[..t.len() - 1])
             } else {
@@ -102,8 +102,8 @@ impl ForbiddenAction {
         }
 
         if let Some(ref pattern) = self.target_pattern {
-            if pattern.starts_with('*') {
-                target.contains(&pattern[1..])
+            if let Some(suffix) = pattern.strip_prefix('*') {
+                target.contains(suffix)
             } else {
                 target == pattern || target.starts_with(pattern)
             }

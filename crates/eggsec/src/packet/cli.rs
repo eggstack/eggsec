@@ -240,9 +240,10 @@ fn find_network_interface() -> Result<NetworkInterface, anyhow::Error> {
 }
 
 #[cfg(all(feature = "packet-inspection", unix))]
-fn create_datalink_channel(
-    interface: &NetworkInterface,
-) -> Result<(Box<dyn DataLinkSender>, Box<dyn DataLinkReceiver>), anyhow::Error> {
+type DatalinkChannel = (Box<dyn DataLinkSender>, Box<dyn DataLinkReceiver>);
+
+#[cfg(all(feature = "packet-inspection", unix))]
+fn create_datalink_channel(interface: &NetworkInterface) -> Result<DatalinkChannel, anyhow::Error> {
     let config = Config::default();
     match datalink::channel(interface, config) {
         Ok(Ethernet(tx, rx)) => Ok((tx, rx)),
@@ -316,7 +317,7 @@ fn dump_pcap(
         }
 
         print!("\n=== Packet {} ===\n", count);
-        print!("Timestamp: {}\n", record.ts_sec);
+        println!("Timestamp: {}", record.ts_sec);
 
         if !args.hex_only {
             if let Some(info) = parse_and_print_packet(&record.payload) {
@@ -704,11 +705,7 @@ fn print_traceroute_result(result: &TracerouteResult, json: bool) {
         print!("{:2}  ", hop.hop);
 
         if let Some(ref addr) = hop.address {
-            if hop.is_final {
-                print!("{}  ", addr);
-            } else {
-                print!("{}  ", addr);
-            }
+            print!("{}  ", addr);
         } else {
             print!("*  ");
         }

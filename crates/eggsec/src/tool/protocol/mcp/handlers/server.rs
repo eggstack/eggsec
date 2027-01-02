@@ -642,7 +642,7 @@ impl McpServer {
                     crate::config::EnforcementError::SurfaceProfileMismatch { .. } => {
                         return req.error_response(McpError {
                             code: -32025,
-                            message: format!("Enforcement denied: surface/profile mismatch"),
+                            message: "Enforcement denied: surface/profile mismatch".to_string(),
                             data: None,
                         });
                     }
@@ -705,7 +705,7 @@ impl McpServer {
         match self.services.dispatch_execution(&approved, request).await {
             Ok(response) => {
                 let content = if self.profile.is_coding_agent() {
-                    let output = self.build_coding_agent_output(&target_value, &response);
+                    let output = self.build_coding_agent_output(target_value, &response);
                     vec![serde_json::json!({
                         "type": "text",
                         "text": serde_json::to_string_pretty(&output).inspect_err(|e| {

@@ -175,7 +175,7 @@ impl Database {
                 .await
                 .map_err(|e| EggsecError::Config(format!("Failed to get finding: {}", e)))?;
 
-            Ok(row.map(|r| row_to_stored_finding(&r)).transpose()?)
+            row.map(|r| row_to_stored_finding(&r)).transpose()
         }
         #[cfg(not(feature = "database"))]
         {
@@ -217,7 +217,7 @@ impl Database {
             .map_err(|e| EggsecError::Config(format!("Failed to list findings: {}", e)))?;
 
             rows.iter()
-                .map(|r| row_to_stored_finding(r))
+                .map(row_to_stored_finding)
                 .collect::<Result<Vec<_>>>()
         }
         #[cfg(not(feature = "database"))]
@@ -244,7 +244,7 @@ impl Database {
                     })?;
 
             rows.iter()
-                .map(|r| row_to_stored_finding(r))
+                .map(row_to_stored_finding)
                 .collect::<Result<Vec<_>>>()
         }
         #[cfg(not(feature = "database"))]
@@ -270,7 +270,7 @@ impl Database {
             })?;
 
             rows.iter()
-                .map(|r| row_to_stored_finding(r))
+                .map(row_to_stored_finding)
                 .collect::<Result<Vec<_>>>()
         }
         #[cfg(not(feature = "database"))]

@@ -8,7 +8,7 @@ use crate::cli::agent::{AgentArgs, AgentCommand};
 use crate::commands::handlers::CommandContext;
 
 fn resolve_portfolio_path(portfolio_path: Option<&str>) -> PathBuf {
-    portfolio_path.map(|p| expand_path(p)).unwrap_or_else(|| {
+    portfolio_path.map(expand_path).unwrap_or_else(|| {
         std::env::var("HOME")
             .map(|h| {
                 PathBuf::from(h)
@@ -227,10 +227,10 @@ async fn handle_status_impl(
 }
 
 fn expand_path(path: &str) -> PathBuf {
-    if path.starts_with("~/") {
+    if let Some(stripped) = path.strip_prefix("~/") {
         if let Some(home) = std::env::var_os("HOME") {
             let mut p = PathBuf::from(home);
-            p.push(&path[2..]);
+            p.push(stripped);
             return p;
         }
     }

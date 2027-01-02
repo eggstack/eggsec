@@ -11,7 +11,6 @@ use eggsec_policy::{ExecutionProfile, TargetScope};
 use eggsec_transport::{NetworkAuthority, SystemTransportResolver};
 use eggsec_transport_eggfetch::EggfetchTransport;
 
-use crate::config::Scope;
 use crate::dispatch::scope_binding::ScopeExecutionBinding;
 use crate::dispatch::{send_progress, NseResults, TaskResult};
 use crate::nse::{
@@ -304,6 +303,7 @@ pub async fn run_nse_approved_execution(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Scope;
     use crate::dispatch::scope_binding::ScopeExecutionBinding;
     use eggsec_policy::{ExecutionProfile, TargetScope};
 

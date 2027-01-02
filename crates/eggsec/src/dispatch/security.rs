@@ -173,8 +173,7 @@ pub async fn run_compliance_task(
 
         if headers
             .get("access-control-allow-origin")
-            .map(|v| v.to_str().ok())
-            .flatten()
+            .and_then(|v| v.to_str().ok())
             .map(|v| v == "*")
             .unwrap_or(false)
         {
@@ -216,7 +215,6 @@ pub async fn run_storage_task(
 ) -> anyhow::Result<TaskResult> {
     use crate::findings::lifecycle::StoredFinding;
     use crate::storage::init_storage;
-    use crate::storage::models::{ScanStatus, StoredScan};
 
     match tokio::time::timeout(
         std::time::Duration::from_secs(60),
@@ -341,16 +339,29 @@ pub async fn run_storage_task(
 }
 
 #[cfg(feature = "external-integrations")]
-pub async fn run_integrations_task(
+pub(super) struct IntegrationTaskInputs {
+    pub(super) mode: String,
+    pub(super) title: Option<String>,
+    pub(super) description: Option<String>,
+    pub(super) labels: Vec<String>,
+    pub(super) assignees: Vec<String>,
+    pub(super) search_query: Option<String>,
+}
+
+#[cfg(feature = "external-integrations")]
+pub(super) async fn run_integrations_task(
     config: crate::integrations::IntegrationConfig,
-    mode: String,
-    title: Option<String>,
-    description: Option<String>,
-    labels: Vec<String>,
-    assignees: Vec<String>,
-    search_query: Option<String>,
+    inputs: IntegrationTaskInputs,
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
 ) -> anyhow::Result<TaskResult> {
+    let IntegrationTaskInputs {
+        mode,
+        title,
+        description,
+        labels,
+        assignees,
+        search_query,
+    } = inputs;
     use crate::integrations::{Issue, IssueTracker};
 
     match tokio::time::timeout(std::time::Duration::from_secs(60), async move {
@@ -475,17 +486,32 @@ pub async fn run_workflow_task(
 }
 
 #[cfg(feature = "vuln-management")]
-pub async fn run_vuln_task(
-    mode: String,
-    target: Option<String>,
-    cve_id: Option<String>,
-    title: Option<String>,
-    description: Option<String>,
-    cvss_vector: Option<String>,
-    asset_type: Option<String>,
-    severity: Option<String>,
+pub(super) struct VulnTaskInputs {
+    pub(super) mode: String,
+    pub(super) target: Option<String>,
+    pub(super) cve_id: Option<String>,
+    pub(super) title: Option<String>,
+    pub(super) description: Option<String>,
+    pub(super) cvss_vector: Option<String>,
+    pub(super) asset_type: Option<String>,
+    pub(super) severity: Option<String>,
+}
+
+#[cfg(feature = "vuln-management")]
+pub(super) async fn run_vuln_task(
+    inputs: VulnTaskInputs,
     progress_tx: tokio::sync::mpsc::Sender<(u64, u64)>,
 ) -> anyhow::Result<TaskResult> {
+    let VulnTaskInputs {
+        mode,
+        target,
+        cve_id,
+        title,
+        description,
+        cvss_vector,
+        asset_type,
+        severity,
+    } = inputs;
     use crate::types::Severity;
     use crate::vuln::asset::assess_asset;
     use crate::vuln::prioritizer::prioritize_findings;
@@ -557,12 +583,12 @@ pub async fn run_vuln_task(
                 let title_str = title.as_deref().unwrap_or("Untitled finding");
                 let sev = severity
                     .as_deref()
-                    .and_then(|s| match s.to_lowercase().as_str() {
-                        "critical" => Some(Severity::Critical),
-                        "high" => Some(Severity::High),
-                        "medium" => Some(Severity::Medium),
-                        "low" => Some(Severity::Low),
-                        _ => Some(Severity::Info),
+                    .map(|s| match s.to_lowercase().as_str() {
+                        "critical" => Severity::Critical,
+                        "high" => Severity::High,
+                        "medium" => Severity::Medium,
+                        "low" => Severity::Low,
+                        _ => Severity::Info,
                     })
                     .unwrap_or(Severity::High);
                 let findings = vec![("find-1".to_string(), title_str.to_string(), sev, None)];
@@ -588,12 +614,12 @@ pub async fn run_vuln_task(
                 let desc_str = description.as_deref().unwrap_or("");
                 let sev = severity
                     .as_deref()
-                    .and_then(|s| match s.to_lowercase().as_str() {
-                        "critical" => Some(Severity::Critical),
-                        "high" => Some(Severity::High),
-                        "medium" => Some(Severity::Medium),
-                        "low" => Some(Severity::Low),
-                        _ => Some(Severity::Info),
+                    .map(|s| match s.to_lowercase().as_str() {
+                        "critical" => Severity::Critical,
+                        "high" => Severity::High,
+                        "medium" => Severity::Medium,
+                        "low" => Severity::Low,
+                        _ => Severity::Info,
                     })
                     .unwrap_or(Severity::Medium);
                 let cvss = cvss_vector
@@ -618,12 +644,12 @@ pub async fn run_vuln_task(
                 let title_str = title.as_deref().unwrap_or("Untitled finding");
                 let sev = severity
                     .as_deref()
-                    .and_then(|s| match s.to_lowercase().as_str() {
-                        "critical" => Some(Severity::Critical),
-                        "high" => Some(Severity::High),
-                        "medium" => Some(Severity::Medium),
-                        "low" => Some(Severity::Low),
-                        _ => Some(Severity::Info),
+                    .map(|s| match s.to_lowercase().as_str() {
+                        "critical" => Severity::Critical,
+                        "high" => Severity::High,
+                        "medium" => Severity::Medium,
+                        "low" => Severity::Low,
+                        _ => Severity::Info,
                     })
                     .unwrap_or(Severity::Medium);
                 let rem = Remediation::for_finding("find-1", title_str, sev);

@@ -29,7 +29,7 @@ pub fn parse_dns_name(data: &[u8], offset: usize) -> Option<(String, usize)> {
             if pos + 1 >= data.len() {
                 return None;
             }
-            let new_offset = ((length & 0x3f) as usize) << 8 | data[pos + 1] as usize;
+            let new_offset = (length & 0x3f) << 8 | data[pos + 1] as usize;
             if new_offset >= data.len() {
                 return None;
             }

@@ -260,9 +260,9 @@ pub async fn run_lan_scan(opts: LanScanOptions, scope: Option<&Scope>) -> Result
     }
 
     let subnet = resolve_subnet(&opts).await?;
-    let max_hosts = opts.max_hosts.max(1).min(64);
-    let discovery_concurrency = opts.discovery_concurrency.max(1).min(64);
-    let port_concurrency = opts.port_concurrency.max(1).min(32);
+    let max_hosts = opts.max_hosts.clamp(1, 64);
+    let discovery_concurrency = opts.discovery_concurrency.clamp(1, 64);
+    let port_concurrency = opts.port_concurrency.clamp(1, 32);
 
     let mut hosts = enumerate_hosts(&subnet, max_hosts)?;
     if let Some(scope) = scope {

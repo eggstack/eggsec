@@ -201,7 +201,7 @@ impl ContainerScanner {
         for misconfig in &docker_result.misconfigurations {
             findings.push(crate::container::ContainerFinding {
                 category: "Docker Misconfiguration".to_string(),
-                severity: misconfig.severity.clone(),
+                severity: misconfig.severity,
                 title: misconfig.check.clone(),
                 description: misconfig.description.clone(),
                 recommendation: misconfig.recommendation.clone(),

@@ -81,23 +81,12 @@ pub struct PatternEntry {
     pub related_findings: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
 pub struct TargetMemory {
     pub target: String,
     pub scans: Vec<ScanMemory>,
     pub patterns: Vec<PatternEntry>,
     pub baselines: Vec<String>,
-}
-
-impl Default for TargetMemory {
-    fn default() -> Self {
-        Self {
-            target: String::new(),
-            scans: Vec::new(),
-            patterns: Vec::new(),
-            baselines: Vec::new(),
-        }
-    }
 }
 
 pub struct LongitudinalMemory {
@@ -326,7 +315,7 @@ impl LongitudinalMemory {
                 + (high_findings as f64 * 0.25)
                 + (medium_findings as f64 * 0.15)
                 + (low_findings as f64 * 0.1);
-            (1.0 - (penalty / total_findings as f64)).max(0.0).min(1.0)
+            (1.0 - (penalty / total_findings as f64)).clamp(0.0, 1.0)
         } else {
             1.0
         };
@@ -618,7 +607,7 @@ impl LongitudinalMemory {
 
         for scan in &history {
             let day = scan.timestamp.format("%Y-%m-%d").to_string();
-            let day_findings = findings_by_day.entry(day.clone()).or_insert_with(Vec::new);
+            let day_findings = findings_by_day.entry(day.clone()).or_default();
 
             for finding in &scan.findings {
                 day_findings.push(finding);

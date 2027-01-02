@@ -255,8 +255,6 @@ impl Traceroute {
         let mut hop = TracerouteHop::new(ttl);
         let probes: Vec<_> = (0..self.config.max_retries)
             .map(|probe_index| {
-                let target = target;
-                let ttl = ttl;
                 let timeout = self.config.timeout;
                 let port = probe_port(self.config.port, ttl, probe_index);
                 let packet_size = self.config.packet_size;

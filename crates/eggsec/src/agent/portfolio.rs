@@ -15,10 +15,11 @@ use chrono::{DateTime, Timelike, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Priority {
     Low,
+    #[default]
     Normal,
     High,
     Critical,
@@ -35,15 +36,10 @@ impl Priority {
     }
 }
 
-impl Default for Priority {
-    fn default() -> Self {
-        Priority::Normal
-    }
-}
-
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum ScanDepth {
+    #[default]
     Shallow,
     Deep,
 }
@@ -61,12 +57,6 @@ impl ScanDepth {
             ScanDepth::Shallow => "Quick scan with essential checks only",
             ScanDepth::Deep => "Comprehensive scan with all payload types",
         }
-    }
-}
-
-impl Default for ScanDepth {
-    fn default() -> Self {
-        ScanDepth::Shallow
     }
 }
 

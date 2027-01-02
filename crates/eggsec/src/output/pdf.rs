@@ -36,21 +36,21 @@ impl PdfGenerator {
 
         current_layer.use_text(&config.title, 24.0, Mm(20.0), Mm(277.0), &font);
         current_layer.use_text(
-            &format!("Subject: {}", config.subject),
+            format!("Subject: {}", config.subject),
             12.0,
             Mm(20.0),
             Mm(265.0),
             &font,
         );
         current_layer.use_text(
-            &format!("Author: {}", config.author),
+            format!("Author: {}", config.author),
             12.0,
             Mm(20.0),
             Mm(258.0),
             &font,
         );
         current_layer.use_text(
-            &format!(
+            format!(
                 "Generated: {}",
                 chrono::Utc::now().format("%Y-%m-%d %H:%M UTC")
             ),
@@ -61,7 +61,7 @@ impl PdfGenerator {
         );
 
         current_layer.use_text(
-            &format!("Total Findings: {}", findings.len()),
+            format!("Total Findings: {}", findings.len()),
             14.0,
             Mm(20.0),
             Mm(235.0),
@@ -70,7 +70,7 @@ impl PdfGenerator {
 
         if findings.len() > 30 {
             current_layer.use_text(
-                &format!(
+                format!(
                     "Warning: {} findings truncated to 30 (PDF page limit)",
                     findings.len() - 30
                 ),

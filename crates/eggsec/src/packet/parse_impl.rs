@@ -1,8 +1,6 @@
 use crate::packet::types::*;
 
 const TLS_RECORD_TYPE_HANDSHAKE: u8 = 0x16;
-const TLS_VERSION_1_0: u16 = 0x0301;
-const IPv4_VERSION_BYTE: u8 = 0x45;
 
 impl EthernetFrame {
     pub fn parse(data: &[u8]) -> Option<Self> {
@@ -759,18 +757,16 @@ impl ParsedPacket {
         let mut offset = 0;
 
         let ethernet = if data.len() >= 14 {
-            EthernetFrame::parse(&data[offset..]).map(|eth| {
+            EthernetFrame::parse(&data[offset..]).inspect(|_| {
                 offset += EthernetFrame::header_len();
-                eth
             })
         } else {
             None
         };
 
         let ip = if data.len() > offset {
-            IpPacket::parse(&data[offset..]).map(|ip| {
+            IpPacket::parse(&data[offset..]).inspect(|ip| {
                 offset += ip.header_len as usize;
-                ip
             })
         } else {
             None
@@ -789,10 +785,8 @@ impl ParsedPacket {
                             ..tcp
                         }))
                     }),
-                    17 => UdpHeader::parse(&data[offset..]).map(|udp| TransportProtocol::Udp(udp)),
-                    1 => {
-                        IcmpHeader::parse(&data[offset..]).map(|icmp| TransportProtocol::Icmp(icmp))
-                    }
+                    17 => UdpHeader::parse(&data[offset..]).map(TransportProtocol::Udp),
+                    1 => IcmpHeader::parse(&data[offset..]).map(TransportProtocol::Icmp),
                     _ => Some(TransportProtocol::Unknown(data[offset..].to_vec())),
                 },
                 None => Some(TransportProtocol::Unknown(data[offset..].to_vec())),
@@ -844,11 +838,9 @@ impl ParsedPacket {
                         }
                     }
                 }
-                17 => {
-                    if !payload.is_empty() {
-                        if let Some(dns) = DnsRecord::parse(payload) {
-                            return Some(AppLayer::Dns(dns));
-                        }
+                17 if !payload.is_empty() => {
+                    if let Some(dns) = DnsRecord::parse(payload) {
+                        return Some(AppLayer::Dns(dns));
                     }
                 }
                 _ => {}
