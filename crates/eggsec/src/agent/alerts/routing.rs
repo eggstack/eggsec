@@ -426,10 +426,8 @@ impl AlertRouter {
                 medium_count,
                 low_count,
                 info_count,
-                risk_score: (critical_count * 10
-                    + high_count * 7
-                    + medium_count * 4
-                    + low_count * 1) as f64,
+                risk_score: (critical_count * 10 + high_count * 7 + medium_count * 4 + low_count)
+                    as f64,
             },
             findings: findings.to_vec(),
             alerts: alerts.to_vec(),

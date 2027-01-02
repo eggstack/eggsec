@@ -55,7 +55,7 @@ pub async fn handle_packet(ctx: &CommandContext, args: crate::cli::PacketArgs) -
             }
         }
 
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(not(feature = "packet-inspection"))]

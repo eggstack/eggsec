@@ -82,7 +82,7 @@ where
         ));
     }
 
-    let port = parsed.port().unwrap_or_else(|| match scheme {
+    let port = parsed.port().unwrap_or(match scheme {
         "https" => 443,
         _ => 80,
     });
@@ -95,7 +95,7 @@ where
         }
     } else {
         let addrs = resolver(host, port)?;
-        if addrs.iter().any(|ip| is_forbidden_ip(ip)) {
+        if addrs.iter().any(is_forbidden_ip) {
             return Err(CallbackUrlValidationError::ResolvesToForbiddenIp(
                 host.to_string(),
             ));

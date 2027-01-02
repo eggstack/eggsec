@@ -626,23 +626,25 @@ impl McpServer {
                 let correlation_id = req.id.as_ref().and_then(|v| v.as_str());
                 let (outcome, decision_ref) = match &e {
                     crate::config::EnforcementError::Denied { decision } => (
-                        crate::config::EnforcementOutcome::Deny(decision.clone()),
-                        Some(decision),
+                        crate::config::EnforcementOutcome::Deny(decision.as_ref().clone()),
+                        Some(decision.as_ref()),
                     ),
                     crate::config::EnforcementError::ConfirmationRequired { decision, .. } => (
-                        crate::config::EnforcementOutcome::RequireConfirmation(decision.clone()),
-                        Some(decision),
+                        crate::config::EnforcementOutcome::RequireConfirmation(
+                            decision.as_ref().clone(),
+                        ),
+                        Some(decision.as_ref()),
                     ),
                     crate::config::EnforcementError::ManualOverrideUnavailable {
                         decision, ..
                     } => (
-                        crate::config::EnforcementOutcome::Deny(decision.clone()),
-                        Some(decision),
+                        crate::config::EnforcementOutcome::Deny(decision.as_ref().clone()),
+                        Some(decision.as_ref()),
                     ),
                     crate::config::EnforcementError::SurfaceProfileMismatch { .. } => {
                         return req.error_response(McpError {
                             code: -32025,
-                            message: format!("Enforcement denied: surface/profile mismatch"),
+                            message: "Enforcement denied: surface/profile mismatch".to_string(),
                             data: None,
                         });
                     }
@@ -705,7 +707,7 @@ impl McpServer {
         match self.services.dispatch_execution(&approved, request).await {
             Ok(response) => {
                 let content = if self.profile.is_coding_agent() {
-                    let output = self.build_coding_agent_output(&target_value, &response);
+                    let output = self.build_coding_agent_output(target_value, &response);
                     vec![serde_json::json!({
                         "type": "text",
                         "text": serde_json::to_string_pretty(&output).inspect_err(|e| {

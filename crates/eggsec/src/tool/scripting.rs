@@ -4,7 +4,7 @@
 //! with sandbox restrictions for security.
 
 use rustc_hash::FxHashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
@@ -17,23 +17,12 @@ pub trait ScriptEngine: Send + Sync + std::fmt::Debug {
     fn set_sandbox(&mut self, enabled: bool);
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ScriptContext {
     pub target: Option<String>,
     pub parameters: FxHashMap<String, serde_json::Value>,
     pub environment: FxHashMap<String, String>,
     pub working_directory: Option<PathBuf>,
-}
-
-impl Default for ScriptContext {
-    fn default() -> Self {
-        Self {
-            target: None,
-            parameters: FxHashMap::default(),
-            environment: FxHashMap::default(),
-            working_directory: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -123,7 +112,7 @@ impl ScriptEngineRegistry {
     pub async fn stats(&self) -> ScriptEngineStats {
         let count = *self.execution_count.read().await;
         let total_time = *self.total_execution_time_ms.read().await;
-        let avg_time = if count > 0 { total_time / count } else { 0 };
+        let avg_time = total_time.checked_div(count).unwrap_or(0);
 
         ScriptEngineStats {
             total_executions: count,
@@ -210,7 +199,7 @@ impl ScriptSandbox {
         self.allowed_modules.contains(&module.to_string())
     }
 
-    pub fn is_allowed_path(&self, path: &PathBuf) -> bool {
+    pub fn is_allowed_path(&self, path: &Path) -> bool {
         if self.allowed_paths.is_empty() {
             return true;
         }

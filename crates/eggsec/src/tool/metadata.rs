@@ -22,10 +22,7 @@ pub struct ToolMetadata {
 impl ToolMetadata {
     /// Check if this tool is allowed by the given policy
     pub fn is_allowed_by(&self, policy: &crate::config::ExecutionPolicy) -> bool {
-        if self.requires_explicit_enablement && !self.risk_tier.is_allowed_by(policy) {
-            return false;
-        }
-        true
+        !self.requires_explicit_enablement || self.risk_tier.is_allowed_by(policy)
     }
 
     /// Get a human-readable summary of restrictions

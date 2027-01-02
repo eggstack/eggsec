@@ -313,11 +313,13 @@ impl SecurityTool for PacketCaptureTool {
         let max_packets = params.max_packets.unwrap_or(100);
         let promiscuous = params.promiscuous.unwrap_or(true);
 
-        let mut capture = PacketCaptureParams::default();
-        capture.interface = Some(interface);
-        capture.filter = Some(filter);
-        capture.max_packets = Some(max_packets);
-        capture.promiscuous = Some(promiscuous);
+        let capture = PacketCaptureParams {
+            interface: Some(interface),
+            filter: Some(filter),
+            max_packets: Some(max_packets),
+            promiscuous: Some(promiscuous),
+            ..Default::default()
+        };
         let result = run_canonical_op(
             CanonicalOperationRequest::PacketCapture(capture),
             _context.scope.clone(),

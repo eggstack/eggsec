@@ -297,7 +297,7 @@ impl TabRender for StorageTab {
             ])
             .split(area);
 
-        let Some(input_area) = chunks.get(0) else {
+        let Some(input_area) = chunks.first() else {
             return;
         };
         let Some(results_area) = chunks.get(1) else {
@@ -366,7 +366,7 @@ impl TabRender for StorageTab {
 
             let mut sel = self.mode_selector.clone();
             sel.focused = self.focus_area == StorageFocusArea::Mode;
-            if let Some(chunk) = query_chunks.get(0) {
+            if let Some(chunk) = query_chunks.first() {
                 sel.render(f, *chunk);
             }
 

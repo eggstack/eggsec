@@ -16,18 +16,11 @@ fn calculate_ipv4_checksum(header: &[u8; 20]) -> u16 {
 fn compute_tcp_checksum(
     src_ip: Ipv4Addr,
     dst_ip: Ipv4Addr,
-    src_port: u16,
-    dst_port: u16,
-    seq: u32,
-    ack: u32,
+    tcp: &TcpBuilder,
     data_offset: u8,
-    flags: u8,
-    window: u16,
-    urgent: u16,
-    options: &[u8],
     payload: &[u8],
 ) -> u16 {
-    let tcp_header_len = 20 + options.len();
+    let tcp_header_len = 20 + tcp.options.len();
     let tcp_segment_len = tcp_header_len + payload.len();
     let mut pseudo = vec![0u8; 12 + tcp_segment_len];
 
@@ -37,16 +30,16 @@ fn compute_tcp_checksum(
     pseudo[9] = 6;
     pseudo[10] = (tcp_segment_len >> 8) as u8;
     pseudo[11] = (tcp_segment_len & 0xff) as u8;
-    pseudo[12..14].copy_from_slice(&src_port.to_be_bytes());
-    pseudo[14..16].copy_from_slice(&dst_port.to_be_bytes());
-    pseudo[16..20].copy_from_slice(&seq.to_be_bytes());
-    pseudo[20..24].copy_from_slice(&ack.to_be_bytes());
+    pseudo[12..14].copy_from_slice(&tcp.src_port.to_be_bytes());
+    pseudo[14..16].copy_from_slice(&tcp.dst_port.to_be_bytes());
+    pseudo[16..20].copy_from_slice(&tcp.seq.to_be_bytes());
+    pseudo[20..24].copy_from_slice(&tcp.ack.to_be_bytes());
     pseudo[24] = data_offset;
-    pseudo[25] = flags;
-    pseudo[26..28].copy_from_slice(&window.to_be_bytes());
+    pseudo[25] = tcp.flags.to_byte();
+    pseudo[26..28].copy_from_slice(&tcp.window.to_be_bytes());
     pseudo[28..30].copy_from_slice(&0u16.to_be_bytes());
-    pseudo[30..32].copy_from_slice(&urgent.to_be_bytes());
-    pseudo[32..32 + options.len()].copy_from_slice(options);
+    pseudo[30..32].copy_from_slice(&tcp.urgent.to_be_bytes());
+    pseudo[32..32 + tcp.options.len()].copy_from_slice(&tcp.options);
     pseudo[12 + tcp_header_len..].copy_from_slice(payload);
 
     checksum_data(&pseudo)
@@ -55,18 +48,11 @@ fn compute_tcp_checksum(
 fn compute_tcp_checksum_v6(
     src_ip: Ipv6Addr,
     dst_ip: Ipv6Addr,
-    src_port: u16,
-    dst_port: u16,
-    seq: u32,
-    ack: u32,
+    tcp: &TcpBuilder,
     data_offset: u8,
-    flags: u8,
-    window: u16,
-    urgent: u16,
-    options: &[u8],
     payload: &[u8],
 ) -> u16 {
-    let tcp_header_len = 20 + options.len();
+    let tcp_header_len = 20 + tcp.options.len();
     let tcp_segment_len = tcp_header_len + payload.len();
     let mut pseudo = vec![0u8; 40 + tcp_segment_len];
 
@@ -78,16 +64,16 @@ fn compute_tcp_checksum_v6(
     pseudo[38] = 0;
     pseudo[39] = 6; // TCP next header
 
-    pseudo[40..42].copy_from_slice(&src_port.to_be_bytes());
-    pseudo[42..44].copy_from_slice(&dst_port.to_be_bytes());
-    pseudo[44..48].copy_from_slice(&seq.to_be_bytes());
-    pseudo[48..52].copy_from_slice(&ack.to_be_bytes());
+    pseudo[40..42].copy_from_slice(&tcp.src_port.to_be_bytes());
+    pseudo[42..44].copy_from_slice(&tcp.dst_port.to_be_bytes());
+    pseudo[44..48].copy_from_slice(&tcp.seq.to_be_bytes());
+    pseudo[48..52].copy_from_slice(&tcp.ack.to_be_bytes());
     pseudo[52] = data_offset;
-    pseudo[53] = flags;
-    pseudo[54..56].copy_from_slice(&window.to_be_bytes());
+    pseudo[53] = tcp.flags.to_byte();
+    pseudo[54..56].copy_from_slice(&tcp.window.to_be_bytes());
     pseudo[56..58].copy_from_slice(&0u16.to_be_bytes());
-    pseudo[58..60].copy_from_slice(&urgent.to_be_bytes());
-    pseudo[60..tcp_header_len + 40].copy_from_slice(options);
+    pseudo[58..60].copy_from_slice(&tcp.urgent.to_be_bytes());
+    pseudo[60..tcp_header_len + 40].copy_from_slice(&tcp.options);
     pseudo[tcp_header_len + 40..].copy_from_slice(payload);
 
     checksum_data(&pseudo)
@@ -297,12 +283,10 @@ impl PacketBuilder {
             });
         }
 
-        if let Some(ref trans) = self.transport {
-            if let TransportBuilder::Tcp(tcp) = trans {
-                let options_len = tcp.options.len();
-                if options_len % 4 != 0 {
-                    return Err(PacketValidationError::InvalidTcpOptionsLength(options_len));
-                }
+        if let Some(TransportBuilder::Tcp(tcp)) = &self.transport {
+            let options_len = tcp.options.len();
+            if options_len % 4 != 0 {
+                return Err(PacketValidationError::InvalidTcpOptionsLength(options_len));
             }
         }
 
@@ -593,34 +577,12 @@ impl TcpBuilder {
         }
 
         let checksum = match (src_ip, dst_ip) {
-            (IpAddr::V4(src), IpAddr::V4(dst)) => compute_tcp_checksum(
-                src,
-                dst,
-                self.src_port,
-                self.dst_port,
-                self.seq,
-                self.ack,
-                data_offset,
-                self.flags.to_byte(),
-                self.window,
-                self.urgent,
-                &self.options,
-                payload,
-            ),
-            (IpAddr::V6(src), IpAddr::V6(dst)) => compute_tcp_checksum_v6(
-                src,
-                dst,
-                self.src_port,
-                self.dst_port,
-                self.seq,
-                self.ack,
-                data_offset,
-                self.flags.to_byte(),
-                self.window,
-                self.urgent,
-                &self.options,
-                payload,
-            ),
+            (IpAddr::V4(src), IpAddr::V4(dst)) => {
+                compute_tcp_checksum(src, dst, self, data_offset, payload)
+            }
+            (IpAddr::V6(src), IpAddr::V6(dst)) => {
+                compute_tcp_checksum_v6(src, dst, self, data_offset, payload)
+            }
             _ => return Err(PacketValidationError::AddressFamilyMismatch),
         };
         bytes[16..18].copy_from_slice(&checksum.to_be_bytes());

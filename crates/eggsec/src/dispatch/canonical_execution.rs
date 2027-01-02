@@ -1190,7 +1190,7 @@ pub fn task_result_envelope(result: &TaskResult) -> eggsec_runtime::TaskResultEn
             Some(format!("{} findings", r.total_findings)),
         ),
         #[cfg(feature = "compliance")]
-        TaskResult::Compliance(r) => ("compliance".into(), Some(format!("{}", r.framework))),
+        TaskResult::Compliance(r) => ("compliance".into(), Some(r.framework.to_string())),
         #[cfg(feature = "database")]
         TaskResult::Storage => ("storage".into(), Some("storage operation".into())),
         #[cfg(feature = "database")]
@@ -1924,17 +1924,19 @@ async fn execute_canonical_inner(
                 })
             }
         }
-        CanonicalOperationRequest::Integrations(p) => {
+        CanonicalOperationRequest::Integrations(_params) => {
             #[cfg(feature = "external-integrations")]
             {
                 super::security::run_integrations_task(
                     crate::integrations::IntegrationConfig::default(),
-                    "list".to_string(),
-                    None,
-                    None,
-                    vec![],
-                    vec![],
-                    None,
+                    super::security::IntegrationTaskInputs {
+                        mode: "list".to_string(),
+                        title: None,
+                        description: None,
+                        labels: vec![],
+                        assignees: vec![],
+                        search_query: None,
+                    },
                     fanout_tx.clone(),
                 )
                 .await
@@ -1945,7 +1947,7 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "external-integrations"))]
             {
-                drop(p);
+                drop(_params);
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "external-integrations".to_string(),
@@ -1980,14 +1982,16 @@ async fn execute_canonical_inner(
             #[cfg(feature = "vuln-management")]
             {
                 super::security::run_vuln_task(
-                    "assess".to_string(),
-                    Some(p.target),
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
+                    super::security::VulnTaskInputs {
+                        mode: "assess".to_string(),
+                        target: Some(p.target),
+                        cve_id: None,
+                        title: None,
+                        description: None,
+                        cvss_vector: None,
+                        asset_type: None,
+                        severity: None,
+                    },
                     fanout_tx.clone(),
                 )
                 .await
@@ -2027,10 +2031,9 @@ async fn execute_canonical_inner(
                 })
             }
         }
-        CanonicalOperationRequest::WirelessInventory(p) => {
+        CanonicalOperationRequest::WirelessInventory(_) => {
             #[cfg(feature = "wireless")]
             {
-                drop(p);
                 super::security::run_wireless_inventory_task(fanout_tx.clone())
                     .await
                     .map_err(|e| ExecutionError::ExecutionFailed {
@@ -2040,7 +2043,6 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "wireless"))]
             {
-                drop(p);
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "wireless".to_string(),
@@ -2106,7 +2108,7 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "wireless"))]
             {
-                drop(p);
+                let _disabled_params = p;
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "wireless".to_string(),
@@ -2166,7 +2168,7 @@ async fn execute_canonical_inner(
             }
             #[cfg(not(feature = "wireless"))]
             {
-                drop(p);
+                let _disabled_params = p;
                 Err(ExecutionError::FeatureUnavailable {
                     operation_id: operation_id.clone(),
                     feature: "wireless".to_string(),

@@ -5,9 +5,6 @@
 //! `CAP_NET_ADMIN`, isolated namespace) or on loopback with explicit bounds.
 //! All generated traffic remains inside the local fixture namespace/subnet.
 
-use std::net::{Ipv4Addr, Ipv6Addr};
-use std::time::Duration;
-
 /// Deterministic Ethernet + IPv4 + TCP SYN bytes to loopback.
 ///
 /// Built by hand (not transmitted) so parser/filter/hexdump tests are
@@ -85,6 +82,8 @@ mod tests {
     use crate::packet::craft::{PacketBuilder, TcpFlags};
     use crate::packet::traceroute::{Traceroute, TracerouteConfig};
     use crate::packet::{hexdump, CaptureConfig, PacketCapture, ParsedPacket};
+    use std::net::{Ipv4Addr, Ipv6Addr};
+    use std::time::Duration;
 
     #[test]
     fn fixture_craft_parse_roundtrip_on_loopback() {

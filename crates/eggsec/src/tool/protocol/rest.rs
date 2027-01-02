@@ -119,7 +119,7 @@ impl Metrics {
         let count = self.request_count.load(Ordering::Relaxed);
         let errors = self.error_count.load(Ordering::Relaxed);
         let total_ms = self.total_latency_ms.load(Ordering::Relaxed);
-        let avg_latency = if count > 0 { total_ms / count } else { 0 };
+        let avg_latency = total_ms.checked_div(count).unwrap_or(0);
 
         serde_json::json!({
             "requests_total": count,
@@ -403,9 +403,7 @@ async fn health_check(
     State(state): State<Arc<RestState>>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, EggsecError> {
-    if let Err(e) = require_auth(&state, &headers) {
-        return Err(e);
-    }
+    require_auth(&state, &headers)?;
 
     Ok(Json(serde_json::json!({
         "status": "healthy",
@@ -418,9 +416,7 @@ async fn metrics_endpoint(
     State(state): State<Arc<RestState>>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, EggsecError> {
-    if let Err(e) = require_auth(&state, &headers) {
-        return Err(e);
-    }
+    require_auth(&state, &headers)?;
 
     let metrics = state.metrics.get_metrics();
     Ok(Json(metrics))
@@ -751,7 +747,7 @@ async fn execute_tool(
                 ExecutionSurface::RestApi,
                 state.services.enforcement(),
                 &descriptor,
-                &EnforcementOutcome::Deny(decision.clone()),
+                &EnforcementOutcome::Deny(decision.as_ref().clone()),
                 false,
                 false,
                 None,
@@ -775,7 +771,7 @@ async fn execute_tool(
                 ExecutionSurface::RestApi,
                 state.services.enforcement(),
                 &descriptor,
-                &EnforcementOutcome::RequireConfirmation(decision.clone()),
+                &EnforcementOutcome::RequireConfirmation(decision.as_ref().clone()),
                 false,
                 false,
                 None,
@@ -796,7 +792,7 @@ async fn execute_tool(
                 ExecutionSurface::RestApi,
                 state.services.enforcement(),
                 &descriptor,
-                &EnforcementOutcome::Deny(decision.clone()),
+                &EnforcementOutcome::Deny(decision.as_ref().clone()),
                 false,
                 false,
                 None,
@@ -881,9 +877,7 @@ async fn preflight_tool(
     headers: HeaderMap,
     Json(payload): Json<PreflightRequest>,
 ) -> Result<Json<crate::config::PreflightResult>, EggsecError> {
-    if let Err(e) = require_auth(&state, &headers) {
-        return Err(e);
-    }
+    require_auth(&state, &headers)?;
 
     validate_target(&payload.target)?;
 

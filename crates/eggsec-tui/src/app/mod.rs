@@ -497,7 +497,7 @@ impl App {
                         required_classes: _,
                     }) => {
                         // Block before any side effect; show confirmation overlay
-                        self.request_policy_confirmation(desc, decision, None);
+                        self.request_policy_confirmation(desc, *decision, None);
                         return;
                     }
                     Err(EnforcementError::Denied { decision })
@@ -685,7 +685,7 @@ impl App {
                     let mut tab = self.current_tab;
                     tab.as_tab_input(self).stop();
                 }
-                self.request_policy_confirmation(desc, decision, request);
+                self.request_policy_confirmation(desc, *decision, request);
             }
             Err(EnforcementError::Denied { decision })
             | Err(EnforcementError::ManualOverrideUnavailable { decision, .. }) => {
@@ -711,10 +711,6 @@ impl App {
 
     /// Attempt to approve an operation using the appropriate enforcement path
     /// based on the current TUI surface.
-    // `EnforcementError` embeds a full `PolicyDecision` and is deliberately
-    // kept unboxed (see `eggsec_policy::decision::EnforcementError`), so the
-    // large `Err` payload is inherent to the API rather than a defect here.
-    #[allow(clippy::result_large_err)]
     fn try_approve(
         &mut self,
         desc: OperationDescriptor,

@@ -260,7 +260,7 @@ impl TabRender for WorkflowTab {
             .constraints([Constraint::Length(input_height), Constraint::Min(0)])
             .split(area);
 
-        let Some(input_area) = chunks.get(0) else {
+        let Some(input_area) = chunks.first() else {
             return;
         };
         let Some(results_area) = chunks.get(1) else {

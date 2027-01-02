@@ -540,7 +540,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
         let tool_infos = if req.category.is_empty() {
             self.service.registry.list()
         } else {
-            let category = ToolCategory::from_str(&req.category).ok_or_else(|| {
+            let category = ToolCategory::parse(&req.category).ok_or_else(|| {
                 Status::invalid_argument(format!("Unknown category: {}", req.category))
             })?;
             self.service.registry.list_by_category(category)
@@ -650,7 +650,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
                     ExecutionSurface::GrpcApi,
                     self.service.services.enforcement(),
                     &descriptor,
-                    &EnforcementOutcome::Deny(decision.clone()),
+                    &EnforcementOutcome::Deny(decision.as_ref().clone()),
                     false,
                     false,
                     None,
@@ -673,7 +673,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
                     ExecutionSurface::GrpcApi,
                     self.service.services.enforcement(),
                     &descriptor,
-                    &EnforcementOutcome::RequireConfirmation(decision.clone()),
+                    &EnforcementOutcome::RequireConfirmation(decision.as_ref().clone()),
                     false,
                     false,
                     None,
@@ -693,7 +693,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
                     ExecutionSurface::GrpcApi,
                     self.service.services.enforcement(),
                     &descriptor,
-                    &EnforcementOutcome::Deny(decision.clone()),
+                    &EnforcementOutcome::Deny(decision.as_ref().clone()),
                     false,
                     false,
                     None,
@@ -791,7 +791,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
                     ExecutionSurface::GrpcApi,
                     self.service.services.enforcement(),
                     &descriptor,
-                    &EnforcementOutcome::Deny(decision.clone()),
+                    &EnforcementOutcome::Deny(decision.as_ref().clone()),
                     false,
                     false,
                     None,
@@ -814,7 +814,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
                     ExecutionSurface::GrpcApi,
                     self.service.services.enforcement(),
                     &descriptor,
-                    &EnforcementOutcome::RequireConfirmation(decision.clone()),
+                    &EnforcementOutcome::RequireConfirmation(decision.as_ref().clone()),
                     false,
                     false,
                     None,
@@ -834,7 +834,7 @@ impl tool_service_server::ToolService for ToolServiceImpl {
                     ExecutionSurface::GrpcApi,
                     self.service.services.enforcement(),
                     &descriptor,
-                    &EnforcementOutcome::Deny(decision.clone()),
+                    &EnforcementOutcome::Deny(decision.as_ref().clone()),
                     false,
                     false,
                     None,

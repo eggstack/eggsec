@@ -283,6 +283,7 @@ const CAP_NET_ADMIN: u32 = 12;
 const CAP_NET_RAW: u32 = 13;
 
 /// True when `eff` has capability bit `cap` set.
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn cap_effective_has(eff: u64, cap: u32) -> bool {
     eff & (1u64 << cap) != 0
 }
@@ -296,11 +297,6 @@ fn linux_cap_effective() -> Option<u64> {
         .split_whitespace()
         .nth(1)
         .and_then(|hex| u64::from_str_radix(hex.trim(), 16).ok())
-}
-
-#[cfg(not(target_os = "linux"))]
-fn linux_cap_effective() -> Option<u64> {
-    None
 }
 
 #[cfg(target_os = "linux")]

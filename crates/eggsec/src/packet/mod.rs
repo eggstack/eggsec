@@ -72,11 +72,7 @@ pub fn format_decoded_lines(info: &PacketInfo) -> Vec<String> {
             TransportProtocol::Tcp(tcp) => {
                 lines.push(format!(
                     "TCP: {} → {} seq={} ack={} flags=[{}]",
-                    tcp.src_port,
-                    tcp.dst_port,
-                    tcp.seq_num,
-                    tcp.ack_num,
-                    tcp.flags.to_string()
+                    tcp.src_port, tcp.dst_port, tcp.seq_num, tcp.ack_num, tcp.flags
                 ));
             }
             TransportProtocol::Udp(udp) => {

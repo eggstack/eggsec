@@ -224,7 +224,7 @@ fn parse_security_schemes(value: &serde_json::Value) -> Vec<SecurityScheme> {
     schemes
         .map(|obj| {
             obj.iter()
-                .filter_map(|(name, scheme)| {
+                .map(|(name, scheme)| {
                     let scheme_type = scheme
                         .get("type")
                         .and_then(|t| t.as_str())
@@ -241,11 +241,11 @@ fn parse_security_schemes(value: &serde_json::Value) -> Vec<SecurityScheme> {
                         ),
                         _ => None,
                     };
-                    Some(SecurityScheme {
+                    SecurityScheme {
                         name: name.clone(),
                         scheme_type,
                         location,
-                    })
+                    }
                 })
                 .collect()
         })

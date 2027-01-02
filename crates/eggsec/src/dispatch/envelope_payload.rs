@@ -7,6 +7,7 @@ use super::types::TaskResult;
 use rustc_hash::FxHashMap;
 
 const MAX_FUZZ_RESULT_ROWS: usize = 100;
+#[cfg(feature = "packet-inspection")]
 const MAX_PACKET_ROWS: usize = 200;
 const MAX_ENDPOINT_ROWS: usize = 500;
 
@@ -25,6 +26,7 @@ fn severity_counts_json(counts: FxHashMap<String, usize>) -> serde_json::Value {
     serde_json::Value::Object(map)
 }
 
+#[cfg(feature = "compliance")]
 fn compliance_severity_counts(
     report: &crate::compliance::ComplianceReport,
 ) -> FxHashMap<String, usize> {
@@ -156,10 +158,8 @@ pub fn envelope_payload(result: &TaskResult) -> serde_json::Value {
             let counts = fuzz_severity_counts(r);
             if let serde_json::Value::Object(ref mut map) = value {
                 map.insert("severity_counts".to_string(), severity_counts_json(counts));
-                if let Some(results) = map.get_mut("results") {
-                    if let serde_json::Value::Array(arr) = results {
-                        arr.truncate(MAX_FUZZ_RESULT_ROWS);
-                    }
+                if let Some(serde_json::Value::Array(arr)) = map.get_mut("results") {
+                    arr.truncate(MAX_FUZZ_RESULT_ROWS);
                 }
             }
             value

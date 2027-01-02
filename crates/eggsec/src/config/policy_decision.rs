@@ -197,7 +197,6 @@ impl EnforcementContext {
     ///
     /// Only `Allow` outcomes produce an [`ApprovedOperation`]. Token issuance
     /// itself happens inside the pure kernel; this facade only acquires facts.
-    #[allow(clippy::result_large_err)]
     pub fn approve(
         &self,
         surface: ExecutionSurface,
@@ -211,7 +210,6 @@ impl EnforcementContext {
     ///
     /// Token issuance itself happens inside the pure kernel; this facade only
     /// acquires facts.
-    #[allow(clippy::result_large_err)]
     pub fn approve_manual(
         &self,
         surface: ExecutionSurface,
@@ -234,7 +232,6 @@ impl EnforcementContext {
     /// unrelated broader scope through the normal strict API. Per-hop
     /// `NetworkAuthority` checks must use this snapshot, not a reloaded
     /// config or caller-selected scope.
-    #[allow(clippy::result_large_err)]
     pub fn approve_execution(
         &self,
         surface: ExecutionSurface,
@@ -255,7 +252,6 @@ impl EnforcementContext {
 
     /// Manual-surface variant of [`approve_execution`](Self::approve_execution)
     /// with optional override support.
-    #[allow(clippy::result_large_err)]
     pub fn approve_manual_execution(
         &self,
         surface: ExecutionSurface,
@@ -279,7 +275,6 @@ impl EnforcementContext {
 
     /// Resolve facts for an approval path, preserving the legacy
     /// `InvalidTarget` hard denial for unresolvable targets.
-    #[allow(clippy::result_large_err)]
     fn facts_for_approval(
         &self,
         descriptor: &OperationDescriptor,
@@ -293,21 +288,21 @@ impl EnforcementContext {
                             "DNS resolution failed with CIDR rules configured".to_string(),
                         );
                         return Err(EnforcementError::Denied {
-                            decision: self.invalid_target_decision(
+                            decision: Box::new(self.invalid_target_decision(
                                 descriptor,
                                 target,
                                 &format!("scope check error: {}", err),
-                            ),
+                            )),
                         });
                     }
                     Ok(Some(facts))
                 }
                 Err(e) => Err(EnforcementError::Denied {
-                    decision: self.invalid_target_decision(
+                    decision: Box::new(self.invalid_target_decision(
                         descriptor,
                         target,
                         &format!("scope check error: {}", e),
-                    ),
+                    )),
                 }),
             },
             None => Ok(None),

@@ -11,6 +11,7 @@ Eggsec is an **executor and evidence hub**, not an autonomous pentester. Outer a
 | Topic | Document / code |
 |-------|------------------|
 | Enforcement and surfaces | [`ENFORCEMENT_MODES.md`](ENFORCEMENT_MODES.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Rust source compatibility | [`RUST_SOURCE_COMPATIBILITY.md`](RUST_SOURCE_COMPATIBILITY.md) |
 | Operation IDs (human) | [`COMMAND_REGISTRY.md`](COMMAND_REGISTRY.md) |
 | Operation catalog (machine) | [`operations.json`](operations.json) |
 | MCP wire format | [`mcp-protocol.md`](mcp-protocol.md) |

@@ -240,9 +240,10 @@ fn find_network_interface() -> Result<NetworkInterface, anyhow::Error> {
 }
 
 #[cfg(all(feature = "packet-inspection", unix))]
-fn create_datalink_channel(
-    interface: &NetworkInterface,
-) -> Result<(Box<dyn DataLinkSender>, Box<dyn DataLinkReceiver>), anyhow::Error> {
+type DatalinkChannel = (Box<dyn DataLinkSender>, Box<dyn DataLinkReceiver>);
+
+#[cfg(all(feature = "packet-inspection", unix))]
+fn create_datalink_channel(interface: &NetworkInterface) -> Result<DatalinkChannel, anyhow::Error> {
     let config = Config::default();
     match datalink::channel(interface, config) {
         Ok(Ethernet(tx, rx)) => Ok((tx, rx)),
@@ -316,7 +317,7 @@ fn dump_pcap(
         }
 
         print!("\n=== Packet {} ===\n", count);
-        print!("Timestamp: {}\n", record.ts_sec);
+        println!("Timestamp: {}", record.ts_sec);
 
         if !args.hex_only {
             if let Some(info) = parse_and_print_packet(&record.payload) {
@@ -535,7 +536,7 @@ fn parse_and_print_packet(data: &[u8]) -> Option<String> {
             crate::packet::TransportProtocol::Tcp(tcp) => {
                 output.push_str(&format!("TCP: {} → {}\n", tcp.src_port, tcp.dst_port));
                 output.push_str(&format!("  Seq: {}, Ack: {}\n", tcp.seq_num, tcp.ack_num));
-                output.push_str(&format!("  Flags: {}\n", tcp.flags.to_string()));
+                output.push_str(&format!("  Flags: {}\n", tcp.flags));
             }
             crate::packet::TransportProtocol::Udp(udp) => {
                 output.push_str(&format!("UDP: {} → {}\n", udp.src_port, udp.dst_port));
@@ -704,11 +705,7 @@ fn print_traceroute_result(result: &TracerouteResult, json: bool) {
         print!("{:2}  ", hop.hop);
 
         if let Some(ref addr) = hop.address {
-            if hop.is_final {
-                print!("{}  ", addr);
-            } else {
-                print!("{}  ", addr);
-            }
+            print!("{}  ", addr);
         } else {
             print!("*  ");
         }

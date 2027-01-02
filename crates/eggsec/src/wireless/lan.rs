@@ -234,7 +234,7 @@ pub fn parse_ip_neigh(output: &str, interface_filter: Option<&str>) -> Vec<LanDe
         let mac = parts[4];
         let iface = parts.last().map(|s| s.to_string());
         if let Some(filter) = interface_filter {
-            if iface.as_ref().map(String::as_str) != Some(filter) {
+            if iface.as_deref() != Some(filter) {
                 continue;
             }
         }

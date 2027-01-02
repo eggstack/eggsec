@@ -32,7 +32,7 @@ impl std::fmt::Display for ToolCategory {
 }
 
 impl ToolCategory {
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "recon" | "reconnaissance" => Some(ToolCategory::Recon),
             "scanning" => Some(ToolCategory::Scanning),
