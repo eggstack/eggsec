@@ -1718,6 +1718,16 @@ mod pure_evaluation_tests {
         // Default-empty scope denies for automated explicit-scope operations.
         let outcome = ctx.evaluate(&descriptor, Some(&facts));
         assert!(outcome.is_denied());
+        let error = ctx
+            .approve(ExecutionSurface::RestApi, descriptor, Some(&facts))
+            .unwrap_err();
+        let EnforcementError::Denied { decision } = &error else {
+            panic!("expected strict denial");
+        };
+        assert!(std::ptr::eq(error.decision().unwrap(), decision.as_ref()));
+        assert_eq!(decision.denied_reasons, outcome.decision().denied_reasons);
+        assert_eq!(decision.denial_classes, outcome.decision().denial_classes);
+        assert_eq!(error.to_string(), "operation denied by policy");
     }
 
     #[test]
